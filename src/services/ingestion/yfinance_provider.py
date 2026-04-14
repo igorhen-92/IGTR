@@ -50,8 +50,7 @@ class YFinanceProvider(MarketDataProvider):
                 end=end, 
                 interval=timeframe, 
                 progress=False,
-                auto_adjust=True,
-                multi_level_index=False
+                auto_adjust=True
             )
             
             if df.empty:
