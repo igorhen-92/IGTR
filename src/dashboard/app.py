@@ -187,6 +187,7 @@ def _strip_trades(data_list):
 
 @app.get("/api/v14/setups")
 @app.get("/api/v7/setups")
+@app.get("/api/v5/setups")
 @app.get("/api/v4/setups")
 async def api_get_setups_v14():
     """REC3 Consolidated Setup Delivery API (V14 Standard)."""
