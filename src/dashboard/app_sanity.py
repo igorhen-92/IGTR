@@ -380,9 +380,12 @@ async def toggle_watch(setup_id: str):
     return {"status": "OK", "action": action, "watchlist": wl}
 
 if __name__ == "__main__":
-    print("[BOOT] Iniciando IGTR DASHBOARD SERVER_V14.7 na porta 8000...")
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    import os
+    # Pega a porta do ambiente (Render) ou usa 8000 localmente
+    port = int(os.getenv("PORT", 8000))
+    print(f"[BOOT] Iniciando IGTR DASHBOARD na porta {port}...")
+    uvicorn.run(app, host="0.0.0.0", port=port)
 
 @app.get("/api/v4/cockpit/views")
 async def get_cockpit_views():
