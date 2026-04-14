@@ -239,8 +239,8 @@ class DailyOperationalOrchestrator:
 
     def validate_env_variables_block_0(self):
         """W4 Bloco 0: Validação de variáveis críticas para E2E real."""
-        print(f"🔐 [BLOCO 0] Validando Cofre Institucional (.env format)")
-        print(f"   ↳ Path: {ENV_PATH}")
+        print(f"🔐 [BLOCO 0] Validando Cofre Institucional (Cloud Secrets)")
+
         
         missing = []
         
