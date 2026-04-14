@@ -73,7 +73,16 @@ class IngestionManager:
         }
 
         # 2. Sequential Ingestion (Rule 8/11)
-        with h5py.File(HDF5_HML_PATH, 'a') as f:
+        # Cloud Resilience: Handle corrupted files from interrupted runs
+        try:
+            h5_file_obj = h5py.File(HDF5_HML_PATH, 'a')
+        except OSError:
+            logger.warning(f"[IngestionManager] HDF5 file corrupted. Recreating: {HDF5_HML_PATH}")
+            if os.path.exists(HDF5_HML_PATH):
+                os.remove(HDF5_HML_PATH)
+            h5_file_obj = h5py.File(HDF5_HML_PATH, 'a')
+
+        with h5_file_obj as f:
             for instrument in instruments:
                 mandatory_success = False
                 bars_to_persist = []
