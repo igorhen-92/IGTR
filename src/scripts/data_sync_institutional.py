@@ -14,8 +14,10 @@ from src.utils.logger import base_logger as logger
 def run_institutional_baseline():
     print("🚀 [IGTR-SOVEREIGN] Starting Institutional Baseline Sync...")
     
-    # 1. Setup Environment
-    engine = create_engine("sqlite:///igtr_sovereign.db")
+    # 1. Setup Environment (Cloud Ready)
+    from src.core.database_manager import SovereignDatabaseManager
+    db = SovereignDatabaseManager()
+    engine = db.engine
     manager = IngestionManager(providers=[YFinanceProvider()])
     
     with Session(engine) as session:
