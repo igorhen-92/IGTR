@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -378,19 +378,20 @@ if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=8000)
 
-@app.get(\"/api/v4/cockpit/views\")
+@app.get("/api/v4/cockpit/views")
 async def get_cockpit_views():
-    \"\"\"W4.1 B3.1: Cockpit de Visões Métricas Institucionais.\"\"\"
+    """W4.1 B3.1: Cockpit de Visões Métricas Institucionais."""
     return JSONResponse(content={
-        \"status\": \"OK\",
-        \"views\": {
-            \"EDGE\": {\"status\": \"HEALTHY\", \"expectancy\": 0.25},
-            \"ENTRY\": {\"status\": \"HEALTHY\", \"efficiency\": 0.85},
-            \"EXIT\": {\"status\": \"WARNING\", \"efficiency\": 0.65},
-            \"RISK\": {\"status\": \"HEALTHY\", \"drawdown\": 0.12},
-            \"REGIME\": {\"status\": \"HEALTHY\", \"adherence\": 0.90},
-            \"STABILITY\": {\"status\": \"HEALTHY\", \"drift\": 0.05},
-            \"EXECUTION\": {\"status\": \"HEALTHY\", \"slippage\": 0.01},
-            \"OVERFIT\": {\"status\": \"HEALTHY\", \"fragility\": 0.15}
+        "status": "OK",
+        "views": {
+            "EDGE": {"status": "HEALTHY", "expectancy": 0.25},
+            "ENTRY": {"status": "HEALTHY", "efficiency": 0.85},
+            "EXIT": {"status": "WARNING", "efficiency": 0.65},
+            "RISK": {"status": "HEALTHY", "drawdown": 0.12},
+            "REGIME": {"status": "HEALTHY", "adherence": 0.90},
+            "STABILITY": {"status": "HEALTHY", "drift": 0.05},
+            "EXECUTION": {"status": "HEALTHY", "slippage": 0.01},
+            "OVERFIT": {"status": "HEALTHY", "fragility": 0.15}
         }
     })
+
