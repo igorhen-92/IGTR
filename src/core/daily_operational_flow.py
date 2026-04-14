@@ -56,10 +56,9 @@ class DailyOperationalOrchestrator:
         return [{"id": sid, **info} for sid, info in all_controls.items() if info["status"] == "ON"]
 
     def _get_today_signals(self, active_setup_ids):
-        """Fetch signals from Sovereign DB that match active setups."""
-        conn = sqlite3.connect(SOVEREIGN_DB)
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
+        """Fetch signals from Sovereign DB that match active setups (Cloud Ready)."""
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
         
         # Operação 100% Soberana: Filtragem Direta pelo Control Plane no DB
         if not active_setup_ids:
@@ -67,11 +66,15 @@ class DailyOperationalOrchestrator:
             
         placeholders = ','.join(['?'] * len(active_setup_ids))
         query = f"SELECT * FROM signals_v3_5 WHERE sinal_metodo IN ({placeholders}) ORDER BY timestamp DESC"
-        cursor.execute(query, active_setup_ids)
-        signals = [dict(r) for r in cursor.fetchall()]
-        conn.close()
+        
+        # Executa via engine do SQLAlchemy para suportar SQLite ou Postgres automaticamente
+        with db.engine.connect() as conn:
+            import pandas as pd
+            df = pd.read_sql(query, conn, params=tuple(active_setup_ids))
+            signals = df.to_dict('records')
         
         return signals
+
 
     def generate_swing_report(self, signals):
         """W4-2 & W4-6: RelatÃ³rio de AlocaÃ§Ã£o Swing (Top 3)."""
