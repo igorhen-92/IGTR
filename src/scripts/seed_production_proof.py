@@ -17,28 +17,28 @@ from src.core.database_manager import SovereignDatabaseManager
 
 
 def create_signals_table(engine):
-    """Cria a tabela signals_v3_5 se não existir."""
-    create_sql = text("""
-    CREATE TABLE IF NOT EXISTS signals_v3_5 (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        timestamp TEXT NOT NULL,
-        asset TEXT NOT NULL,
-        sinal_metodo TEXT NOT NULL,
-        setup_id TEXT NOT NULL,
-        direction TEXT DEFAULT 'LONG',
-        entry_price REAL NOT NULL,
-        stop_price REAL NOT NULL,
-        target_price REAL NOT NULL,
-        quality_score REAL DEFAULT 0.7,
-        timeframe TEXT DEFAULT '1h',
-        regime TEXT DEFAULT 'BULL_TREND',
-        status TEXT DEFAULT 'ACTIVE'
-    )
-    """)
+    """Cria a tabela signals_v3_5 (dropa se existir com schema antigo)."""
     with engine.connect() as conn:
-        conn.execute(create_sql)
+        conn.execute(text("DROP TABLE IF EXISTS signals_v3_5"))
+        conn.execute(text("""
+        CREATE TABLE signals_v3_5 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            asset TEXT NOT NULL,
+            sinal_metodo TEXT NOT NULL,
+            setup_id TEXT NOT NULL,
+            direction TEXT DEFAULT 'LONG',
+            entry_price REAL NOT NULL,
+            stop_price REAL NOT NULL,
+            target_price REAL NOT NULL,
+            quality_score REAL DEFAULT 0.7,
+            timeframe TEXT DEFAULT '1h',
+            regime TEXT DEFAULT 'BULL_TREND',
+            status TEXT DEFAULT 'ACTIVE'
+        )
+        """))
         conn.commit()
-    print("✅ Tabela signals_v3_5 criada/verificada.")
+    print("✅ Tabela signals_v3_5 criada (schema limpo).")
 
 
 def insert_synthetic_signals(engine):
