@@ -1,10 +1,11 @@
-﻿services:
+services:
   # 1. Dashboard e API (Web Service)
   - type: web
     name: igtr-sovereign-dash
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn src.dashboard.app_sanity:app --host 0.0.0.0 --port $PORT
+
     healthCheckPath: /api/v4/cockpit/views
     envVars:
       - key: DATABASE_URL
