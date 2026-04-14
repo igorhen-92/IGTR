@@ -253,7 +253,7 @@ class DailyOperationalOrchestrator:
         if not tel_token or "mock" in tel_token.lower(): missing.append("TELEGRAM_BOT_TOKEN (Faltante ou Mockada)")
         else: print(f"   ✅ TELEGRAM_BOT_TOKEN carregada (Hash: {hash(tel_token)})")
         
-        tel_chat = os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
+        tel_chat = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
         if not tel_chat or "mock" in tel_chat.lower(): missing.append("TELEGRAM_CHAT_ID (Faltante ou Mockada)")
         else: print(f"   ✅ TELEGRAM_CHAT_ID carregada: {tel_chat}")
         
