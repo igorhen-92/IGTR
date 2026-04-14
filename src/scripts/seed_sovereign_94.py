@@ -6,8 +6,10 @@ from src.models.base import Base
 from src.models.market import Instrument, Universe, UniverseInstrument, Market
 
 def seed_sovereign_94():
-    engine = create_engine("sqlite:///igtr_sovereign.db")
-    Base.metadata.create_all(engine)
+    # Setup Universal (Cloud Ready)
+    from src.core.database_manager import SovereignDatabaseManager
+    db = SovereignDatabaseManager()
+    engine = db.engine
     
     UNIVERSE_NAME = "SOVEREIGN_94"
     
