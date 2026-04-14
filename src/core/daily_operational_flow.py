@@ -9,9 +9,8 @@ from dotenv import load_dotenv
 from datetime import datetime
 from typing import List, Dict, Any
 
-# Load env variables safely (W4 E2E)
-ENV_PATH = r"C:\Users\igorh\OneDrive\Documentos\IGTR\infra\Config\.env"
-load_dotenv(ENV_PATH, override=True)
+# Load env variables safely (Universal Cloud Standard)
+load_dotenv()
 
 from src.core.health_checks import HealthCheckGuard
 from src.core.setup_control_plane import SetupControlPlane
