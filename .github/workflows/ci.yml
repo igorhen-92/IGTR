@@ -1,0 +1,62 @@
+name: IGTR CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+  pull_request:
+    branches: [ "main", "dev" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    # Levanta um banco Postgres real no runner do GitHub para validacao real.
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: igtr_user
+          POSTGRES_PASSWORD: igtr_password
+          POSTGRES_DB: igtr_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://igtr_user:igtr_password@localhost:5432/igtr_db
+      ENV: pr_test
+
+    steps:
+    - name: Check out repository code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run Ruff (Linting)
+      run: |
+        ruff check .
+
+    - name: Run Black (Formatting Check)
+      run: |
+        black --check .
+
+    - name: Validate Alembic Migrations
+      run: |
+        alembic upgrade head
+
+    - name: Run Pytest
+      run: |
+        pytest tests/

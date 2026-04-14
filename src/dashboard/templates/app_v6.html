@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Cockpit Institucional</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        .chart-container { width: 100%; min-height: 300px; background: var(--bg-panel); border-radius: 4px; padding: 16px; margin-top: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .apexcharts-tooltip { background: #18181b !important; border: 1px solid #3f3f46 !important; color: #f4f4f5 !important; }
+        .apexcharts-tooltip-title { background: #27272a !important; border-bottom: 1px solid #3f3f46 !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">IGTR Institucional</div>
+            <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Motor Analítico</div>
+            <div class="nav-item active" id="nav-ranking">Universo de Setups</div>
+            <div class="nav-item" id="nav-health">Saúde global & Risco</div>
+        </aside>
+
+        <!-- MAIN APP -->
+        <main class="main-content">
+            <div class="topbar">
+                <div class="mono" style="color: var(--text-secondary);">ENV: PROD_SOVEREIGN | V6_BRL</div>
+                <div style="display:flex; align-items:center; gap: 8px;">
+                    <div style="width:8px; height:8px; border-radius:50%; background: var(--semantic-positive); box-shadow: 0 0 8px var(--semantic-positive);"></div>
+                    <span style="font-size: 12px; font-weight: 500;">Gateway Operacional Ativo</span>
+                </div>
+            </div>
+
+            <!-- VIEW: SETUP RANKING -->
+            <div id="view-ranking" class="view-content view-container">
+                <h1>Universo de Validação de Setups</h1>
+                <div class="subtitle">Ranking de setups institucionais descobertos. Selecione um cluster para análise profunda. Os dados base assumem um patrimônio referencial de R$ 100k.</div>
+                
+                <div class="filters-bar">
+                    <div class="filter-group"><span class="filter-label">Ativo</span><select><option>TODOS (B3-50)</option><option>PETR4</option><option>VALE3</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Regime</span><select><option>QUALQUER</option><option>Tendência de Alta</option><option>Reversão</option></select></div>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID Setup</th>
+                            <th>Descrição Lógica</th>
+                            <th>Sharpe</th>
+                            <th>Expectativa Líquida</th>
+                            <th>Rebaixamento (Max DD)</th>
+                            <th>Curva de Capital (12M)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: SETUP DETAIL (8 TABS HIGHLY VISUAL) -->
+            <div id="view-setup-detail" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 id="detail-title">Carregando...</h1>
+                        <div id="detail-subtitle" class="subtitle">...</div>
+                    </div>
+                    <button onclick="navigateTo('view-ranking')" style="background:transparent; border:1px solid var(--semantic-info); color:var(--semantic-info); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600;">Retornar ao Ranking</button>
+                </div>
+
+                <!-- AgentAnalytics Curation -->
+                <div id="analytics-curation" class="panel mb-4" style="border-left: 4px solid var(--semantic-info);"></div>
+
+                <!-- 8 Tabs Strategy -->
+                <div class="tabs-header">
+                    <div class="tab-btn active" data-tab="tab-1">Resumo Executivo</div>
+                    <div class="tab-btn" data-tab="tab-2">Curva de Performance</div>
+                    <div class="tab-btn" data-tab="tab-3">Dispersão de Ativos</div>
+                    <div class="tab-btn" data-tab="tab-4">Radar de Regimes</div>
+                    <div class="tab-btn" data-tab="tab-5">Excursão (MAE/MFE)</div>
+                    <div class="tab-btn" data-tab="tab-6">Protocolo de Risco</div>
+                    <div class="tab-btn" data-tab="tab-7">Robusteza (IS/OS)</div>
+                    <div class="tab-btn" data-tab="tab-8">Governança (Log)</div>
+                </div>
+
+                <!-- Tab 1: Overview (Gauges) -->
+                <div id="tab-1" class="tab-content active">
+                    <div class="grid-3">
+                        <div class="panel" style="display:flex; flex-direction:column; align-items:center;">
+                            <div class="panel-header">Score Operacional (Edge)</div>
+                            <div id="chart-score-gauge"></div>
+                        </div>
+                        <div class="panel" style="display:flex; flex-direction:column; align-items:center;">
+                            <div class="panel-header">Taxa de Acerto Histórica</div>
+                            <div id="chart-winrate-radial"></div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-header">Matriz Monetária (R$ vs %)</div>
+                            <div style="display:flex; justify-content:space-between; margin-top:20px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Retorno Ajustado (Sharpe)</span><span class="mono font-bold text-positive">2.85</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Expectativa por Trade</span><span class="mono font-bold text-positive">R$ 480,00 <span class="text-muted" style="font-size:10px;">(1.2R)</span></span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Exposição Base (Max Loss)</span><span class="mono font-bold text-negative">- R$ 400,00 <span class="text-muted" style="font-size:10px;">(1R)</span></span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Pior Cenário Histórico (DD)</span><span class="mono font-bold text-negative">- R$ 3.400,00 <span class="text-muted" style="font-size:10px;">(-3.4%)</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Performance (Area Chart) -->
+                <div id="tab-2" class="tab-content">
+                    <div class="panel-header">Acúmulo de Capital em R$ (Simulação Monte Carlo 10 Anos)</div>
+                    <div id="chart-equity-curve" class="chart-container" style="min-height: 400px;"></div>
+                </div>
+
+                <!-- Outras Abas renderizadas pelo JS -->
+                <div id="tab-3" class="tab-content"><div class="panel-header">Heatmap de Rentabilidade: Ativos vs Regimes de Mercado</div><div id="chart-heatmap" class="chart-container"></div></div>
+                <div id="tab-4" class="tab-content">
+                    <div class="grid-2">
+                        <div><div class="panel-header">Análise de Resiliência Estrutural</div><div id="chart-radar" class="chart-container" style="min-height: 350px;"></div></div>
+                        <div class="panel pt-4 text-sm text-secondary">
+                            <h3 class="text-primary mb-2 border-bottom pb-2">Diagnóstico LLM (AgentAnalytics)</h3>
+                            <p class="mb-2">O modelo demonstra fragilidade crítica em períodos de <b>Contração Sideway (Mercado Lateral)</b>, resultando em falsos rompimentos frequentes que corroem R$ 1.200 em média antes da recuperação.</p>
+                            <p><b>Ação Sugerida:</b> Acionar bloqueio via filtro de Volatilidade (ATR/VIX implícito).</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="tab-5" class="tab-content"><div class="panel-header">Dispersão Excursiva (Maximum Adverse/Favorable Excursion)</div><div id="chart-scatter-mae" class="chart-container" style="min-height: 400px;"></div></div>
+                <div id="tab-6" class="tab-content"><div class="panel-header">Severidade de Rebaixamentos (Drawdowns Trimestrais em BRL)</div><div id="chart-drawdown-bar" class="chart-container"></div></div>
+                <div id="tab-7" class="tab-content"><div class="panel-header">Distribuição de Capital: In-Sample (Original) vs Out-Of-Sample (Cego)</div><div id="chart-robustness" class="chart-container"></div></div>
+                
+                <div id="tab-8" class="tab-content">
+                     <div class="panel" style="border-color: var(--semantic-warning); background: #111;">
+                        <div class="panel-header text-warning">Trilha de Auditoria e Decisão Soberana</div>
+                        <pre style="color: #0f0; font-family: monospace; font-size: 13px; line-height: 1.6; background: #000; padding: 20px; border-radius: 4px; overflow-x: auto;">
+> INICIALIZANDO COLEGIADO DE RISCO...
+> ALVO: STP-VWAP-01 (Setup V6 Base)
+> EXPOSIÇÃO PATRIMONIAL TESTE: BRL 100.000,00
+
+[DIRETOR_DE_RISCO]: [APROVADO]. A perda financeira projetada sob estresse não excede o teto de R$ 3.400,00 (-3.4%). Volatilidade sob controle.
+[DIRETOR_DE_ALPHA]: [APROVAÇÃO FORTE]. A Expectativa Financeira Positiva de R$ 480 por sinal mantém o fluxo financeiro superavitário. A matriz de correlação cruzada é inferior a 30%.
+[DIRETOR_MACRO]: [NEUTRO]. Imune a oscilações da taxa SELIC no curto prazo.
+
+*** VEREDITO SOBERANO: PROTOCOLO ATIVO. INICIAR DISTRIBUIÇÃO VIA MAKE/TELEGRAM. ***
+                        </pre>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW: SYSTEM HEALTH -->
+            <div id="view-health" class="view-content view-container hidden">
+                <!-- Health stub -->
+                 <h1>Saúde da Infraestrutura Operacional</h1>
+            </div>
+
+        </main>
+    </div>
+    <script src="/static/js/app_v6.js"></script>
+</body>
+</html>

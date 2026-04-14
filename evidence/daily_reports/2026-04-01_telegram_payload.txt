@@ -1,0 +1,13 @@
+🏛 *DASHBOARD IGTR - CARTEIRA DO DIA* (2026-04-01)
+🎯 *Ambiente:* NEUTRO (Market: 0.16%)
+
+*TOP TRADES:*
+🔴 SELL CEAB3 @ 12.12 | T: 11.56 | S: 12.42 (R:R 1.84)
+🟢 BUY YDUQ3 @ 12.07 | T: 12.64 | S: 11.79 (R:R 2.04)
+🔴 SELL RENT3 @ 47.69 | T: 45.59 | S: 48.64 (R:R 2.2)
+
+📊 *RISCO TOTAL:* R$ 329.74 (2.2%)
+💰 *EXPOSICAO:* R$ 14,903.95 (99.36%)
+📈 *EXPECTATIVA:* 46.9% WR | 1.95 R:R
+
+🔗 _Relatorio completo gerado em evidence/daily_reports/_

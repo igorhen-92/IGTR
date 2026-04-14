@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Visual BI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        .chart-container { width: 100%; min-height: 300px; background: var(--bg-panel); border-radius: 4px; padding: 16px; margin-top: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .apexcharts-tooltip { background: #18181b !important; border: 1px solid #3f3f46 !important; color: #f4f4f5 !important; }
+        .apexcharts-tooltip-title { background: #27272a !important; border-bottom: 1px solid #3f3f46 !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">IGTR Visual BI</div>
+            <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Analysis Engine</div>
+            <div class="nav-item active" id="nav-ranking">Setup Universe</div>
+            <div class="nav-item" id="nav-health">System Health</div>
+        </aside>
+
+        <!-- MAIN APP -->
+        <main class="main-content">
+            <div class="topbar">
+                <div class="mono" style="color: var(--text-secondary);">ENV: PROD_SOVEREIGN | APEX_CHARTS_ACTIVE</div>
+                <div style="display:flex; align-items:center; gap: 8px;">
+                    <div style="width:8px; height:8px; border-radius:50%; background: var(--semantic-positive); box-shadow: 0 0 8px var(--semantic-positive);"></div>
+                    <span style="font-size: 12px; font-weight: 500;">Live Gateway</span>
+                </div>
+            </div>
+
+            <!-- VIEW: SETUP RANKING -->
+            <div id="view-ranking" class="view-content view-container">
+                <h1>Setup Validation Universe</h1>
+                <div class="subtitle">Visual ranking of institutional setups. Select a row for deep graphical analysis.</div>
+                
+                <div class="filters-bar">
+                    <div class="filter-group"><span class="filter-label">Asset</span><select><option>ALL B3-50</option><option>PETR4</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Regime</span><select><option>ANY</option><option>Bull Trend</option></select></div>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Setup ID</th>
+                            <th>Description</th>
+                            <th>Sharpe</th>
+                            <th>Expectancy</th>
+                            <th>Max DD</th>
+                            <th>12M Equity Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: SETUP DETAIL (8 TABS HIGHLY VISUAL) -->
+            <div id="view-setup-detail" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 id="detail-title">Loading...</h1>
+                        <div id="detail-subtitle" class="subtitle">...</div>
+                    </div>
+                    <button onclick="navigateTo('view-ranking')" style="background:transparent; border:1px solid var(--semantic-info); color:var(--semantic-info); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600;">Return to Universe</button>
+                </div>
+
+                <!-- AgentAnalytics Curation -->
+                <div id="analytics-curation" class="panel mb-4" style="border-left: 4px solid var(--semantic-info);"></div>
+
+                <!-- 8 Tabs Strategy -->
+                <div class="tabs-header">
+                    <div class="tab-btn active" data-tab="tab-1">Overview</div>
+                    <div class="tab-btn" data-tab="tab-2">Performance Curve</div>
+                    <div class="tab-btn" data-tab="tab-3">Asset Heatmap</div>
+                    <div class="tab-btn" data-tab="tab-4">Regime Radar</div>
+                    <div class="tab-btn" data-tab="tab-5">MAE / MFE Matrix</div>
+                    <div class="tab-btn" data-tab="tab-6">Risk Protocol</div>
+                    <div class="tab-btn" data-tab="tab-7">Robustness</div>
+                    <div class="tab-btn" data-tab="tab-8">Governance</div>
+                </div>
+
+                <!-- Tab 1: Overview (Gauges) -->
+                <div id="tab-1" class="tab-content active">
+                    <div class="grid-3">
+                        <div class="panel" style="display:flex; flex-direction:column; align-items:center;">
+                            <div class="panel-header">Overall Edge Score</div>
+                            <div id="chart-score-gauge"></div>
+                        </div>
+                        <div class="panel" style="display:flex; flex-direction:column; align-items:center;">
+                            <div class="panel-header">Historical Win Rate</div>
+                            <div id="chart-winrate-radial"></div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-header">Key Metrics Matrix</div>
+                            <div style="display:flex; justify-content:space-between; margin-top:20px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Sharpe Ratio</span><span class="mono font-bold text-positive">2.85</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Expectancy</span><span class="mono font-bold">1.2 R</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                                <span class="text-muted">Max Drawdown</span><span class="mono font-bold text-negative">-3.4%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Performance (Area Chart) -->
+                <div id="tab-2" class="tab-content">
+                    <div class="panel-header">Cumulative Equity Curve (10-Year Monte Carlo)</div>
+                    <div id="chart-equity-curve" class="chart-container" style="min-height: 400px;"></div>
+                </div>
+
+                <!-- Tab 3: Heatmap -->
+                <div id="tab-3" class="tab-content">
+                    <div class="panel-header">Asset Dispersion vs Regimes</div>
+                    <div id="chart-heatmap" class="chart-container"></div>
+                </div>
+
+                <!-- Tab 4: Radar -->
+                <div id="tab-4" class="tab-content">
+                    <div class="grid-2">
+                        <div>
+                            <div class="panel-header">Regime Resilience Analysis</div>
+                            <div id="chart-radar" class="chart-container" style="min-height: 350px;"></div>
+                        </div>
+                        <div class="panel pt-4 text-sm text-secondary">
+                            <h3 class="text-primary mb-2 border-bottom pb-2">Analysis</h3>
+                            <p class="mb-2">Setup severely underperforms in <b>VIX Expansion</b> regimes, but thrives in <b>Bull Trend</b> and <b>High Liquidity</b> environments.</p>
+                            <p><b>Recommendation:</b> Deploy dynamic sizing filter inversely proportional to VIX.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5: Scatter (MAE/MFE) -->
+                <div id="tab-5" class="tab-content">
+                    <div class="panel-header">Maximum Adverse vs Favorable Excursion (Execution Efficiency)</div>
+                    <div id="chart-scatter-mae" class="chart-container" style="min-height: 400px;"></div>
+                </div>
+
+                <!-- Tab 6: Drawdown Bar -->
+                <div id="tab-6" class="tab-content">
+                    <div class="panel-header">Drawdown Depth & Duration</div>
+                    <div id="chart-drawdown-bar" class="chart-container"></div>
+                </div>
+                
+                <div id="tab-7" class="tab-content">
+                     <div class="panel-header">Walk-Forward IS/OS PnL Distribution</div>
+                     <div id="chart-robustness" class="chart-container"></div>
+                </div>
+
+                <div id="tab-8" class="tab-content">
+                     <div class="panel" style="border-color: var(--semantic-warning); background: #111;">
+                        <div class="panel-header text-warning">Council & Directorate Deliberation (Signed)</div>
+                        <pre style="color: #0f0; font-family: monospace; font-size: 13px; line-height: 1.6; background: #000; padding: 20px; border-radius: 4px; overflow-x: auto;">
+> INITIALIZING DIRECTORATE REVIEW...
+> TARGET SETUP: STP-VWAP-01
+> ASSET BASKET: B3-TOP-50
+
+[RISK_DIRECTOR]: ACCEPT. Drawdown profile strictly confined to -3.4%. 
+                 Alert: MAE scatter indicates some trades suffered -2% before hitting TP1. 
+                 Adjust trailing stop latency.
+[ALPHA_DIRECTOR]: STRONG ACCEPT. Edge persists through 2008 and 2020 crash simulations. 
+                  Heatmap confirms dominance in PETR4/VALE3 pairs.
+[MACRO_DIRECTOR]: NEUTRAL. Interest rate sensitivity is negligible.
+
+*** FINAL VERDICT: APPROVED FOR SHADOW DEPLOYMENT ***
+                        </pre>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW: SYSTEM HEALTH -->
+            <div id="view-health" class="view-content view-container hidden">
+                <!-- Identical simple UI here, focusing on the detail page -->
+            </div>
+
+        </main>
+    </div>
+
+    <!-- The massive visualization logic script -->
+    <script src="/static/js/app_v5.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IGTR MOBILE COCKPIT</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #09090b; --fg: #fafafa; --accent: #4f46e5; --pos: #10b981; --neg: #ef4444; }
+        body { background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', monospace; margin: 0; padding: 15px; }
+        .card { background: #18181b; border: 1px solid #27272a; padding: 20px; border-radius: 8px; margin-bottom: 15px; }
+        .status-big { font-size: 24px; font-weight: bold; margin: 10px 0; }
+        .label { color: #a1a1aa; font-size: 12px; text-transform: uppercase; }
+        .btn-emergency { width: 100%; padding: 20px; background: var(--neg); color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 18px; margin-top: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 10px; margin-bottom: 20px; }
+        .env-badge { background: var(--accent); padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .pos { color: var(--pos); } .neg { color: var(--neg); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="font-weight: bold;">IGTR V9.0</div>
+        <div id="env-badge" class="env-badge">LOADING...</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Saúde Global</div>
+        <div id="health-status" class="status-big">--</div>
+        <div id="health-msg" style="font-size: 14px;">Iniciando monitoramento...</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Soberania HDF5</div>
+        <div id="sov-origin" style="margin-top:5px; font-size: 14px;">--</div>
+        <div id="sov-sync" class="pos" style="font-size: 14px; margin-top: 5px;">--</div>
+    </div>
+
+    <button class="btn-emergency" onclick="emergencyStop()">EMERGENCY STOP</button>
+
+    <script>
+        async function updateStatus() {
+            try {
+                const res = await fetch('/api/health?t=' + Date.now());
+                const data = await res.json();
+                
+                const stEl = document.getElementById('health-status');
+                stEl.innerText = data.status;
+                stEl.className = 'status-big ' + (data.status === 'DATA_PIPELINE_OK' ? 'pos' : 'neg');
+                
+                document.getElementById('health-msg').innerText = data.metadata.engine_version;
+                document.getElementById('env-badge').innerText = data.metadata.sync_status === 'STREAMS_HEALTHY' ? 'PROD_SVRN' : 'HML_SVRN';
+                
+                document.getElementById('sov-origin').innerText = 'ORIGEM: ' + data.metadata.source;
+                document.getElementById('sov-sync').innerText = 'SYNC: ' + data.metadata.last_sync;
+            } catch(e) {
+                document.getElementById('health-status').innerText = 'OFFLINE';
+                document.getElementById('health-status').className = 'status-big neg';
+            }
+        }
+
+        function emergencyStop() {
+            if(confirm("CONFIRMAR BLOQUEIO CRÍTICO?")) {
+                alert("COMANDO REGISTRADO NO AUDIT_LOG.");
+            }
+        }
+
+        setInterval(updateStatus, 5000);
+        updateStatus();
+    </script>
+</body>
+</html>

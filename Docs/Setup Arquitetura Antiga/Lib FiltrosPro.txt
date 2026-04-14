@@ -1,0 +1,361 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("FiltrosPro", overlay=false)
+
+// =========================================================
+// 📚 LIB: FiltrosPro v1.0.0 — GPTrader v1.31 (Fase 1)
+// Objetivo: aplicar penalidades (NUNCA bloqueio duro) para filtrar trades ruins sem matar os bons.
+// Saída padrão por filtro: (deltaScore, codMotivo, nivel(INFO/FLEX), valorAux)
+// - Sem ternários
+// - Sem warnings de "should be called on each calculation": indicadores são calculados sempre
+// - Sem ta.sum: usamos soma via ta.sma(x,len)*len (compat total)
+// =========================================================
+
+// =========================================================
+// TIPOS (export)
+// =========================================================
+export type FiltroCtx
+    int dir
+    float entry
+    float stop
+    string tendenciaPrincipal
+    string microTendencia
+    float adx14
+    float atr14
+    float atrNorm
+    float rvol
+    string liquidez
+    bool shockFlag
+    bool compression
+    string sessaoPro
+    string regimeHorarioPro
+    string regimeIdPro
+    float contextScorePro
+
+export type FiltroResult
+    float deltaScore
+    string codMotivo
+    string nivel
+    float valorAux
+
+// =========================================================
+// HELPERS INTERNOS
+// =========================================================
+f_safeDiv(float a, float b) =>
+    float r = 0.0
+    if b != 0.0
+        r := a / b
+    r
+
+f_clamp(float x, float lo, float hi) =>
+    float r = x
+    if r < lo
+        r := lo
+    if r > hi
+        r := hi
+    r
+
+f_sum(float src, int len) =>
+    float s = ta.sma(src, len) * len
+    s
+
+f_neutro() =>
+    FiltroResult.new(0.0, "", "INFO", na)
+
+f_make(float delta, string cod, string nivel, float aux) =>
+    FiltroResult.new(delta, cod, nivel, aux)
+
+f_merge(FiltroResult a, FiltroResult b) =>
+    float d = a.deltaScore + b.deltaScore
+    string c = a.codMotivo
+    string n = a.nivel
+    float v = a.valorAux
+    if c == "" and b.codMotivo != ""
+        c := b.codMotivo
+        n := b.nivel
+        v := b.valorAux
+    FiltroResult.new(d, c, n, v)
+
+// =========================================================
+// API (export) — base
+// =========================================================
+export mkCtx(int dir, float entry, float stop, string tendenciaPrincipal, string microTendencia, float adx14, float atr14, float atrNorm, float rvol, string liquidez, bool shockFlag, bool compression, string sessaoPro, string regimeHorarioPro, string regimeIdPro, float contextScorePro) =>
+    FiltroCtx.new(dir, entry, stop, tendenciaPrincipal, microTendencia, adx14, atr14, atrNorm, rvol, liquidez, shockFlag, compression, sessaoPro, regimeHorarioPro, regimeIdPro, contextScorePro)
+
+export neutro() =>
+    f_neutro()
+
+export merge(FiltroResult a, FiltroResult b) =>
+    f_merge(a, b)
+
+// =========================================================
+// 01) FILTRO: Shock (soft) — penaliza ambiente SHOCK
+// =========================================================
+export filtroShock(bool habilitar, FiltroCtx ctx, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool cond = true
+    float aux = na
+    if ctx.shockFlag
+        cond := false
+        aux := 1.0
+    if habilitar
+        if not cond
+            out := f_make(-math.abs(pesoManual), "FLT_SHOCK", "FLEX", aux)
+    out
+
+// =========================================================
+// 02) FILTRO: Liquidez baixa (soft) — usa liquidez e rvol
+// =========================================================
+export filtroLiquidez(bool habilitar, FiltroCtx ctx, float rvolMin, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool ruim = false
+    float aux = ctx.rvol
+    if ctx.liquidez == "baixa"
+        ruim := true
+    if ctx.rvol < rvolMin
+        ruim := true
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_LIQ_BAIXA", "FLEX", aux)
+    out
+
+// =========================================================
+// 03) FILTRO: Volatilidade extrema (ATR norm) — HIGHVOL/LOWVOL
+// =========================================================
+export filtroATRNorm(bool habilitar, FiltroCtx ctx, float minAtrNorm, float maxAtrNorm, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool ruim = false
+    float aux = ctx.atrNorm
+    if ctx.atrNorm < minAtrNorm
+        ruim := true
+    if ctx.atrNorm > maxAtrNorm
+        ruim := true
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_ATRNORM_EXT", "FLEX", aux)
+    out
+
+// =========================================================
+// 04) FILTRO: CHOP/Compressão (soft) — ADX baixo ou compression true
+// =========================================================
+export filtroChopCompression(bool habilitar, FiltroCtx ctx, float minADX, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool ruim = false
+    float aux = ctx.adx14
+    if ctx.compression
+        ruim := true
+        aux := 1.0
+    if ctx.adx14 < minADX
+        ruim := true
+        aux := ctx.adx14
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_CHOP_COMP", "FLEX", aux)
+    out
+
+// =========================================================
+// 05) FILTRO: Sessão fraca (soft) — usa regimeHorarioPro
+// =========================================================
+export filtroSessaoHorario(bool habilitar, FiltroCtx ctx, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool ruim = false
+    float aux = na
+    if ctx.regimeHorarioPro == "FRACO"
+        ruim := true
+        aux := 1.0
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_SESSAO_FRACA", "INFO", aux)
+    out
+
+// =========================================================
+// 06) FILTRO: Tendência vs direção (soft) — evita contra tendência principal
+// =========================================================
+export filtroContraTendencia(bool habilitar, FiltroCtx ctx, float pesoManual) =>
+    FiltroResult out = f_neutro()
+    bool contra = false
+    float aux = na
+    if ctx.dir == 1 and ctx.tendenciaPrincipal == "baixa"
+        contra := true
+        aux := -1.0
+    if ctx.dir == -1 and ctx.tendenciaPrincipal == "alta"
+        contra := true
+        aux := 1.0
+    if habilitar
+        if contra
+            out := f_make(-math.abs(pesoManual), "FLT_CONTRA_TREND", "FLEX", aux)
+    out
+
+// =========================================================
+// 07) FILTRO: VWAP Confluência (soft)
+// Remove warning: ta.vwap chamado sempre (fora de if)
+// =========================================================
+export filtroVWAPConfluencia(bool habilitar, FiltroCtx ctx, float tolerancia, float pesoManual) =>
+    float vwapVal = ta.vwap(hlc3)
+    float dist = f_safeDiv(math.abs(ctx.entry - vwapVal), ctx.entry)
+    bool ruim = false
+    float aux = dist
+    if dist > tolerancia
+        ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_VWAP_FAR", "INFO", aux)
+    out
+
+// =========================================================
+// 08) FILTRO: Slope EMA (soft)
+// Remove warning: ta.ema chamado sempre
+// =========================================================
+export filtroSlopeEMA(bool habilitar, FiltroCtx ctx, int len, float minSlopeRel, float pesoManual) =>
+    float emaVal = ta.ema(close, len)
+    float slopeAbs = emaVal - emaVal[len]
+    float slopeRel = f_safeDiv(slopeAbs, emaVal)
+    bool ruim = false
+    float aux = slopeRel
+    if ctx.dir == 1
+        if slopeRel < minSlopeRel
+            ruim := true
+    if ctx.dir == -1
+        if slopeRel > -minSlopeRel
+            ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_SLOPE_EMA", "FLEX", aux)
+    out
+
+// =========================================================
+// 09) FILTRO: WR/NR (range) — soft
+// Remove warning: ta.highest/ta.lowest chamados sempre
+// =========================================================
+export filtroWR7NR7(bool habilitar, int len, float pesoWR, float pesoNR) =>
+    float r = high - low
+    float maxPrev = ta.highest(high - low, len - 1)
+    float minPrev = ta.lowest(high - low, len - 1)
+    bool isWR = false
+    bool isNR = false
+    if r > maxPrev
+        isWR := true
+    if r < minPrev
+        isNR := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if isWR
+            out := f_make(-math.abs(pesoWR), "FLT_WR_RANGE", "INFO", r)
+        if isNR
+            out := f_merge(out, f_make(-math.abs(pesoNR), "FLT_NR_RANGE", "INFO", r))
+    out
+
+// =========================================================
+// 10) FILTRO: Efficiency Ratio (soft) — sem ta.sum
+// volAbs = sum(abs(close-close[1]),len) = ta.sma(absDiff,len)*len
+// =========================================================
+export filtroEfficiencyRatio(bool habilitar, int len, float minER, float pesoManual) =>
+    float changeAbs = math.abs(close - close[len])
+    float absDiff = math.abs(close - close[1])
+    float volAbs = f_sum(absDiff, len)
+    float er = 0.0
+    if volAbs != 0.0
+        er := changeAbs / volAbs
+    bool ruim = false
+    if er < minER
+        ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_ER_BAIXO", "FLEX", er)
+    out
+
+// =========================================================
+// 11) FILTRO: Gap vs ATR (soft) — requer ATR
+// =========================================================
+export filtroGapATR(bool habilitar, FiltroCtx ctx, float multGap, float pesoManual) =>
+    float gapAbs = math.abs(open - close[1])
+    bool ruim = false
+    float aux = gapAbs
+    if ctx.atr14 > 0.0
+        if gapAbs > ctx.atr14 * multGap
+            ruim := true
+    if ctx.atr14 <= 0.0
+        ruim := true
+        aux := na
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_GAP_ATR", "FLEX", aux)
+    out
+
+// =========================================================
+// 12) FILTRO: Distância da EMA (soft) — evita chase
+// =========================================================
+export filtroDistEMA(bool habilitar, FiltroCtx ctx, int len, float maxDistRel, float pesoManual) =>
+    float emaVal = ta.ema(close, len)
+    float distRel = f_safeDiv(math.abs(ctx.entry - emaVal), ctx.entry)
+    bool ruim = false
+    if distRel > maxDistRel
+        ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_DIST_EMA", "INFO", distRel)
+    out
+
+// =========================================================
+// 13) FILTRO: RSI extremos (soft)
+// =========================================================
+export filtroRSIExtremos(bool habilitar, FiltroCtx ctx, int len, float rsiMaxLong, float rsiMinShort, float pesoManual) =>
+    float rsiVal = ta.rsi(close, len)
+    bool ruim = false
+    float aux = rsiVal
+    if ctx.dir == 1
+        if rsiVal > rsiMaxLong
+            ruim := true
+    if ctx.dir == -1
+        if rsiVal < rsiMinShort
+            ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_RSI_EXT", "INFO", aux)
+    out
+
+// =========================================================
+// 14) FILTRO: VWAP lado (soft) — opcional (entry no lado “errado”)
+// =========================================================
+export filtroVWAPLado(bool habilitar, FiltroCtx ctx, float pesoManual) =>
+    float vwapVal = ta.vwap(hlc3)
+    bool ruim = false
+    float aux = vwapVal
+    if ctx.dir == 1
+        if ctx.entry < vwapVal
+            ruim := true
+    if ctx.dir == -1
+        if ctx.entry > vwapVal
+            ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_VWAP_LADO", "INFO", aux)
+    out
+
+// =========================================================
+// 15) FILTRO: RVOL extremo (soft) — evita bar “bagunçado” e bar “morto”
+// =========================================================
+export filtroRVOL(bool habilitar, FiltroCtx ctx, float rvolMin, float rvolMax, float pesoManual) =>
+    bool ruim = false
+    float aux = ctx.rvol
+    if ctx.rvol < rvolMin
+        ruim := true
+    if ctx.rvol > rvolMax
+        ruim := true
+    FiltroResult out = f_neutro()
+    if habilitar
+        if ruim
+            out := f_make(-math.abs(pesoManual), "FLT_RVOL_EXT", "INFO", aux)
+    out

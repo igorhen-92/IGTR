@@ -1,0 +1,939 @@
+# IGTR Blueprint 3 — Plataforma Institucional (FINAL)
+
+## 0. Papel do Blueprint 3
+
+### Objetivo
+Transformar o IGTR de um conjunto forte de componentes em uma **plataforma institucional always-on**, escalável, multi-mercado, governada, auditável e preparada para evolução contínua.
+
+### O que deve ser feito
+- harmonizar Blueprint 1, 2 e 3;
+- registrar o que é herdado, corrigido, substituído ou aposentado;
+- definir a arquitetura-alvo final;
+- explicitar o que ainda depende de fechamento dos blueprints anteriores.
+
+### Sinal de sucesso
+- existe uma seção formal de reconciliação entre blueprints;
+- não há contradições implícitas;
+- qualquer diretor consegue explicar onde cada tema “mora”.
+
+### O que evitar
+- criar um blueprint “novo” que ignora os anteriores;
+- reescrever princípios fundacionais sem ADR;
+- tratar o Blueprint 3 como só mais uma fase.
+
+---
+
+## 1. Hard Reality Gate
+
+### Objetivo
+Garantir que o Blueprint 3 só comece quando o estado atual estiver livre de simulação residual, placeholders e falsas evidências operacionais.
+
+### O que deve ser feito
+- auditar todos os fluxos atuais;
+- provar ausência de:
+  - mocks,
+  - placeholders,
+  - force go,
+  - sync assumido,
+  - automação simulada tratada como real,
+  - setup sem documentação,
+  - OpenAI em bypass tratada como ativa;
+- reconciliar documentos finais com código e evidência física.
+
+### Sinal de sucesso
+- matriz de realidade com status por item;
+- todos os itens críticos classificados como `REAL` ou `COMPROVADO`;
+- bloqueios herdados da Wave 3.5 encerrados formalmente.
+
+### O que evitar
+- seguir para arquitetura futura “assumindo” que o atual está limpo;
+- aceitar narrativa de prontidão sem prova;
+- deixar simulação residual escondida em partes do pipeline.
+
+---
+
+## 2. Arquitetura por camadas
+
+### Objetivo
+Definir uma arquitetura clara, escalável e compreensível, com fronteiras fortes entre experiência, orquestração, estratégia, mercado, dados e confiabilidade.
+
+### O que deve ser feito
+Definir 6 camadas:
+
+### Experience Layer
+- Front / Mission Control
+- Dashboard
+- Telegram
+- APIs externas
+
+### Orchestration Layer
+- IGTR Control Brain
+- Scheduler
+- Event Bus
+- Policy Engine
+- Incident Manager
+
+### Strategy Layer
+- Setup Engine
+- Regime + Context Engine
+- Signal Interaction Engine
+- Edge Engine
+- Exit Intelligence
+- Portfolio Construction
+- Evolution Engine
+- GPT Consult Layer
+
+### Market Layer
+- Market Data Adapters
+- Venue Rules
+- Broker Adapters
+- Shadow / Execution Simulators controlados
+
+### Data Layer
+- PostgreSQL soberano
+- artifact/evidence storage
+- metrics store
+- audit store
+
+### Reliability Layer
+- health checks
+- watchdog
+- retry
+- recovery
+- observability
+- digital twin
+
+### Sinal de sucesso
+- cada serviço e tabela tem owner e responsabilidade;
+- não existe ambiguidade de “onde isso roda”;
+- a equipe consegue desenhar o fluxo do dado de ponta a ponta.
+
+### O que evitar
+- monólito implícito;
+- microserviços prematuros demais;
+- responsabilidade duplicada entre camadas.
+
+---
+
+## 3. IGTR Control Brain
+
+### Objetivo
+Criar um orquestrador central determinístico que coordene o sistema sem substituir a lógica dos motores especializados.
+
+### O que deve ser feito
+O Control Brain deve coordenar:
+- freshness;
+- update de market data;
+- reprocessamento;
+- sinais;
+- ranking;
+- alocação;
+- dashboard sync;
+- delivery;
+- D+1 review;
+- auto-healing;
+- evolução em ondas;
+- consultas GPT;
+- incidentes e gates.
+
+### Sinal de sucesso
+- existe uma máquina de estados clara para o dia operacional;
+- cada evento gera logs e evidência;
+- bloqueios e permissões passam pelo cérebro.
+
+### O que evitar
+- um “superagente” LLM mandando em tudo;
+- lógica de negócio pesada espalhada pelo orchestrator;
+- jobs soltos fora do controle central.
+
+---
+
+## 4. Front / Mission Control
+
+### Objetivo
+Criar um front institucional intuitivo, confiável e orientado à decisão, não apenas visualização.
+
+### O que deve ser feito
+Projetar módulos por persona:
+
+### Operação do Dia
+- freshness
+- regime detectado
+- sinais elegíveis
+- alocação final
+- status de dashboard
+- Telegram/Make
+- incidentes
+- D+1 pendente
+
+### Control Plane
+- mercados ativos
+- timeframes
+- recorrência de update
+- módulos ativos
+- setups ON/OFF/MAINTENANCE
+- parâmetros e políticas
+
+### Setups
+- catálogo
+- documentação
+- regime-alvo
+- bibliotecas
+- métricas
+- fragilidades
+- status de promoção
+
+### Laboratório
+- baseline
+- ondas
+- variantes
+- pareceres
+- overfitting
+- shortlist
+
+### Governança
+- ADRs
+- evidence
+- release gates
+- setup × biblioteca × versão
+- incidentes
+- residual matrix
+
+### Sinal de sucesso
+- um operador entende o estado do dia em menos de 5 segundos;
+- um gestor vê o que exige ação sem navegar demais;
+- um auditor consegue ir do indicador até a evidência.
+
+### O que evitar
+- dashboard bonito mas pouco operacional;
+- excesso de cards sem hierarquia;
+- esconder exceções críticas.
+
+---
+
+## 5. UX do Telegram
+
+### Objetivo
+Transformar o Telegram em canal operacional inteligente e compacto, e não só em canal de “sinal”.
+
+### O que deve ser feito
+Definir mensagens para:
+- indicação
+- bloqueio
+- stale data
+- auto-healing
+- incidente
+- D+1 review
+
+Cada mensagem deve ter:
+- contexto mínimo
+- decisão
+- explicação curta
+- link ou referência ao cockpit
+- status claro
+
+### Sinal de sucesso
+- a mensagem orienta ação sem ambiguidade;
+- a pessoa entende rapidamente “o que aconteceu”;
+- existe padrão visual e textual consistente.
+
+### O que evitar
+- mensagem longa demais;
+- linguagem vaga;
+- envio sem contexto ou sem status.
+
+---
+
+## 6. Data Blueprint
+
+### Objetivo
+Criar arquitetura soberana de dados, com domínio claro, contratos claros e fonte de verdade por função.
+
+### O que deve ser feito
+Definir PostgreSQL como banco soberano principal e organizar por schemas:
+- `mdm`
+- `market`
+- `quant`
+- `ops`
+- `governance`
+- `delivery`
+- `ai`
+- `evidence`
+
+### Tabelas mínimas
+- assets
+- market_data
+- ingestion_runs
+- setups
+- setup_versions
+- setup_specs
+- setup_library_matrix
+- feature_snapshots
+- signal_candidates
+- rankings
+- allocations
+- trade_ledger
+- setup_metrics
+- backtest_runs
+- evolution_waves
+- evolution_variants
+- ai_consult_requests/responses
+- dashboard_sync
+- telegram_deliveries
+- dplus1_reviews
+- adrs
+- evidence_registry
+
+### Sinal de sucesso
+- toda consulta crítica tem fonte de verdade clara;
+- não há duplicidade sem explicação;
+- evidência e operação se conectam por IDs.
+
+### O que evitar
+- tabelas “genéricas” demais;
+- logs brutos poluindo o banco transacional;
+- data model implícito no código.
+
+---
+
+## 7. Setup Documentation
+
+### Objetivo
+Tornar cada setup uma entidade institucional governada, explicável e auditável.
+
+### O que deve ser feito
+Cada setup deve ter documentação completa com:
+- ID
+- nome oficial
+- versão
+- owner
+- status
+- objetivo
+- características
+- parâmetros
+- lógica de entrada
+- lógica de saída
+- eventos de manutenção
+- regimes alvo
+- regimes proibidos
+- riscos conhecidos
+- falhas conhecidas
+- métricas principais
+- bibliotecas usadas
+- interação com cada biblioteca
+- ordem de execução
+- evidências associadas
+
+### Sinal de sucesso
+- qualquer diretor ou auditor entende o setup sem abrir o código;
+- setup sem documentação não opera;
+- setup e control plane estão reconciliados.
+
+### O que evitar
+- setup só “documentado na cabeça”;
+- documentação genérica;
+- setup ativo sem owner.
+
+---
+
+## 8. Universal Library Pipeline
+
+### Objetivo
+Impor uma espinha dorsal arquitetural comum para todos os setups, preservando comparabilidade, QA e governança.
+
+### O que deve ser feito
+Definir um pipeline universal obrigatório:
+
+1. dados / ingestão  
+2. regime + contexto  
+3. sinais-base  
+4. interação de sinais  
+5. avaliação do setup  
+6. risco / policy  
+7. alocação  
+8. delivery / auditoria  
+
+Criar:
+- Setup Execution Contract
+- Setup × Library × Version × Execution Order Matrix
+- Exception Policy
+- Library Compliance Check
+
+### Sinal de sucesso
+- todo setup é classificado como:
+  - compliant
+  - compliant with exception
+  - non-compliant
+- qualquer exceção está documentada e aprovada.
+
+### O que evitar
+- cada setup usar as bibliotecas “do seu jeito”;
+- bibliotecas trocando de papel sem controle;
+- desvios tácitos da ordem arquitetural.
+
+---
+
+## 9. Regime + Contexto + Multi-sinais
+
+### Objetivo
+Permitir que setups usem multi-sinais e múltiplas saídas, mas sempre de forma governada por regime e contexto.
+
+### O que deve ser feito
+Criar:
+- Regime Intelligence Layer
+- Context Engine
+- Signal Interaction Engine
+- Setup Evaluation Graph
+- Setup × Regime × Signal × Library Matrix
+- Meta-selector
+
+### O meta-selector deve decidir
+- qual setup usar;
+- qual combinação de sinais usar;
+- como pesar cada sinal;
+- qual saída usar;
+- quando bloquear;
+- quando não operar.
+
+### Sinal de sucesso
+- o sistema explica por que um setup/sinal foi escolhido;
+- a combinação muda de forma rastreável por regime;
+- não há “mistura caótica” de sinais.
+
+### O que evitar
+- caixa-preta;
+- combinação arbitrária de sinais;
+- setup Frankenstein.
+
+---
+
+## 10. Edge Engine
+
+### Objetivo
+Formalizar se existe edge real antes de operar, e em qual configuração ele é preservado.
+
+### O que deve ser feito
+Criar uma camada que avalie:
+- edge do setup;
+- edge no regime atual;
+- edge da saída;
+- edge líquido após restrições e custos.
+
+### Sinal de sucesso
+- o sistema sabe justificar por que há edge;
+- o sistema sabe dizer “não há edge suficiente”.
+
+### O que evitar
+- operar só porque há sinal;
+- ranking sem edge explícita;
+- PnL bonito mascarando falta de edge.
+
+---
+
+## 11. Exit Intelligence
+
+### Objetivo
+Tornar saídas, manutenção e eventos de BE/trailing tão importantes quanto entradas.
+
+### O que deve ser feito
+Criar políticas separadas para:
+- stop
+- alvo
+- parcial
+- trailing
+- break-even
+- forced exit
+- saída por regime
+
+### Sinal de sucesso
+- o sistema mede qualidade da saída por evento;
+- melhora de edge não depende só da entrada.
+
+### O que evitar
+- tratar saída como detalhe;
+- otimizar entrada e negligenciar manutenção.
+
+---
+
+## 12. Portfolio Construction + Sizing
+
+### Objetivo
+Substituir top 3 simplista por construção institucional de carteira diária.
+
+### O que deve ser feito
+A alocação deve ser:
+- até 3 ativos, não necessariamente 3;
+- melhor combinação, não preenchimento forçado;
+- respeitando:
+  - capital mínimo por ativo
+  - lote mínimo
+  - lot step
+  - correlação
+  - cluster de risco
+  - eficiência de capital
+  - no-trade intelligence
+
+### Sinal de sucesso
+- a melhor carteira pode ser 0, 1, 2 ou 3 ativos;
+- sizing real é recalculado após lote;
+- ativos inviáveis são bloqueados com justificativa.
+
+### O que evitar
+- top 3 fixo;
+- sizing teórico sem restrições de mercado;
+- preencher vagas “porque pode”.
+
+---
+
+## 13. Metric Contract Architecture
+
+### Objetivo
+Criar uma camada institucional de métricas por visão, com contratos formais e uso obrigatório no cockpit, nas ondas e nos pareceres.
+
+### O que deve ser feito
+
+### 20 métricas principais
+1. Expectancy  
+2. Profit Factor  
+3. Sharpe  
+4. Sortino  
+5. CAGR  
+6. Trade Selection Precision  
+7. Regime Classification Accuracy  
+8. Feature Contribution Quality  
+9. Library Stability Score  
+10. Entry Win Rate  
+11. Entry Efficiency  
+12. MAE inicial  
+13. Exit Efficiency  
+14. Partial Exit Quality  
+15. Stop Loss Quality  
+16. Maintenance Event Quality  
+17. Regime Robustness Score  
+18. Composite Decision Quality  
+19. Out-of-Sample Degradation  
+20. Parameter Fragility Score  
+
+### Métricas auxiliares — obrigatórias
+- max drawdown
+- payoff ratio
+- hit rate
+- average holding time
+- exposure efficiency
+- turnover
+- concentration score
+- correlation score
+- MFE
+- MAE
+- MFE/MAE ratio
+- tail loss score
+- regime drift score
+- library drift score
+
+### Contrato de cada métrica
+- fórmula
+- owner
+- source of truth
+- frequência
+- thresholds:
+  - bom
+  - alerta
+  - ruim
+  - bloqueante
+- evidência
+- uso no cockpit
+
+### Sinal de sucesso
+- toda métrica tem contrato formal;
+- o cockpit mostra status por visão;
+- qualquer breach gera ação.
+
+### O que evitar
+- métrica sem owner;
+- métrica sem fórmula;
+- métrica usada em decisão sem contrato.
+
+---
+
+## 14. Metric Breach, Drift e Promotion Gates
+
+### Objetivo
+Fazer as métricas governarem de fato a evolução e a promoção de setups.
+
+### O que deve ser feito
+Criar:
+- Metric Registry
+- Metric Views
+- Metric Breach Protocol
+- Metric Drift Watch
+- Promotion Gates by Metric
+
+### Sinal de sucesso
+- um setup não sobe se piorar uma visão crítica;
+- drift é monitorado no tempo;
+- existe incidente quando há breach relevante.
+
+### O que evitar
+- promover por PnL;
+- ignorar piora de robustez;
+- usar métricas só como relatório.
+
+---
+
+## 15. Evolução de Setups em 4 Ondas
+
+### Objetivo
+Criar um motor institucional de melhoria contínua dos setups atuais e, futuramente, de novos setups.
+
+### O que deve ser feito
+- 4 ondas
+- 10 variantes por setup em cada onda
+- todas as ações
+- métricas do dashboard + métricas contratuais + auxiliares
+- foco em performance, saída, robustez e overfitting
+
+### GPT — fluxo corrigido
+#### 1. Pós-análise independente
+Uma única consulta consolidada ao GPT:
+- valida se houve evolução real;
+- avalia robustez;
+- avalia risco de overfitting;
+- identifica regressões;
+- emite parecer consolidado guiando a próxima onda.
+
+#### 2. Pré-variações
+O GPT lê:
+- esse parecer consolidado;
+- métricas;
+- setup atual;
+- pareceres da diretoria;
+- fragilidades do setup e das bibliotecas;
+
+e sugere:
+- se o plano está robusto;
+- quais 10 variantes têm maior chance de superar o setup atual.
+
+### Saída dupla por onda
+1. melhoria de setup  
+2. melhoria de biblioteca  
+
+### Sinal de sucesso
+- cada onda deixa baseline, variantes, pareceres, logs e evidência;
+- o GPT atua como challenge e guia, não como aprovador automático.
+
+### O que evitar
+- otimizar só por PnL;
+- deixar GPT mandar no motor;
+- rodadas sem baseline claro.
+
+---
+
+## 16. Library Improvement Path
+
+### Objetivo
+Garantir que as ondas também revelem oportunidades de melhoria das bibliotecas, e não só dos setups.
+
+### O que deve ser feito
+Quando uma onda mostrar limitação estrutural da biblioteca:
+- abrir `library_improvement_candidate`
+- registrar owner
+- setups impactados
+- métricas impactadas
+- evidência
+- severidade
+- recomendação
+
+### Sinal de sucesso
+- backlog de bibliotecas nasce automaticamente das ondas;
+- melhorias transversais ficam rastreadas.
+
+### O que evitar
+- tentar corrigir no setup o que é problema da biblioteca;
+- repetir fragilidade em vários setups sem abrir frente de arquitetura.
+
+---
+
+## 17. GPT Consult Layer
+
+### Objetivo
+Usar GPT como camada independente de challenge e orientação, sem transformar GPT em motor decisor.
+
+### O que deve ser feito
+Usar GPT em 3 momentos:
+1. daily consult layer (alocação e fragilidades)
+2. pós-análise das ondas
+3. pré-variações das ondas
+
+### Governança
+- GPT opina;
+- motor testa;
+- diretoria aprova;
+- nada é promovido automaticamente por LLM.
+
+### Sinal de sucesso
+- há payload real, resposta real, logs e vínculo com decision/setup/allocation IDs.
+
+### O que evitar
+- GPT em bypass tratado como ativo;
+- GPT tomando decisão determinística;
+- GPT sem trilha auditável.
+
+---
+
+## 18. D+1 Intelligence
+
+### Objetivo
+Avaliar sistematicamente a indicação do dia contra o comportamento real do dia seguinte.
+
+### O que deve ser feito
+Criar `DPlus1 Review Engine` que mede:
+- aderência da indicação
+- comportamento real
+- qualidade do setup na prática
+- falsos positivos
+- necessidade de ajuste
+
+### Sinal de sucesso
+- existe relatório D+1 por decisão;
+- Telegram e cockpit mostram D+1;
+- o laboratório usa isso nas ondas.
+
+### O que evitar
+- operar sem loop de aprendizado do dia seguinte;
+- tratar “enviou sinal” como fim do ciclo.
+
+---
+
+## 19. Broker Abstraction Layer
+
+### Objetivo
+Preparar o IGTR para futura comunicação direta com corretoras sem contaminar o core.
+
+### O que deve ser feito
+Criar:
+- order intent
+- execution policy
+- broker adapter
+- order state machine
+- reconciliation
+
+### Modos
+- SHADOW
+- ADVISORY
+- SEMI_AUTO
+- FULL_AUTO
+
+### Sinal de sucesso
+- o core não precisa mudar para adicionar corretora;
+- a execução é uma camada separada e governada.
+
+### O que evitar
+- ligar setup direto em corretora;
+- hardcode de regras por broker no core.
+
+---
+
+## 20. Market Adapters
+
+### Objetivo
+Permitir expansão para swing, day trade, Bitcoin, crypto e DeFi sem contaminar a arquitetura central.
+
+### O que deve ser feito
+Criar adapters por mercado:
+- B3 swing
+- B3 day trade
+- Bitcoin
+- crypto
+- DeFi
+
+Cada adapter define:
+- market data
+- timeframes
+- lote/step
+- fees
+- slippage
+- horários
+- venue rules
+
+### Sinal de sucesso
+- o core continua igual;
+- novos mercados entram por adapter.
+
+### O que evitar
+- lógica específica de mercado vazando para o core;
+- expansões ad hoc.
+
+---
+
+## 21. Render Architecture
+
+### Objetivo
+Definir a melhor arquitetura de deploy para o momento atual de patrimônio e escala.
+
+### O que deve ser feito
+No Render, a arquitetura recomendada é:
+
+### Web Service
+- FastAPI
+- Control Brain
+- APIs internas
+- front/dashboard
+
+### Worker Service
+- ondas de evolução
+- jobs batch
+- backtests
+- D+1
+- processos pesados
+
+### Cron Jobs
+- atualização de market data
+- reprocessamento
+- geração diária
+- D+1
+- health tasks
+
+### Banco
+- PostgreSQL Managed
+- object storage para evidências
+
+### Integração
+- API-first
+- MCP servers prioritários
+- API keys quando disponíveis
+
+### Intervenção humana
+O Antigravity deve ser didático quando intervenção for necessária:
+- o que fazer
+- onde fazer
+- por que fazer
+
+Mas sempre priorizando:
+- automação via MCP
+- automação via API
+- zero dependência manual recorrente
+
+### Sinal de sucesso
+- IGTR roda 24/7 no Render;
+- serviços são simples, claros e modulares;
+- a plataforma não fica supercomplexa cedo demais.
+
+### O que evitar
+- microserviços excessivos para o patrimônio atual;
+- dependência manual recorrente;
+- tokens e segredos hardcoded.
+
+---
+
+## 22. Digital Twin
+
+### Objetivo
+Simular impacto de mudanças antes de promover componentes para produção.
+
+### O que deve ser feito
+Criar um gêmeo digital do IGTR para simular:
+- desligar setup;
+- trocar sizing;
+- trocar biblioteca;
+- adicionar mercado;
+- mudar política;
+- ativar broker.
+
+### Sinal de sucesso
+- mudanças críticas passam antes pelo twin;
+- risco de regressão cai.
+
+### O que evitar
+- promover mudança estrutural direto para produção;
+- testar arquitetura crítica só no ambiente real.
+
+---
+
+## 23. Hard Reality Gate
+
+### Objetivo
+Garantir que o Blueprint 3 só comece quando a camada atual estiver limpa de simulação e pronta para servir como base confiável.
+
+### O que deve ser feito
+Confirmar com forte evidência:
+- zero mock
+- zero placeholder
+- zero force go
+- zero sync assumido
+- zero operação simulada tratada como real
+- control plane end-to-end real
+- auto-healing real
+- Telegram/Make reais
+- OpenAI sem bypass
+- dashboard realmente funcional
+
+### Sinal de sucesso
+- existe matriz de reality check;
+- todos os críticos estão verdes;
+- a diretoria aprova o início do Blueprint 3.
+
+### O que evitar
+- construir plataforma futura sobre base ainda ambígua;
+- aceitar “go soberano” sem reconciliar código e evidência.
+
+---
+
+## 24. Papel da diretoria e do conselho
+
+### Objetivo
+Manter governança viva durante a construção do Blueprint 3 e depois dele.
+
+### O que deve ser feito
+A diretoria deve revisar cada grande bloco por visão:
+- Arquitetura
+- Dados
+- Quant
+- Risco
+- QA
+- Governança
+- Operações
+
+O conselho deve revisar:
+- aderência institucional;
+- segurança;
+- escalabilidade;
+- clareza do produto;
+- alocação de capital;
+- risco de complexidade excessiva.
+
+### Sinal de sucesso
+- cada bloco recebe parecer formal;
+- divergências ficam registradas;
+- promoções e cortes seguem governance.
+
+### O que evitar
+- “fechamento implícito” sem parecer;
+- diretoria opinando sem base métrica;
+- conselho só ratificando narrativa.
+
+---
+
+# Veredito final consolidado
+
+## Síntese da diretoria
+O Blueprint 3 deve ser:
+- o blueprint de plataforma do IGTR;
+- o ponto de convergência dos anteriores;
+- o documento de arquitetura final;
+- o documento de escala, UX, regime, sinais, métricas e governança.
+
+## Síntese dos conselheiros
+- **Anthropic**: safety-by-design, hard gate, policy, contracts
+- **Bill Gates**: plataforma, padrões, adapters, registries
+- **Elon Musk**: automação real, auto-healing, digital twin
+- **Steve Jobs**: front e Telegram como produto excelente
+- **BlackRock**: policy engine, portfolio construction, risk fabric
+- **Safra / BB / Itaú Asset**: segregação, gates, trilha, institucionalidade
+- **Buffett**: simplicidade disciplinada, no-trade intelligence, capital first
+
+## Proposta final
+O IGTR não deve escalar como coleção de setups.
+Deve escalar como:
+
+> **plataforma institucional de inteligência operacional de mercados**,
+> com core soberano, orchestration forte, UX clara, contratos por setup e biblioteca, regime/context intelligence, métricas contratuais e expansão por adapters.

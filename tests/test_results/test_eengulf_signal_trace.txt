@@ -1,0 +1,44 @@
+>   ???
+E   KeyError: 'H'
+
+pandas/_libs/tslibs/offsets.pyx:6213: KeyError
+
+During handling of the above exception, another exception occurred:
+
+>   ???
+
+pandas/_libs/tslibs/offsets.pyx:6344: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pandas/_libs/tslibs/offsets.pyx:6219: in pandas._libs.tslibs.offsets._get_offset
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   ValueError: Invalid frequency: H. Failed to parse with error message: KeyError('H'). Did you mean h?
+
+pandas/_libs/tslibs/offsets.pyx:6137: ValueError
+
+During handling of the above exception, another exception occurred:
+
+    def test_eengulf_signal():
+>       df = create_mock_df(10)
+             ^^^^^^^^^^^^^^^^^^
+
+tests\test_signals.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests\test_signals.py:8: in create_mock_df
+    dates = pd.date_range(start="2024-01-01", periods=size, freq="H")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\AppData\Local\Programs\Python\Python312\Lib\site-packages\pandas\core\indexes\datetimes.py:1442: in date_range
+    freq = to_offset(freq)
+           ^^^^^^^^^^^^^^^
+pandas/_libs/tslibs/offsets.pyx:6229: in pandas._libs.tslibs.offsets.to_offset
+    ???
+pandas/_libs/tslibs/offsets.pyx:6352: in pandas._libs.tslibs.offsets.to_offset
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   ValueError: Invalid frequency: H. Failed to parse with error message: ValueError("Invalid frequency: H. Failed to parse with error message: KeyError('H'). Did you mean h?") Did you mean h?
+
+pandas/_libs/tslibs/offsets.pyx:6137: ValueError

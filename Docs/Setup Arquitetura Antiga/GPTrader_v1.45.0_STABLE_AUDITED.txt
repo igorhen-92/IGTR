@@ -1,0 +1,2144 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+
+//== IMPORTS (libs) ==//
+import igorhen92/ContextoPro/1 as Ctx
+
+//== STRATEGY META ==//
+strategy("GPTrader vNext v1.45.0", overlay=true, max_labels_count=500, max_lines_count=500, initial_capital=50000, commission_type=strategy.commission.percent, commission_value=0.03, slippage=0, process_orders_on_close=false, calc_on_every_tick=true, calc_on_order_fills=true, pyramiding=3)
+
+//== INPUT GROUPS ==//
+string G00 = "00 Modo", G01 = "01 Exec/Alert", G02 = "02 Risco/Qty", G03 = "03 Saídas", G04 = "04 EntradaPro", G04S = "04 Sessões", G04R = "04 Regimes", G05 = "05 Booster", G06 = "06 Tele/Dash", G99 = "99 Gates", tz = input.string("America/Sao_Paulo", "Timezone", group=G00), execMode = input.string("backtest", "Modo", options=["backtest","alerts"], group=G00), dashMode = input.string("RESUMO", "Painel", options=["RESUMO","SAIDAS","REG_ENT","REG_SAI","SES_ENT","SES_SAI","FUNIL","INSIGHTS","SANITY","DEBUG"], group=G00)
+int dashTopKReg = input.int(6, "Dashboard: Top regimes", minval=1, maxval=20, group=G00), dashMinNReg = input.int(30, "Dashboard: Min N regime", minval=0, maxval=1000, group=G00), dashMinNEv = input.int(10, "Dashboard: Min N evento", minval=0, maxval=1000, group=G00), dashTopKEv = input.int(4, "Dashboard: Top eventos", minval=1, maxval=10, group=G00)
+bool dashUseTeleSharpe = input.bool(true, "Dashboard: Sharpe/Sortino da Telemetria", group=G00)
+string exitDetailAuto = input.string("worst", "EXITS_DETAIL: foco quando ALL", options=["worst","best"], group=G00)
+
+string perfil = input.string("equilibrado", "Perfil (Avaliador)", options=["conservador","equilibrado","agressivo"], group=G00)
+int maxTradesDay = input.int(6, "Máx trades/dia (baseTra…", minval=0, group=G00), cooldownBars = input.int(0, "Cooldown (barras) (base…", minval=0, group=G00)
+bool oneTradeAtATime = input.bool(true, "1 entrada por barra (re…", group=G00)
+float slippagePct = input.float(0.0000, "Slippage Alerts (0..0.3…", minval=0.0, step=0.0001, group=G00)
+bool debugCuts = input.bool(false, "Debug: labels cortes", group=G00), auditOn = input.bool(false, "Audit ON (labels intern…", group=G00)
+
+//== UTILS (trace / indicadores auxiliares) ==//
+f_trace(string etapa, string cod, float v1, float v2, string detalhe) =>
+    if auditOn
+        label.new(bar_index, na, etapa + "|" + cod + "|" + str.tostring(v1, "#.####") + "|" + str.tostring(v2, "#.####") + "|" + detalhe, style=label.style_label_left, textcolor=color.new(color.gray, 0), color=color.new(color.black, 100), size=size.tiny)
+    0
+f_adx(int len) =>
+    float upMove = math.max(high - high[1], 0.0), downMove = math.max(low[1] - low, 0.0), plusDM = upMove > downMove and upMove > 0.0 ? upMove : 0.0, minusDM = downMove > upMove and downMove > 0.0 ? downMove : 0.0, trBar = ta.tr(true), trRma = ta.rma(trBar, len), rmaPlus = ta.rma(plusDM, len), rmaMinus = ta.rma(minusDM, len), plusDI = trRma != 0.0 ? 100.0 * rmaPlus / trRma : 0.0, minusDI = trRma != 0.0 ? 100.0 * rmaMinus / trRma : 0.0, dx = (plusDI + minusDI) != 0.0 ? 100.0 * math.abs(plusDI - minusDI) / (plusDI + minusDI) : 0.0, adx = ta.rma(dx, len)
+    adx
+f_normRegKey(string rk) =>
+    string r = str.upper(rk), out = r == "SHOCK" ? "SHOCK" : r == "HIGHVOL" ? "HIGHVOL" : r == "LOWVOL" ? "LOWVOL" : r == "CHOP" ? "CHOP" : r == "RANGE" ? "RANGE" : "TREND"
+    out
+f_regMult(string regKey, float mShock, float mHigh, float mLow, float mChop, float mTrend, float mRange, float mOutr) =>
+    string r = f_normRegKey(regKey)
+    float out = r == "SHOCK" ? mShock : r == "HIGHVOL" ? mHigh : r == "LOWVOL" ? mLow : r == "CHOP" ? mChop : r == "TREND" ? mTrend : r == "RANGE" ? mRange : r == "OUTR" ? mOutr : 1.0
+    out
+f_costOverlayClosed(int ci, bool on, float commPctRT, float fixedBRLPerOrder, float perShareBRL, float slipTicksPerFill, float spreadTicksRT, bool stressOn, float stressMult) =>
+    float out = 0.0
+    if on
+        float qtyC = math.abs(strategy.closedtrades.size(ci)), epx = strategy.closedtrades.entry_price(ci), xpx = strategy.closedtrades.exit_price(ci), pv = syminfo.pointvalue, notional = (epx * qtyC + xpx * qtyC) * pv, comm = notional * (commPctRT * 0.01), fixed = fixedBRLPerOrder * 2.0, perQ = perShareBRL * qtyC * 2.0, slip = (slipTicksPerFill * 2.0 + spreadTicksRT) * syminfo.mintick * qtyC * pv
+        out := comm + fixed + perQ + slip
+        if stressOn
+            out := out * math.max(stressMult, 1.0)
+    out
+if barstate.isfirst and auditOn
+    f_trace("INIT", "OK", 0.0, 0.0, "audit armed")
+string session1 = input.session("1000-1145", "Sessão 1 (B3)", group=G04S), session2 = input.session("1145-1330", "Sessão 2 (B3)", group=G04S), session3 = input.session("1330-1515", "Sessão 3 (B3)", group=G04S), session4 = input.session("1515-1630", "Sessão 4 (B3) (fim=16:3…", group=G04S)
+bool allowOutsideSession = input.bool(false, "Permitir fora das sessõ…", group=G04S), forceCloseAfterSess4 = input.bool(true, "Fechamento forçado ao f…", group=G04S), useSessProfile = input.bool(true, "Sessões: usar perfil po…", group=G04S)
+string s1Profile = input.string("agressivo", "S1 perfil", options=["nao_operar","conservador","equilibrado","agressivo"], group=G04S), s2Profile = input.string("equilibrado", "S2 perfil", options=["nao_operar","conservador","equilibrado","agressivo"], group=G04S), s3Profile = input.string("equilibrado", "S3 perfil", options=["nao_operar","conservador","equilibrado","agressivo"], group=G04S), s4Profile = input.string("conservador", "S4 perfil", options=["nao_operar","conservador","equilibrado","agressivo"], group=G04S)
+bool eodManageOn = input.bool(false, "EOD: gestão suave antes…", group=G03)
+int eodSoftMin = input.int(10, "EOD: janela (min) p/ ge…", minval=1, maxval=60, group=G03)
+float eodLoserCloseR = input.float(-0.35, "EOD: fechar perdedor se…", step=0.05, group=G03)
+bool eodLoserNeedMicroBad = input.bool(true, "EOD: exigir micro deter…", group=G03)
+float eodWinnerTightenMinMFE_R = input.float(1.0, "EOD: tighten winner se …", step=0.1, group=G03), eodWinnerTightenTo_R = input.float(0.35, "EOD: tighten stop winne…", step=0.05, group=G03)
+bool inSess1 = not na(time(timeframe.period, session1, tz)), inSess2 = not na(time(timeframe.period, session2, tz)), inSess3 = not na(time(timeframe.period, session3, tz)), inSess4 = not na(time(timeframe.period, session4, tz)), inSession = allowOutsideSession ? true : (inSess1 or inSess2 or inSess3 or inSess4)
+string sessaoId = inSess1 ? "S1" : inSess2 ? "S2" : inSess3 ? "S3" : inSess4 ? "S4" : "OUT", sessProfileNow = sessaoId == "S1" ? s1Profile : sessaoId == "S2" ? s2Profile : sessaoId == "S3" ? s3Profile : sessaoId == "S4" ? s4Profile : "equilibrado"
+string regimeIdPro = "OUTR"
+bool sessProfileOkNow = not useSessProfile ? true : (sessProfileNow != "nao_operar"), sess4JustEnded = forceCloseAfterSess4 and inSess4[1] and not inSess4
+int sessMin = hour(time, tz) * 60 + minute(time, tz), s4EndMin = 16 * 60 + 30
+bool eodInWindow = eodManageOn and (sessaoId == "S4") and (sessMin >= (s4EndMin - eodSoftMin)) and (sessMin < s4EndMin)
+string riskPreset = input.string("custom", "Preset de Risco", options=["custom","B3_Starter_2k","B3_Std_5k"], group=G02)
+float riskBaseBRL_in = input.float(200.0, "Risco base por trade (B…", minval=0.0, group=G02), hardCapTradeBRL_in = input.float(250.0, "HardCap por trade (BRL)", minval=0.0, group=G02), hardCapDiaBRL_in = input.float(350.0, "HardCap por dia (BRL)", minval=0.0, group=G02), exposicaoMaxBRL_in = input.float(15000.0, "Exposição máx (BRL) (pe…", minval=0.0, group=G02)
+bool useFixedQty = input.bool(false, "Usar qty fixa", group=G02)
+float fixedQty = input.float(400.0, "Qty fixa", minval=0.0, group=G02), qtyMin = input.float(400.0, "Qty mín", minval=0.0, group=G02), qtyStep = input.float(100.0, "Qty step", minval=0.000001, group=G02), qtyMax = input.float(900.0, "Qty máx", minval=0.0, group=G02)
+bool autoStepB3 = input.bool(false, "Auto step B3 (ticker 'F…", group=G02), regSizingOn = input.bool(false, "Sizing: mult por regime (ON)", group=G02)
+float regRiskM_SHOCK = input.float(0.7, "Sizing SHOCK: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02), regRiskM_HIGHVOL = input.float(0.9, "Sizing HIGHVOL: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02), regRiskM_LOWVOL = input.float(1.0, "Sizing LOWVOL: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02), regRiskM_CHOP = input.float(0.85, "Sizing CHOP: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02), regRiskM_TREND = input.float(1.0, "Sizing TREND: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02), regRiskM_RANGE = input.float(0.95, "Sizing RANGE: risco x", minval=0.1, maxval=3.0, step=0.05, group=G02)
+bool costOverlayOn = input.bool(false, "Custos: overlay telemetria ON", group=G02)
+float costCommPctRT = input.float(0.0, "Custos: comissão % roundturn", minval=0.0, step=0.01, group=G02), costFixedBRL = input.float(0.0, "Custos: taxa fixa BRL por ordem", minval=0.0, step=0.01, group=G02), costPerShareBRL = input.float(0.0, "Custos: taxa BRL por ação/contrato", minval=0.0, step=0.0001, group=G02), costSlipTicks = input.float(0.0, "Custos: slippage ticks por fill", minval=0.0, step=0.1, group=G02), costSpreadTicksRT = input.float(0.0, "Custos: spread ticks (roundturn)", minval=0.0, step=0.1, group=G02)
+bool costStressOn = input.bool(false, "Custos: stress ON (multiplica)", group=G02)
+float costStressMult = input.float(1.5, "Custos: stress mult", minval=1.0, step=0.1, group=G02), riskBaseBRL = riskBaseBRL_in, hardCapTradeBRL = hardCapTradeBRL_in, hardCapDiaBRL = hardCapDiaBRL_in, exposicaoMaxBRL = exposicaoMaxBRL_in
+if riskPreset == "B3_Starter_2k"
+    riskBaseBRL := 120.0
+    hardCapTradeBRL := 250.0
+    hardCapDiaBRL := 600.0
+    exposicaoMaxBRL := 1800.0
+if riskPreset == "B3_Std_5k"
+    riskBaseBRL := 180.0
+    hardCapTradeBRL := 400.0
+    hardCapDiaBRL := 1000.0
+    exposicaoMaxBRL := 4500.0
+if autoStepB3
+    bool isFrac = false
+    string t = syminfo.ticker
+    int n = str.length(t)
+    if n >= 1
+        string last = str.substring(t, n - 1, n)
+        if last == "F"
+            isFrac := true
+    if isFrac
+        qtyStep := 1.0
+int atrLen = input.int(14, "ATR len", minval=1, group=G03)
+float atrStopMult = input.float(1.8, "Stop base = ATR x", minval=0.1, group=G03), tp1_R = input.float(1.8, "TP1 (R) parcial", minval=1.8, group=G03), tp2_R = input.float(2.2, "TP2 (R) alvo final", minval=2.2, group=G03), tp1_pct = input.float(60.0, "Parcial TP1 (%)", minval=0.0, maxval=100.0, group=G03)
+bool beAfterTP1 = input.bool(true, "BE após TP1", group=G03)
+float beBufferTicks = input.float(1.0, "BE buffer (ticks)", minval=0.0, group=G03), trailAtrMult = input.float(0.5, "Trail ATR x (base)", minval=0.0, group=G03), trailMinMfeR = input.float(0.6, "Trail: MFE mínimo (R) o…", minval=0.0, group=G03)
+bool lockProfitOn = input.bool(false, "LockProfit ON", group=G03)
+float lockMinMFE_R = input.float(1.1, "Lock: min MFE (R)", minval=0.1, group=G03), lockGivebackPct = input.float(40.0, "Lock: giveback %", minval=1.0, maxval=100.0, group=G03), lockTightenTo_R = input.float(0.55, "Lock: tighten stop to (…", minval=0.0, group=G03)
+bool prOn = input.bool(false, "ProfitRunner ON (premiu…", group=G03)
+float prStartMFE_R = input.float(0.9, "PR start em MFE (R)", minval=0.1, group=G03), prMinProfit_R = prStartMFE_R, prTrailAtrMult = input.float(0.7, "PR trail ATR x", minval=0.0, group=G03), prGivebackPct = input.float(40.0, "PR giveback% p/ tighten", minval=1.0, maxval=100.0, group=G03), prTightenTo_R = input.float(0.6, "PR tighten stop para (R)", minval=0.0, group=G03)
+bool prDisableTP2 = input.bool(false, "PR desliga TP2 (deixa c…", group=G03), adaptOn = input.bool(true, "AdaptiveTargets ON (pos…", group=G03)
+float adaptMinScore = input.float(72.0, "Adapt: score mínimo", minval=0.0, maxval=100.0, group=G03), adaptMinCtx = input.float(60.0, "Adapt: contexto mínimo", minval=0.0, maxval=100.0, group=G03)
+bool adaptOnlyTen = input.bool(false, "Adapt: só em tendência …", group=G03)
+float adaptTp1AddR = input.float(0.4, "Adapt: +R no TP1 (se el…", minval=0.0, group=G03), adaptTp2AddR = input.float(0.8, "Adapt: +R no TP2 (se el…", minval=0.0, group=G03)
+bool adaptAfterTP1Only = input.bool(true, "Adapt TP2 só após TP1 e…", group=G03)
+import igorhen92/EntradaPro/1 as Ent
+int ep_atrLen = input.int(14, "EP: ATR len", minval=1, group=G04)
+float ep_minBodyRatio = input.float(0.35, "EP: minBodyRatio", minval=0.0, maxval=1.0, step=0.01, group=G04)
+int ep_minStopTicks = input.int(2, "EP: minStopTicks", minval=1, group=G04)
+float ep_maxStopAtr = input.float(3.0, "EP: maxStopAtr", minval=0.5, step=0.1, group=G04)
+bool ggOn = input.bool(true, "GapGuard ON", group=G04)
+float ggMaxGapAtr = input.float(1.5, "GapGuard maxGapATR", minval=0.0, step=0.1, group=G04)
+bool acOn = input.bool(true, "AvoidChase ON", group=G04)
+string acMode = input.string("atr", "AvoidChase mode", options=["atr","R","pct"], group=G04)
+float acMaxAtr = input.float(0.8, "MaxDist ATR", minval=0.0, step=0.1, group=G04), acMaxR = input.float(0.5, "MaxDist R", minval=0.0, step=0.1, group=G04), acMaxPct = input.float(0.004, "MaxDist % (0.4%=0.004)", minval=0.0, step=0.0005, group=G04)
+bool en_01_ibreak = input.bool(true, "01 IBREAK", group=G04), en_02_eengulf = input.bool(true, "02 EENGULF", group=G04), en_03_idouble = input.bool(true, "03 IDOUBLE", group=G04), en_04_donch = input.bool(true, "04 DONCH", group=G04)
+int en_04_donLen = input.int(25, "04 DONCH len", minval=2, group=G04)
+bool en_05_orbrk = input.bool(false, "05 ORBRK", group=G04), en_06_orfad = input.bool(true, "06 ORFAD", group=G04)
+int or_minutes = input.int(15, "OR: minutos", minval=1, group=G04)
+bool en_07_retest = input.bool(false, "07 RETEST", group=G04)
+float en_07_nivel_in = input.float(0.0, "07 RETEST nivel manual …", step=0.01, group=G04)
+bool en_08_vtrack = input.bool(false, "08 VTRACK", group=G04)
+float en_08_tolPct = input.float(0.002, "08 VTRACK toleranciaPct", minval=0.0, step=0.0005, group=G04)
+bool en_09_bopb = input.bool(false, "09 BOPB", group=G04)
+float en_09_break_in = input.float(0.0, "09 BOPB nivelBreak manu…", step=0.01, group=G04), en_09_tolPB = input.float(0.002, "09 BOPB toleranciaPB", minval=0.0, step=0.0005, group=G04)
+bool en_10_boscont = input.bool(false, "10 BOSCONT", group=G04)
+float en_10_estrutura_in = input.float(0.0, "10 BOSCONT estrutura ma…", step=0.01, group=G04)
+bool en_13_emapb = input.bool(true, "13 EMAPB", group=G04), en_14_emax = input.bool(true, "14 EMAX", group=G04)
+int en_13_emaFast = input.int(9, "EMA fast", minval=1, group=G04), en_13_emaSlow = input.int(21, "EMA slow", minval=1, group=G04)
+bool en_15_rsipb = input.bool(true, "15 RSIPB", group=G04)
+int en_15_rsiLen = input.int(14, "15 RSI len", minval=2, group=G04)
+float en_15_pullLong = input.float(35.0, "15 RSI pullLong", minval=0.0, maxval=100.0, group=G04), en_15_pullShort = input.float(65.0, "15 RSI pullShort", minval=0.0, maxval=100.0, group=G04)
+
+//== CORE MODULES (gates/filtros/avaliador/exec/tele) ==//
+import igorhen92/GatesPro/1 as G
+import igorhen92/FiltrosPro/1 as F
+import igorhen92/AvaliadorPro/1 as Aval
+import igorhen92/ExecManagerPro/5 as Exec
+import igorhen92/TelemetriaPro/10 as Tele
+bool filtrosProOn = input.bool(true, "FiltrosPro ON (penalida…", group=G99), filtrosProBlockOn = input.bool(false, "FiltrosPro: bloquear se…", group=G99)
+float filtrosProMinScore = input.float(35.0, "FiltrosPro: score mínimo", minval=0.0, maxval=100.0, group=G99)
+bool flt01ShockOn = input.bool(false, "FLT01 Shock (soft)", group=G99)
+float flt01ShockPeso = input.float(6.0, "FLT01 peso", minval=0.0, group=G99)
+bool flt02LiqOn = input.bool(false, "FLT02 Liquidez baixa (s…", group=G99)
+float flt02RvolMin = input.float(0.85, "FLT02 RVOL min", minval=0.0, group=G99), flt02Peso = input.float(5.0, "FLT02 peso", minval=0.0, group=G99)
+bool flt03AtrNormOn = input.bool(false, "FLT03 ATRNorm extremo (…", group=G99)
+float flt03AtrNormMin = input.float(0.004, "FLT03 ATRNorm min", minval=0.0, group=G99), flt03AtrNormMax = input.float(0.030, "FLT03 ATRNorm max", minval=0.0, group=G99), flt03Peso = input.float(4.0, "FLT03 peso", minval=0.0, group=G99)
+bool flt04ChopCompOn = input.bool(true, "FLT04 Chop/Compressão (…", group=G99)
+float flt04MinADX = input.float(12.0, "FLT04 ADX min", minval=0.0, group=G99), flt04Peso = input.float(3.0, "FLT04 peso", minval=0.0, group=G99)
+bool flt05SessaoFracaOn = input.bool(false, "FLT05 Sessão fraca (sof…", group=G99)
+float flt05Peso = input.float(2.0, "FLT05 peso", minval=0.0, group=G99)
+bool flt06ContraTrendOn = input.bool(false, "FLT06 Contra tendência …", group=G99)
+float flt06Peso = input.float(4.0, "FLT06 peso", minval=0.0, group=G99)
+bool flt07VwapConfOn = input.bool(false, "FLT07 VWAP confluência …", group=G99)
+float flt07Tol = input.float(0.004, "FLT07 tolerância (0.4%=…", minval=0.0, step=0.0005, group=G99), flt07Peso = input.float(2.0, "FLT07 peso", minval=0.0, group=G99)
+bool flt08SlopeEmaOn = input.bool(false, "FLT08 Slope EMA (soft)", group=G99)
+int flt08Len = input.int(50, "FLT08 EMA len", minval=1, group=G99)
+float flt08MinSlopeRel = input.float(0.0001, "FLT08 minSlopeRel", step=0.0001, group=G99), flt08Peso = input.float(3.0, "FLT08 peso", minval=0.0, group=G99)
+bool flt09WrNrOn = input.bool(false, "FLT09 WR7/NR7 (soft)", group=G99)
+int flt09Len = input.int(7, "FLT09 len", minval=2, group=G99)
+float flt09PesoWR = input.float(1.5, "FLT09 peso WR", minval=0.0, group=G99), flt09PesoNR = input.float(1.0, "FLT09 peso NR", minval=0.0, group=G99)
+bool flt10ErOn = input.bool(false, "FLT10 Efficiency Ratio …", group=G99)
+int flt10Len = input.int(10, "FLT10 len", minval=2, group=G99)
+float flt10MinER = input.float(0.20, "FLT10 minER", minval=0.0, maxval=1.0, step=0.01, group=G99), flt10Peso = input.float(3.0, "FLT10 peso", minval=0.0, group=G99)
+bool flt11GapAtrOn = input.bool(false, "FLT11 Gap vs ATR (soft)", group=G99)
+float flt11MultGap = input.float(1.5, "FLT11 multGap", minval=0.0, step=0.1, group=G99), flt11Peso = input.float(3.0, "FLT11 peso", minval=0.0, group=G99)
+bool flt12DistEmaOn = input.bool(false, "FLT12 Distância da EMA …", group=G99)
+int flt12Len = input.int(21, "FLT12 EMA len", minval=1, group=G99)
+float flt12MaxDistRel = input.float(0.006, "FLT12 maxDistRel (0.6%=…", minval=0.0, step=0.0005, group=G99), flt12Peso = input.float(2.0, "FLT12 peso", minval=0.0, group=G99)
+bool flt13RsiExtOn = input.bool(false, "FLT13 RSI extremos (sof…", group=G99)
+int flt13Len = input.int(14, "FLT13 RSI len", minval=2, group=G99)
+float flt13RsiMaxLong = input.float(70.0, "FLT13 RSI max long", minval=0.0, maxval=100.0, group=G99), flt13RsiMinShort = input.float(30.0, "FLT13 RSI min short", minval=0.0, maxval=100.0, group=G99), flt13Peso = input.float(2.0, "FLT13 peso", minval=0.0, group=G99)
+bool flt14VwapLadoOn = input.bool(true, "FLT14 VWAP lado (soft)", group=G99)
+float flt14Peso = input.float(2.0, "FLT14 peso", minval=0.0, group=G99)
+bool flt15RvolExtOn = input.bool(false, "FLT15 RVOL extremo (sof…", group=G99)
+float flt15RvolMin = input.float(0.70, "FLT15 RVOL min", minval=0.0, group=G99), flt15RvolMax = input.float(2.20, "FLT15 RVOL max", minval=0.0, group=G99), flt15Peso = input.float(2.0, "FLT15 peso", minval=0.0, group=G99)
+bool gatesProOn = input.bool(false, "GatesPro ON (bloqueio)", group=G99), g01DataOkOn = input.bool(false, "G01 Dados OK (CRIT)", group=G99)
+float g01Pen = input.float(0.0, "G01 penalidade (unused)", minval=0.0, group=G99)
+bool g02StopOkOn = input.bool(false, "G02 Stop válido (CRIT)", group=G99)
+float g02Pen = input.float(0.0, "G02 penalidade (unused)", minval=0.0, group=G99)
+bool g03ScoreMinOn = input.bool(false, "G03 Score mínimo (CRIT)", group=G99)
+float g03ScoreMin = input.float(60.0, "G03 score min", minval=0.0, maxval=100.0, group=G99), g03Pen = input.float(0.0, "G03 penalidade (unused)", minval=0.0, group=G99)
+bool g04CtxMinOn = input.bool(false, "G04 Contexto mínimo", group=G99)
+float g04CtxMin = input.float(55.0, "G04 ctx min", minval=0.0, maxval=100.0, group=G99)
+bool g05RegimeBlockChopOn = input.bool(false, "G05 Bloquear CHOP", group=G99), g06BlockHighVolOn = input.bool(false, "G06 Bloquear HIGHVOL", group=G99), g07BlockLowVolOn = input.bool(false, "G07 Bloquear LOWVOL", group=G99), g08TrendAlignOn = input.bool(false, "G08 Alinhar tendência p…", group=G99), g09MicroAlignOn = input.bool(false, "G09 Alinhar microtendên…", group=G99), g10MinADXOn = input.bool(false, "G10 ADX mínimo", group=G99)
+float g10MinADX = input.float(12.0, "G10 ADX min", minval=0.0, group=G99)
+bool g11NoShockOn = input.bool(false, "G11 Bloquear shock", group=G99), g12NoCompressionOn = input.bool(false, "G12 Bloquear compressão", group=G99), g13MinRVOLOn = input.bool(false, "G13 RVOL mínimo", group=G99)
+float g13MinRVOL = input.float(0.85, "G13 RVOL min", minval=0.0, group=G99)
+bool g14MaxGapATRon = input.bool(false, "G14 Gap<=X ATR (gate)", group=G99)
+float g14MaxGapATR = input.float(1.5, "G14 maxGapATR", minval=0.0, group=G99)
+bool g15VwapSideOn = input.bool(false, "G15 VWAP lado (gate)", group=G99), g16VwapDistOn = input.bool(false, "G16 Dist VWAP máx", group=G99)
+float g16VwapDistMaxRel = input.float(0.006, "G16 distRel max", minval=0.0, group=G99)
+bool g17EmaDistOn = input.bool(false, "G17 Dist EMA(len) máx", group=G99)
+int g17EmaLen = input.int(21, "G17 EMA len", minval=1, group=G99)
+float g17EmaDistMaxRel = input.float(0.006, "G17 distRel max", minval=0.0, group=G99)
+bool g18RsiBandOn = input.bool(false, "G18 RSI banda", group=G99)
+int g18RsiLen = input.int(14, "G18 RSI len", minval=2, group=G99)
+float g18RsiMinLong = input.float(30.0, "G18 RSI min long", minval=0.0, maxval=100.0, group=G99), g18RsiMaxLong = input.float(70.0, "G18 RSI max long", minval=0.0, maxval=100.0, group=G99), g18RsiMinShort = input.float(30.0, "G18 RSI min short", minval=0.0, maxval=100.0, group=G99), g18RsiMaxShort = input.float(70.0, "G18 RSI max short", minval=0.0, maxval=100.0, group=G99)
+bool g19AtrNBandOn = input.bool(false, "G19 ATRNorm banda", group=G99)
+float g19AtrNMin = input.float(0.004, "G19 ATRNorm min", minval=0.0, group=G99), g19AtrNMax = input.float(0.030, "G19 ATRNorm max", minval=0.0, group=G99)
+bool g20SessionWeakBlockOn = input.bool(false, "G20 Bloquear sessão FRA…", group=G99), avalOn = input.bool(true, "Avaliador ON", group=G06)
+string avalModo = input.string("auto", "Modo Avaliador", options=["auto","conservador","equilibrado","agressivo"], group=G06)
+float avalScoreMin = input.float(60.0, "Score mínimo base", minval=0.0, maxval=100.0, group=G06), avalBufCons = input.float(3.0, "Buffer conservador", group=G06), avalBufAgr = input.float(-2.0, "Buffer agressivo", group=G06), avalPremiumMargin = input.float(6.0, "Premium margin pts", group=G06)
+bool avalPremiumOn = input.bool(true, "PremiumCandidate ON", group=G06), avalExplOn = input.bool(true, "Zona exploratória ON", group=G06)
+float avalExplBuffer = input.float(3.0, "Buffer explor (pts)", group=G06)
+bool avalExplReduce = input.bool(true, "Explor reduz size", group=G06)
+float avalExplSizeMult = input.float(0.6, "Explor size mult", group=G06), avalRiskMaxBase = input.float(300.0, "RiskMax base (BRL)", group=G06)
+bool avalHardBlockRisk = input.bool(false, "HardBlock RiskMax", group=G06), avalReduceSizeRisk = input.bool(true, "Reduzir size no RiskMax", group=G06)
+float avalFatorRiskCons = input.float(0.9, "Fator RiskMax cons", group=G06), avalFatorRiskAgr = input.float(1.1, "Fator RiskMax agr", group=G06), avalExpoSize = input.float(1.6, "Expo size vs score", group=G06), avalCapSizeCons = input.float(0.9, "Cap size cons", group=G06), avalCapSizeAgr = input.float(1.0, "Cap size agr", group=G06)
+var Aval.AvalCfg avalCfg = Aval.mkCfg(avalOn, "1.39.4", avalModo, avalScoreMin, avalBufCons, avalBufAgr, 1.0, 1.0, 45.0, 35.0, 1.0, 1.0, false, false, false, false, 1.0, 1.0, 1.0, 1.0, 0.5, 1.5, 2.0, 1.0, 2.0, 0.8, avalExplOn, avalExplBuffer, avalExplReduce, avalExplSizeMult, avalRiskMaxBase, avalHardBlockRisk, avalReduceSizeRisk, avalFatorRiskCons, avalFatorRiskAgr, avalExpoSize, avalCapSizeCons, avalCapSizeAgr, avalPremiumOn, avalPremiumMargin, false, false)
+bool teleOn = input.bool(true, "Telemetria ON", group=G06), teleDashOn = input.bool(true, "Dashboard (TABLE) ON", group=G06)
+int teleDashPos = input.int(2, "Pos (0 TR,1 TL,2 BR,3 B…", minval=0, maxval=3, group=G06)
+bool teleModExitAgg = input.bool(true, "Tele modExitAgg", group=G03), teleJsonSnapshotPro = input.bool(false, "Tele jsonSnapshotPro", group=G03)
+int teleEveryBars = input.int(1, "Atualizar dash a cada N…", minval=1, group=G06), teleRows = input.int(25, "Rows (max 25)", minval=8, maxval=25, group=G06)
+string exitPanelPivot = input.string("USED", "Exit panel pivot", options=["USED","ENTRY"], group=G06), exitPanelRegime = input.string("ALL", "Exit panel regime", options=["ALL","SHOCK","HIGHVOL","LOWVOL","CHOP","TREND","RANGE"], group=G06)
+bool exitPanelShowEmpty = input.bool(false, "Exit panel show empty rows", group=G06)
+
+
+float kpiTgtWR = input.float(58.0, "Meta WR%", step=0.1, group=G06), kpiTgtAvgBRL = input.float(50.0, "Meta AvgR$ / trade", step=1.0, group=G06), kpiTgtSharpe = input.float(1.5, "Meta Sharpe", step=0.1, group=G06), kpiTgtSortino = input.float(2.0, "Meta Sortino", step=0.1, group=G06), kpiTgtMaxDD = input.float(2500.0, "Meta MaxDD R$", step=50.0, group=G06)
+int kpiMinTrades15 = input.int(1500, "Min trades (15m equiv)", minval=100, group=G06), segMinN = input.int(30, "Min N Sess/Reg", minval=10, group=G06)
+bool teleJsonOn = input.bool(false, "📊 Telemetria: JSON ON (…", group=G01)
+int teleJsonFreq = input.int(0, "JSON freq (0 close,1 ba…", minval=0, maxval=2, group=G06), teleMaxKeys = input.int(80, "Max keys (agg)", minval=10, group=G06), teleMinTradesBW = input.int(5, "Min trades p/ BestWorst", minval=1, group=G06), teleScoreMinBest = input.float(70.0, "Best score min", minval=0.0, maxval=100.0, group=G06), teleMaxSlots = input.int(50, "Tele max slots", minval=5, maxval=200, group=G06), regEntCountMode = input.string("ALRT", "RegEntCountMode", options=["ALRT","ENTR"], group=G06)
+
+// === TELEMETRIA (v8): chaves fixas + estado ===
+var string[] tele_regKeys = array.from("SHOCK", "HVOL", "LVOL", "CHOP", "TREND", "RANGE", "OUTR")
+var string[] tele_closeKeys = array.from("TP1", "TP2", "SL", "BE", "TRL", "TIME", "REV", "KILL", "FRC", "OTH")
+var string[] tele_methKeys = array.new_string()
+var string[] tele_flagKeys = array.new_string()
+var string[] tele_tradeKeys = array.new_string()
+// (removed duplicate) regimeIdPro already declared above
+var string regimeHorarioPro = ""
+var string sessaoPro = ""
+var string tendenciaPrincipal = ""
+var string microTendencia = ""
+var string liquidez = ""
+
+f_keyIdx(string[] keys, string k) =>
+    int idx = array.indexof(keys, k)
+    if idx < 0
+        array.push(keys, k)
+        idx := array.size(keys) - 1
+    idx
+
+var string[] tele_sessKeys = array.from("S1", "S2", "S3", "S4", "OUTR")
+
+f_teleNormRegKey(string regRaw) =>
+    string rk = str.upper(str.trim(regRaw))
+    rk := str.replace_all(rk, " ", "")
+    string out = "OUTR"
+    if str.contains(rk, "SHOCK")
+        out := "SHOCK"
+    else if str.contains(rk, "HIGHVOL") or str.contains(rk, "HVOL")
+        out := "HVOL"
+    else if str.contains(rk, "LOWVOL") or str.contains(rk, "LVOL")
+        out := "LVOL"
+    else if str.contains(rk, "CHOP")
+        out := "CHOP"
+    else if str.contains(rk, "RANGE")
+        out := "RANGE"
+    else if str.contains(rk, "TREND")
+        out := "TREND"
+    out
+
+
+f_teleNormSessKey(string sessRaw) =>
+    string sk = str.upper(str.trim(sessRaw)), out = "OUTR"
+    if sk == "S1" or str.contains(sk, "S1")
+        out := "S1"
+    else if sk == "S2" or str.contains(sk, "S2")
+        out := "S2"
+    else if sk == "S3" or str.contains(sk, "S3")
+        out := "S3"
+    else if sk == "S4" or str.contains(sk, "S4")
+        out := "S4"
+    out
+
+f_teleRegIdx(string regKey) =>
+    int idx = array.indexof(tele_regKeys, regKey)
+    idx := idx >= 0 ? idx : array.size(tele_regKeys) - 1
+    idx
+
+
+f_normExitCode(string xcod) =>
+    string x = xcod
+    x := x == "" ? "OTH" : x
+    x := x == "TR" ? "TRL" : x
+    x := x == "TPF" ? "TP2" : x
+    x := x == "MAN" ? "FRC" : x
+    x := x == "OUTROS" ? "OTH" : x
+    x
+
+
+f_exitCodeFromComment(string cmt) =>
+    string c = str.upper(str.trim(cmt))
+    string[] parts = str.split(c, "|")
+    c := array.size(parts) > 0 ? array.get(parts, 0) : c
+    string out = "OTH"
+    if str.contains(c, "TP1")
+        out := "TP1"
+    else if str.contains(c, "TP2") or str.contains(c, "TPF")
+        out := "TP2"
+    else if str.contains(c, "KILL")
+        out := "KILL"
+    else if str.contains(c, "FRC") or str.contains(c, "FORC") or str.contains(c, "MAN") or str.contains(c, "S4_END")
+        out := "FRC"
+    else if str.contains(c, "TIME") or str.contains(c, "EOD")
+        out := "TIME"
+    else if str.contains(c, "TRAIL") or str.contains(c, "TRL") or c == "TR"
+        out := "TRL"
+    else if str.contains(c, "BE")
+        out := "BE"
+    else if str.contains(c, "REV")
+        out := "REV"
+    else if str.contains(c, "SL") or str.contains(c, "STOP")
+        out := "SL"
+    out
+
+f_teleCloseIdx(string xcod) =>
+    int idx = array.indexof(tele_closeKeys, xcod)
+    idx := idx >= 0 ? idx : array.size(tele_closeKeys) - 1
+    idx
+
+f_teleSessIdx(string sessKey) =>
+    int idx = array.indexof(tele_sessKeys, sessKey)
+    idx := idx >= 0 ? idx : array.size(tele_sessKeys) - 1
+    idx
+var Tele.State teleSt = Tele.init(array.size(tele_regKeys), 1, array.size(tele_closeKeys), 1, teleMaxSlots, 0, teleMaxKeys)
+
+bool teleExitLibOn = false
+int teleColsIn = input.int(2, "Cols", minval=1, group=G06), teleColsUse = math.max(2, teleColsIn)
+var float years = na
+var int closedN = 0
+var int nRall = 0
+var float winRate = na
+var float avgTradeBRL = na
+var float ddBRL = na
+var float ddPct = na
+var float ulcer = na
+var float recovMax = na
+var float pf = na
+var float payoff = na
+var float cagr = na
+var float calmar = na
+var float eqNow = na
+var float netPnl = na
+var float openPnl = na
+var float teleSharpe = na
+var float teleSortino = na
+var float totMissR = na
+var float totAvdR = na
+var float exitEff = na
+var float sharpeT = na
+var float sortinoT = na
+int DASH_COLS = 2, DASH_ROWS = teleRows + 1
+color DASH_BG = color.new(color.black, 0), DASH_HDR_BG = color.new(color.black, 0), DASH_TXT = color.new(color.white, 0), DASH_DIM = color.new(color.gray, 0), DASH_LINE = color.new(color.gray, 70)
+var table dashTbl = table.new(position.bottom_right, DASH_COLS, DASH_ROWS, border_width=1, frame_color=DASH_LINE, border_color=DASH_LINE)
+int minHoldBarsBeforeReverse = input.int(1, "Reversão: MinHold (barr…", minval=0, group=G03), revCooldownBars = input.int(3, "Reversão: cooldown barr…", minval=0, group=G03), revBlockLastMinS4 = input.int(5, "Reversão: bloquear últi…", minval=0, group=G03)
+float revMaeMinR = input.float(0.6, "Reversão: MAE_R >= X (e…", minval=0.0, group=G03), revScoreDrop = input.float(12.0, "Reversão: score drop >=…", minval=0.0, group=G03), revScoreMargin = input.float(6.0, "Reversão: score_oposto …", minval=0.0, group=G03), revMaxRiskMult = input.float(1.6, "Reversão: risco_oposto …", minval=0.5, group=G03)
+bool revAllowAfterTP1 = input.bool(false, "Reversão: permitir após…", group=G03), revAllowWhenBE = input.bool(false, "Reversão: permitir com …", group=G03), lbOn = input.bool(true, "LossBrake ON", group=G03)
+int lbTimeStopBars = input.int(12, "LB: time-stop (barras)", minval=1, group=G03)
+float lbMinMFE_R = input.float(0.20, "LB: min MFE (R) no time…", minval=0.0, group=G03), lbMAE_R = input.float(0.80, "LB: MAE (R) >= (pressão)", minval=0.0, group=G03), lbCtxDrop = input.float(10.0, "LB: queda contexto (pts)", minval=0.0, group=G03), lbUnrealFloorR = input.float(-0.20, "LB: só aciona se unreal…", step=0.05, group=G03), lbProtectMFE_R = input.float(1.0, "LB: protege winners (>=…", minval=0.0, group=G03)
+bool killOn = input.bool(false, "KillBad ON", group=G03)
+int killMaxBars = input.int(20, "Kill: time-stop (barras)", minval=1, group=G03)
+float killMinMFEForHold = input.float(0.4, "Kill: se MFEpeak < X no…", minval=0.0, group=G03)
+bool killOnShockLiq = input.bool(true, "Kill: shock+liq (CRIT)", group=G03)
+float killGivebackPct = input.float(70.0, "Kill: giveback% >= X (r…", minval=0.0, maxval=100.0, group=G03), killUnrealFloorR = input.float(-0.10, "Kill: só fecha se unrea…", step=0.05, group=G03), killTightenTo_R = input.float(0.2, "Kill: tighten stop para…", minval=0.0, group=G03)
+int killGivebackMinStallBars = input.int(3, "Kill: giveback exige st…", minval=0, group=G03)
+float killGivebackMinMFE_R = input.float(1.2, "Kill: giveback exige MF…", minval=0.0, group=G03)
+string exitRegPolicy = input.string("LOCK_ENTRY", "Exit: regime policy", options=["DYNAMIC","LOCK_ENTRY","BOTH"], group=G03)
+float exitEdgeStrict = input.float(1.0, "Exit: edge strict (0-2)", minval=0.0, maxval=2.0, step=0.1, group=G03), exitTrailAgg = input.float(0.0, "Exit: trail aggressiveness (-2..+2)", minval=-2.0, maxval=2.0, step=0.1, group=G03)
+bool exitProfileOn = input.bool(true, "Exit: perfil por regime (ON)", group=G03)
+float exPrM_SHOCK = input.float(0.8, "Exit SHOCK: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exPrM_HIGHVOL = input.float(0.85, "Exit HIGHVOL: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exPrM_LOWVOL = input.float(1.0, "Exit LOWVOL: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exPrM_CHOP = input.float(0.9, "Exit CHOP: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exPrM_TREND = input.float(1.15, "Exit TREND: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exPrM_RANGE = input.float(1.05, "Exit RANGE: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_SHOCK = input.float(0.8, "Exit SHOCK: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_HIGHVOL = input.float(0.85, "Exit HIGHVOL: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_LOWVOL = input.float(1.05, "Exit LOWVOL: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_CHOP = input.float(0.85, "Exit CHOP: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_TREND = input.float(1.25, "Exit TREND: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exLockM_RANGE = input.float(1.1, "Exit RANGE: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_SHOCK = input.float(1.3, "Exit SHOCK: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_HIGHVOL = input.float(1.2, "Exit HIGHVOL: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_LOWVOL = input.float(0.9, "Exit LOWVOL: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_CHOP = input.float(1.15, "Exit CHOP: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_TREND = input.float(0.8, "Exit TREND: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exTrailM_RANGE = input.float(0.95, "Exit RANGE: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_SHOCK = input.float(1.2, "Exit SHOCK: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_HIGHVOL = input.float(1.15, "Exit HIGHVOL: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_LOWVOL = input.float(0.9, "Exit LOWVOL: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_CHOP = input.float(1.15, "Exit CHOP: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_TREND = input.float(0.85, "Exit TREND: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exEdgeM_RANGE = input.float(0.95, "Exit RANGE: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_SHOCK = input.float(1.0, "Exit SHOCK: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_HIGHVOL = input.float(1.0, "Exit HIGHVOL: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_LOWVOL = input.float(1.0, "Exit LOWVOL: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_CHOP = input.float(1.0, "Exit CHOP: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_TREND = input.float(1.0, "Exit TREND: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03), exKillBarsM_RANGE = input.float(1.0, "Exit RANGE: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+float exPrM_OUTR = input.float(1.0, "Exit OUTR: PR minProfit x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+float exLockM_OUTR = input.float(1.0, "Exit OUTR: Lock giveback x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+float exTrailM_OUTR = input.float(1.0, "Exit OUTR: trailAgg x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+float exEdgeM_OUTR = input.float(1.0, "Exit OUTR: edgeStrict x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+float exKillBarsM_OUTR = input.float(1.0, "Exit OUTR: killBars x", minval=0.5, maxval=2.0, step=0.05, group=G03)
+bool exhOn = input.bool(false, "Exhaustion ON", group=G03)
+float exhMinMFE_R = input.float(1.6, "Exh: min MFE (R)", minval=0.0, group=G03)
+int exhStallBars = input.int(10, "Exh: stall bars", minval=1, group=G03)
+float exhGivebackPct = input.float(55.0, "Exh: giveback %", minval=1.0, maxval=100.0, group=G03), exhTightenTo_R = input.float(0.8, "Exh: tighten stop para …", minval=0.0, group=G03), exhRunnerMinMFE_R = input.float(2.0, "Exh: runner só após MFE…", minval=0.0, group=G03)
+bool execJsonOn = input.bool(false, "📣 Execução: Emitir JSON…", group=G01)
+int execStopEpsTicks = input.int(2, "Alerts: Stop EPS ticks …", minval=0, group=G03), pendTimeoutBars = input.int(3, "Pending: timeout (barra…", minval=1, group=G03), execMaxReversalsDay = input.int(0, "Exec: maxReversalsDay (…", minval=0, group=G03), missedHorizonBars = input.int(12, "Missed: horizonte K bar…", minval=3, group=G03)
+float missedPremiumMinScore = input.float(70.0, "Missed: só logar se sco…", minval=0.0, maxval=100.0, group=G03)
+bool microOn = input.bool(false, "MicroRegime ON (compara…", group=G04R)
+int microLb = input.int(3, "Micro lookback (barras)", minval=1, maxval=5, group=G04R), microMinCtxDelta = input.int(4, "Micro: min Δcontexto (p…", minval=0, group=G04R)
+float microMomThr = input.float(0.20, "Micro: thr momentum (AT…", minval=0.0, step=0.05, group=G04R)
+string brOperateList = input.string("SHOCK,HIGHVOL,LOWVOL,CHOP,TREND,RANGE", "Regimes: Operar (CSV)", group=G05), brMoreList = input.string("", "Regimes: Booster ON (CS…", group=G05), brMoreActions = input.string("FILT,GATE", "Booster: Ações (CSV: FILT,GATE,SIZE,EXIT)", group=G05)
+float brFiltBoost = input.float(5.0, "Booster: +FiltroScore", minval=0.0, maxval=30.0, step=0.5, group=G05), brGateBoost = input.float(5.0, "Booster: +Score/Gates", minval=0.0, maxval=30.0, step=0.5, group=G05), brExpoMult = input.float(1.0, "Booster: Exposição x", minval=0.5, maxval=3.0, step=0.1, group=G05)
+string brOperateCsv = "," + str.replace_all(str.upper(brOperateList), " ", "") + ",", brMoreCsv = "," + str.replace_all(str.upper(brMoreList), " ", "") + ",", brActCsv = "," + str.replace_all(str.upper(brMoreActions), " ", "") + ","
+f_csvHas(string csv, string key) => str.contains(csv, "," + key + ",")
+f_boostOperate(string rid) => f_csvHas(brOperateCsv, rid)
+f_boostMore(string rid) => f_csvHas(brMoreCsv, rid)
+f_boostRelaxFilt(string rid) => f_boostMore(rid) and f_csvHas(brActCsv, "FILT")
+f_boostRelaxGates(string rid) => f_boostMore(rid) and f_csvHas(brActCsv, "GATE")
+f_boostSizing(string rid) => f_boostMore(rid) and f_csvHas(brActCsv, "SIZE")
+f_boostFiltBoost(string rid) => f_boostRelaxFilt(rid) ? brFiltBoost : 0.0
+f_boostGateBoost(string rid) => f_boostRelaxGates(rid) ? brGateBoost : 0.0
+f_boostExpoMult(string rid) => f_boostSizing(rid) ? brExpoMult : 1.0
+float atrEP = ta.atr(ep_atrLen), gapAtrBar = atrEP > 0.0 ? (math.abs(open - close[1]) / atrEP) : na, vwapHLC3 = ta.vwap(hlc3), emaG17 = ta.ema(close, g17EmaLen), rsiG18 = ta.rsi(close, g18RsiLen)
+f_roundStep(float q, float step) => step > 0.0 ? math.round(q / step) * step : q
+f_floorStep(float q, float step) => step > 0.0 ? math.floor(q / step) * step : q
+f_clamp(float x, float a, float b) => math.max(a, math.min(b, x))
+f_abs(float x) => math.abs(x)
+f_slipPrice(float px, bool isBuy, float slip) => na(px) ? na : (slip > 0.0 ? (isBuy ? px * (1.0 + slip) : px * (1.0 - slip)) : px)
+f_calcTP(float entry, float stop, int dir, float Rmult) =>
+    float den = math.abs(entry - stop)
+    den > 0.0 ? (dir > 0 ? entry + den * Rmult : dir < 0 ? entry - den * Rmult : na) : na
+f_findIdx(string key, string[] ks) => array.indexof(ks, key)
+f_bump(string[] ks, int[] vs, string key, int maxKeys) =>
+    int szk0 = array.size(ks), szv0 = array.size(vs)
+    if szv0 < szk0
+        for i = 0 to (szk0 - szv0 - 1)
+            array.push(vs, 0)
+    else if szk0 < szv0
+        for i = 0 to (szv0 - szk0 - 1)
+            array.pop(vs)
+    int idx = array.indexof(ks, key)
+    if idx >= 0
+        int sz = array.size(vs)
+        if idx < sz
+            array.set(vs, idx, array.get(vs, idx) + 1)
+        else
+            int szk = array.size(ks), szv = array.size(vs)
+            if szv < szk
+                for j = 0 to (szk - szv - 1)
+                    array.push(vs, 0)
+            if idx < array.size(vs)
+                array.set(vs, idx, array.get(vs, idx) + 1)
+    else
+        if array.size(ks) < maxKeys
+            array.push(ks, key)
+            array.push(vs, 1)
+        else
+            int idxO = array.indexof(ks, "OTHER")
+            if idxO >= 0
+                int sz2 = array.size(vs)
+                if idxO < sz2
+                    array.set(vs, idxO, array.get(vs, idxO) + 1)
+                else
+                    int szk = array.size(ks), szv = array.size(vs)
+                    if szv < szk
+                        for j = 0 to (szk - szv - 1)
+                            array.push(vs, 0)
+                    if idxO < array.size(vs)
+                        array.set(vs, idxO, array.get(vs, idxO) + 1)
+            else
+                array.push(ks, "OTHER")
+                array.push(vs, 1)
+    true
+f_bumpWhen(bool cond, string[] ks, int[] vs, string key, int maxKeys) =>
+    if cond
+        f_bump(ks, vs, key, maxKeys)
+    true
+f_top3ByPrefix(string[] ks, int[] vs, string prefix, int N) =>
+    string k1 = "—", k2 = "—", k3 = "—"
+    int v1 = -1, v2 = -1, v3 = -1, szk = array.size(ks), szv = array.size(vs), sz = math.min(szk, szv)
+    if sz > 0
+        for i = 0 to sz - 1
+            string k = array.get(ks, i)
+            if str.startswith(k, prefix)
+                int v = array.get(vs, i)
+                if v > v1
+                    k3 := k2
+                    v3 := v2
+                    k2 := k1
+                    v2 := v1
+                    k1 := str.replace(k, prefix, "")
+                    v1 := v
+                else
+                    if v > v2
+                        k3 := k2
+                        v3 := v2
+                        k2 := str.replace(k, prefix, "")
+                        v2 := v
+                    else
+                        if v > v3
+                            k3 := str.replace(k, prefix, "")
+                            v3 := v
+    string out = k1 != "—" ? (k1 + ":" + str.tostring(v1)) : "—"
+    if k2 != "—"
+        out += "\n" + k2 + ":" + str.tostring(v2)
+    if k3 != "—"
+        out += "\n" + k3 + ":" + str.tostring(v3)
+    out
+f_tighten(float cur, float tgt, int dir) => dir > 0 ? math.max(cur, tgt) : dir < 0 ? math.min(cur, tgt) : cur
+f_stopClamp(float st, int dir) => na(st) ? na : dir > 0 ? math.min(st, close - syminfo.mintick) : dir < 0 ? math.max(st, close + syminfo.mintick) : st
+f_capQtyByExpo(float qtyIn, float entry, float expoMaxBRL, float step) =>
+    float q = qtyIn
+    if expoMaxBRL > 0.0 and entry > 0.0 and not na(q) and ((entry * q) > expoMaxBRL)
+        q := f_floorStep(expoMaxBRL / entry, step)
+    q
+f_capQtyByRisk(float qtyIn, float entry, float stop, float hardCapBRL, float step) =>
+    float q = qtyIn, rpu = math.abs(entry - stop)
+    if hardCapBRL > 0.0 and rpu > 0.0 and not na(q) and ((rpu * q) > hardCapBRL)
+        q := f_floorStep(hardCapBRL / rpu, step)
+    q
+var int opSeqDay = 0
+var Exec.ExecState execSt = Exec.mkState()
+var bool teleReady = false
+var int teleFirstRenderBar = na
+f_execIntent(intentType, tradeIdIn, baseTradeIdIn, dirIn, qtyIn, pxIn, stopIn, tp1In, tp2In, bucketIn, reasonIn, refIn, freqModeIn, opSeqDayIn, execStIn) =>
+    opSeqDayOut = opSeqDayIn + 1
+    opIdOut = str.tostring(opSeqDayOut)
+    tradeIdUse = (tradeIdIn == "" or tradeIdIn == "ALL") ? Exec.getTradeId(execStIn) : tradeIdIn
+    tradeIdUse := tradeIdUse == "" ? "T0" : tradeIdUse
+    posSide   = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
+    codigoUse = tradeIdUse
+    ativoUse  = syminfo.ticker
+    tipoUse   = syminfo.type
+    metodoUse = refIn
+    qtdtp1Use = qtyIn * tp1_pct / 100.0
+    qtdtp2Use = qtyIn - qtdtp1Use
+    meta = Exec.mkMeta(false, syminfo.prefix, "", "", timeframe.period, posSide, refIn, 0, bucketIn, "")
+    string _execRegKey = f_normRegKey(regimeIdPro)
+    float _execMpr = exitProfileOn ? f_regMult(_execRegKey, exPrM_SHOCK, exPrM_HIGHVOL, exPrM_LOWVOL, exPrM_CHOP, exPrM_TREND, exPrM_RANGE, exPrM_OUTR) : 1.0
+    int _execMinHold = math.max(0, int(math.round(minHoldBarsBeforeReverse / math.max(0.25, _execMpr))))
+    int _execMaxRev = math.max(0, int(math.round(execMaxReversalsDay * _execMpr)))
+    cfg  = Exec.mkCfg(true, "1.39.4", tz, execJsonOn, freqModeIn, _execMinHold, _execMaxRev,
+                      true, true, true, true, true, true, true, true, 0, 0, 0)
+    Exec.ExecState resultState = execStIn
+    string resultPayload = ""
+    switch intentType
+        "ENTRY" =>
+            [stEntry, plEntry] = Exec.abrir(cfg, execStIn, meta, tradeIdUse, codigoUse, ativoUse, tipoUse, metodoUse, dirIn, pxIn, stopIn, tp1In, tp2In, qtyIn, qtdtp1Use, qtdtp2Use, reasonIn)
+            resultState := stEntry
+            resultPayload := plEntry
+        "PARTIAL_TP1" =>
+            [stTp1, plTp1] = Exec.parcial(cfg, execStIn, meta, qtyIn, reasonIn)
+            resultState := stTp1
+            resultPayload := plTp1
+        "MOVE_STOP" =>
+            [stMove, plMove] = Exec.ajustarStop(cfg, execStIn, meta, stopIn, true, reasonIn)
+            resultState := stMove
+            resultPayload := plMove
+        "CLOSE" =>
+            [stClose, plClose] = Exec.fechar(cfg, execStIn, meta, reasonIn, reasonIn)
+            resultState := stClose
+            resultPayload := plClose
+        "FORCE_CLOSE" =>
+            [stForce, plForce] = Exec.fechar(cfg, execStIn, meta, reasonIn, "saida_forcada")
+            resultState := stForce
+            resultPayload := plForce
+    [opSeqDayOut, opIdOut, resultPayload, resultState]
+var int best_sig = 0, best_elig = 0, best_dataok = 0, best_stopok = 0, best_filt = 0, best_filtok = 0, best_gateok = 0, best_eval = 0, best_allow = 0, best_sizeok = 0, best_opok = 0, best_order = 0, best_fill = 0, best_exit = 0
+var string best_block_stage = "NONE"
+var string[] all_cutKeys = array.new_string()
+var int[] all_cutVals = array.new_int()
+var string[] best_cutKeys = array.new_string()
+var int[] best_cutVals = array.new_int()
+var string[] all_methodKeys = array.new_string()
+var int all_sig = 0, all_elig = 0, all_dataok = 0, all_stopok = 0, all_filt = 0, all_filtok = 0, all_gateok = 0, all_pend = 0, all_fill = 0, all_exit = 0, all_eval = 0, all_allow = 0, all_sizecap_expo = 0, all_sizecap_risk = 0, all_sizeok = 0
+var int[] all_m_sig = array.new_int()
+var int[] all_m_allow = array.new_int()
+var int telemetry_sanity_fail = 0, trArrays_sanity_fail = 0
+f_sanityOk(int sig, int elig, int dataOk, int stopOk, int filt, int filtok, int gateOk, int eval, int allow, int sizeOk, int opOk, int order, int fill, int exit) =>
+    bool ok = true
+    if elig > sig
+        ok := false
+    if dataOk > elig
+        ok := false
+    if stopOk > dataOk
+        ok := false
+    if filt > stopOk
+        ok := false
+    if filtok > filt
+        ok := false
+    if gateOk > filtok
+        ok := false
+    if eval > gateOk
+        ok := false
+    if allow > eval
+        ok := false
+    if sizeOk > allow
+        ok := false
+    if opOk > sizeOk
+        ok := false
+    if order > opOk
+        ok := false
+    if fill > order
+        ok := false
+    if exit > fill
+        ok := false
+    ok
+var int missed_tp1 = 0, missed_tp2 = 0
+var float missed_ev_r = 0.0
+var int[] miss_bar = array.new_int()
+var int[] miss_dir = array.new_int()
+var float[] miss_entry = array.new_float()
+var float[] miss_stop = array.new_float()
+var float[] miss_hi = array.new_float()
+var float[] miss_lo = array.new_float()
+var float[] miss_score = array.new_float()
+var string[] miss_cut = array.new_string()
+f_missPush(int dirIn, float entryIn, float stopIn, float scoreIn, string cutIn) =>
+    array.push(miss_bar, bar_index)
+    array.push(miss_dir, dirIn)
+    array.push(miss_entry, entryIn)
+    array.push(miss_stop, stopIn)
+    array.push(miss_hi, high)
+    array.push(miss_lo, low)
+    array.push(miss_score, scoreIn)
+    array.push(miss_cut, cutIn)
+f_missRemove(int i) =>
+    array.remove(miss_bar, i)
+    array.remove(miss_dir, i)
+    array.remove(miss_entry, i)
+    array.remove(miss_stop, i)
+    array.remove(miss_hi, i)
+    array.remove(miss_lo, i)
+    array.remove(miss_score, i)
+    array.remove(miss_cut, i)
+var string[] tr_eid = array.new_string()
+var string[] tr_bid = array.new_string()
+var string[] tr_met = array.new_string()
+var string[] tr_bucket = array.new_string()
+var int[] tr_dir = array.new_int()
+var int[] tr_entryBar = array.new_int()
+var float[] tr_entry = array.new_float()
+var float[] tr_stop0 = array.new_float()
+var float[] tr_stopMon = array.new_float()
+var float[] tr_tp1Rmax = array.new_float()
+var float[] tr_tp2Rmax = array.new_float()
+var float[] tr_scoreEntry = array.new_float()
+var float[] tr_scoreEntryT = array.new_float()
+var float[] tr_riskBRL = array.new_float()
+var float[] tr_initQty = array.new_float()
+var float[] tr_lastQty = array.new_float()
+var bool[] tr_filled = array.new_bool()
+var bool[] tr_tp1Exec = array.new_bool()
+var bool[] tr_be = array.new_bool()
+var float[] tr_hi = array.new_float()
+var float[] tr_lo = array.new_float()
+var float[] tr_mfe = array.new_float()
+var float[] tr_mae = array.new_float()
+var float[] tr_mfePeak = array.new_float()
+var int[] tr_stall = array.new_int()
+var float[] tr_lastSentStop = array.new_float()
+var float[] tr_pnlAcc = array.new_float()
+var string[] tr_lastExitCode = array.new_string()
+var string[] tr_sessKey = array.new_string()
+var string[] tr_regKey = array.new_string()
+var string[] tr_regUsedKey = array.new_string()
+f_trArraysOk() =>
+    int s0 = array.size(tr_eid)
+    bool ok = true
+    ok := ok and array.size(tr_bid) == s0
+    ok := ok and array.size(tr_met) == s0
+    ok := ok and array.size(tr_bucket) == s0
+    ok := ok and array.size(tr_dir) == s0
+    ok := ok and array.size(tr_entryBar) == s0
+    ok := ok and array.size(tr_entry) == s0
+    ok := ok and array.size(tr_stop0) == s0
+    ok := ok and array.size(tr_stopMon) == s0
+    ok := ok and array.size(tr_tp1Rmax) == s0
+    ok := ok and array.size(tr_tp2Rmax) == s0
+    ok := ok and array.size(tr_scoreEntry) == s0
+    ok := ok and array.size(tr_scoreEntryT) == s0
+    ok := ok and array.size(tr_riskBRL) == s0
+    ok := ok and array.size(tr_initQty) == s0
+    ok := ok and array.size(tr_lastQty) == s0
+    ok := ok and array.size(tr_filled) == s0
+    ok := ok and array.size(tr_tp1Exec) == s0
+    ok := ok and array.size(tr_be) == s0
+    ok := ok and array.size(tr_hi) == s0
+    ok := ok and array.size(tr_lo) == s0
+    ok := ok and array.size(tr_mfe) == s0
+    ok := ok and array.size(tr_mae) == s0
+    ok := ok and array.size(tr_mfePeak) == s0
+    ok := ok and array.size(tr_stall) == s0
+    ok := ok and array.size(tr_lastSentStop) == s0
+    ok := ok and array.size(tr_pnlAcc) == s0
+    ok := ok and array.size(tr_lastExitCode) == s0
+    ok := ok and array.size(tr_sessKey) == s0
+    ok := ok and array.size(tr_regKey) == s0
+    ok := ok and array.size(tr_regUsedKey) == s0
+    ok
+f_resetTrades() =>
+    array.clear(tr_eid)
+    array.clear(tr_bid)
+    array.clear(tr_met)
+    array.clear(tr_bucket)
+    array.clear(tr_dir)
+    array.clear(tr_entryBar)
+    array.clear(tr_entry)
+    array.clear(tr_stop0)
+    array.clear(tr_stopMon)
+    array.clear(tr_tp1Rmax)
+    array.clear(tr_tp2Rmax)
+    array.clear(tr_scoreEntry)
+    array.clear(tr_scoreEntryT)
+    array.clear(tr_riskBRL)
+    array.clear(tr_initQty)
+    array.clear(tr_lastQty)
+    array.clear(tr_filled)
+    array.clear(tr_tp1Exec)
+    array.clear(tr_be)
+    array.clear(tr_hi)
+    array.clear(tr_lo)
+    array.clear(tr_mfe)
+    array.clear(tr_mae)
+    array.clear(tr_mfePeak)
+    array.clear(tr_stall)
+    array.clear(tr_lastSentStop)
+    array.clear(tr_pnlAcc)
+    array.clear(tr_lastExitCode)
+    array.clear(tr_sessKey)
+    array.clear(tr_regKey)
+    array.clear(tr_regUsedKey)
+    true
+f_removeTrade(int p) =>
+    if p >= 0
+        array.remove(tr_eid, p)
+        array.remove(tr_bid, p)
+        array.remove(tr_met, p)
+        array.remove(tr_bucket, p)
+        array.remove(tr_dir, p)
+        array.remove(tr_entryBar, p)
+        array.remove(tr_entry, p)
+        array.remove(tr_stop0, p)
+        array.remove(tr_stopMon, p)
+        array.remove(tr_tp1Rmax, p)
+        array.remove(tr_tp2Rmax, p)
+        array.remove(tr_scoreEntry, p)
+        array.remove(tr_scoreEntryT, p)
+        array.remove(tr_riskBRL, p)
+        array.remove(tr_initQty, p)
+        array.remove(tr_lastQty, p)
+        array.remove(tr_filled, p)
+        array.remove(tr_tp1Exec, p)
+        array.remove(tr_be, p)
+        array.remove(tr_hi, p)
+        array.remove(tr_lo, p)
+        array.remove(tr_mfe, p)
+        array.remove(tr_mae, p)
+        array.remove(tr_mfePeak, p)
+        array.remove(tr_stall, p)
+        array.remove(tr_lastSentStop, p)
+        array.remove(tr_pnlAcc, p)
+        array.remove(tr_lastExitCode, p)
+        array.remove(tr_sessKey, p)
+        array.remove(tr_regKey, p)
+    array.remove(tr_regUsedKey, p)
+var string[] pend_eid = array.new_string()
+var string[] pend_bid = array.new_string()
+var string[] pend_met = array.new_string()
+var string[] pend_bucket = array.new_string()
+var int[] pend_dir = array.new_int()
+var int[] pend_createdBar = array.new_int()
+var float[] pend_stop0 = array.new_float()
+var float[] pend_tp1Rmax = array.new_float()
+var float[] pend_tp2Rmax = array.new_float()
+var float[] pend_scoreEntry = array.new_float()
+var float[] pend_scoreEntryT = array.new_float()
+var array<int> pend_tmoBars = array.new_int()
+var int pend_created = 0, pend_found_open = 0, pend_timeout_cancel = 0
+f_pendRemove(int p) =>
+    if p >= 0
+        array.remove(pend_eid, p)
+        array.remove(pend_bid, p)
+        array.remove(pend_met, p)
+        array.remove(pend_bucket, p)
+        array.remove(pend_dir, p)
+        array.remove(pend_createdBar, p)
+        array.remove(pend_stop0, p)
+        array.remove(pend_tp1Rmax, p)
+        array.remove(pend_tp2Rmax, p)
+        array.remove(pend_scoreEntry, p)
+        array.remove(pend_scoreEntryT, p)
+        array.remove(pend_tmoBars, p)
+int dayKey = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+var int lastDayKey = na
+var int tradesDay = 0
+var float dayStartNet = na
+var int seqInBar = 0
+var bool dailyKill = false
+var int lastEntryBar = na
+var int lastRevBar = na
+if na(lastDayKey)
+    lastDayKey := dayKey
+if na(dayStartNet)
+    dayStartNet := strategy.netprofit
+if dayKey != lastDayKey
+    tradesDay := 0
+    dayStartNet := strategy.netprofit
+    seqInBar := 0
+    opSeqDay := 0
+    lastEntryBar := na
+    lastRevBar := na
+    dailyKill := false
+    if strategy.opentrades == 0 and array.size(pend_eid) == 0
+        if not f_trArraysOk()
+            trArrays_sanity_fail += 1
+            f_resetTrades()
+            f_bump(best_cutKeys, best_cutVals, "TR_ARRAY_DRIFT_RESET", teleMaxKeys)
+    lastDayKey := dayKey
+if bar_index != bar_index[1]
+    seqInBar := 0
+float pnlDay = (strategy.netprofit - dayStartNet) + strategy.openprofit
+bool hardCapDiaOk = true
+if hardCapDiaBRL > 0.0
+    if pnlDay <= -hardCapDiaBRL
+        hardCapDiaOk := false
+if not hardCapDiaOk
+    dailyKill := true
+if teleDashOn
+    if not teleReady
+        teleReady := true
+        if na(teleFirstRenderBar)
+            teleFirstRenderBar := bar_index
+string ctx_tipoAtivo = input.string("ACOES", "CTX • Tipo ativo", options=["ACOES","CRYPTO"]), ctx_fusoHorario = input.string("America/Sao_Paulo", "CTX • Fuso horário")
+bool ctx_usarMTF = input.bool(true, "CTX • Usar MTF âncora")
+string ctx_tfAncora = input.string("240", "CTX • TF âncora", options=["15","30","45","60","120","240","D"])
+float ctx_multChoqueVol = input.float(1.8, "CTX • Choque VOL (xATR)", step=0.1), ctx_multChoqueGap = input.float(1.2, "CTX • Choque GAP (xATR)", step=0.1), ctx_limiarChoqueRVOL = input.float(2.0, "CTX • Choque RVOL (x)", step=0.1)
+int ctx_lenADX = input.int(14, "CTX • ADX len", minval=5, maxval=50), ctx_lenAtrCurto = input.int(14, "CTX • ATR curto", minval=5, maxval=50), ctx_lenAtrBase = input.int(50, "CTX • ATR base", minval=10, maxval=200)
+string ctx_ancTend = "lateral"
+float ctx_ancADX = na
+string ctx_ancVol = "media"
+float ctx_ema9L = ta.ema(close, 9), ctx_ema21L = ta.ema(close, 21), ctx_ema50L = ta.ema(close, 50)
+string ctx_ancTendL = ctx_ema9L > ctx_ema21L and ctx_ema21L > ctx_ema50L ? "alta" : ctx_ema9L < ctx_ema21L and ctx_ema21L < ctx_ema50L ? "baixa" : "lateral"
+float ctx_ancADXL = f_adx(ctx_lenADX), ctx_atrShortL = ta.atr(ctx_lenAtrCurto), ctx_atrBaseL = ta.atr(ctx_lenAtrBase), ctx_atrNormL = ctx_atrBaseL != 0.0 ? ctx_atrShortL / ctx_atrBaseL : 1.0
+string ctx_ancVolL = ctx_atrNormL > 1.25 ? "alta" : ctx_atrNormL < 0.80 ? "baixa" : "media"
+float ctx_ema9A = request.security(syminfo.tickerid, ctx_tfAncora, ta.ema(close, 9)), ctx_ema21A = request.security(syminfo.tickerid, ctx_tfAncora, ta.ema(close, 21)), ctx_ema50A = request.security(syminfo.tickerid, ctx_tfAncora, ta.ema(close, 50))
+string ctx_ancTendA = ctx_ema9A > ctx_ema21A and ctx_ema21A > ctx_ema50A ? "alta" : ctx_ema9A < ctx_ema21A and ctx_ema21A < ctx_ema50A ? "baixa" : "lateral"
+float ctx_ancADXA = request.security(syminfo.tickerid, ctx_tfAncora, f_adx(ctx_lenADX)), ctx_atrShortA = request.security(syminfo.tickerid, ctx_tfAncora, ta.atr(ctx_lenAtrCurto)), ctx_atrBaseA = request.security(syminfo.tickerid, ctx_tfAncora, ta.atr(ctx_lenAtrBase)), ctx_atrNormA = ctx_atrBaseA != 0.0 ? ctx_atrShortA / ctx_atrBaseA : 1.0
+string ctx_ancVolA = ctx_atrNormA > 1.25 ? "alta" : ctx_atrNormA < 0.80 ? "baixa" : "media"
+ctx_ancTend := ctx_usarMTF ? ctx_ancTendA : ctx_ancTendL
+ctx_ancADX := ctx_usarMTF ? ctx_ancADXA : ctx_ancADXL
+ctx_ancVol := ctx_usarMTF ? ctx_ancVolA : ctx_ancVolL
+Ctx.ContextoPack ctxPack = Ctx.calculaContextoPack(ctx_tipoAtivo, ctx_fusoHorario, ctx_usarMTF, ctx_tfAncora, ctx_ancTend, ctx_ancADX, ctx_ancVol, ctx_multChoqueVol, ctx_multChoqueGap, ctx_limiarChoqueRVOL, ctx_lenADX, ctx_lenAtrCurto, ctx_lenAtrBase)
+float atr14 = ctxPack.B.atr14, atrN = ctxPack.B.atrNorm, adx14 = ctxPack.A.adx14, rvol = ctxPack.C.rvol
+bool shockFlag = ctxPack.PChoques.shockFlag, compression = ctxPack.E.compression
+float contextScorePro = ctxPack.PRegime.contextScorePro
+regimeIdPro := ctxPack.PRegime.regimeIdPro
+regimeHorarioPro := ctxPack.PSessao.regimeHorarioPro
+sessaoPro := ctxPack.PSessao.sessaoPro
+tendenciaPrincipal := ctxPack.A.tendenciaPrincipal
+microTendencia := ctxPack.A.microTendencia
+liquidez := ctxPack.C.liquidez
+int sessStart = 10 * 60 + 0
+bool inOR = sessMin >= sessStart and sessMin < (sessStart + or_minutes)
+var float orHigh = na
+var float orLow = na
+if dayKey != dayKey[1]
+    orHigh := na
+    orLow := na
+if inOR
+    if na(orHigh)
+        orHigh := high
+    if na(orLow)
+        orLow := low
+    if high > orHigh
+        orHigh := high
+    if low < orLow
+        orLow := low
+float en_07_nivel = na
+if en_07_nivel_in != 0.0
+    en_07_nivel := en_07_nivel_in
+float en_09_break = na
+if en_09_break_in != 0.0
+    en_09_break := en_09_break_in
+float en_10_estrutura = na
+if en_10_estrutura_in != 0.0
+    en_10_estrutura := en_10_estrutura_in
+Ent.CandidatoEntrada c01 = Ent.cand_ibreak(en_01_ibreak, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c02 = Ent.cand_eengulf(en_02_eengulf, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c03 = Ent.cand_idouble(en_03_idouble, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c04 = Ent.cand_donch(en_04_donch, en_04_donLen, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c05 = Ent.cand_orBreak(en_05_orbrk, orHigh, orLow, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c06 = Ent.cand_orFade(en_06_orfad, orHigh, orLow, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c07 = Ent.cand_retest(en_07_retest, en_07_nivel, 0.10, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c08 = Ent.cand_vtrack(en_08_vtrack, en_08_tolPct, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c09 = Ent.cand_bopb(en_09_bopb, en_09_break, en_09_tolPB, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c10 = Ent.cand_bosCont(en_10_boscont, en_10_estrutura, ep_atrLen, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c13 = Ent.cand_emaPullback(en_13_emapb, ep_atrLen, en_13_emaFast, en_13_emaSlow, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c14 = Ent.cand_emaCross(en_14_emax, ep_atrLen, en_13_emaFast, en_13_emaSlow, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada c15 = Ent.cand_rsiPullback(en_15_rsipb, ep_atrLen, en_15_rsiLen, en_15_pullLong, en_15_pullShort, ep_minBodyRatio, ep_minStopTicks, ep_maxStopAtr)
+Ent.CandidatoEntrada[] cands = array.from(c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c13, c14, c15)
+f_runFiltros(bool baseOk, int dirIn, float entryIn, float stopIn, string sessIdIn, string regimeHorarioIn, string regimeIdIn, float ctxScoreIn, string tendPrinIn, string microTendIn, float adxIn, float atrAbsIn, float atrNIn, float rvolIn, string liqIn, bool shockIn, bool compIn) =>
+    float entryUse = na(entryIn) ? close : entryIn, stopUse = na(stopIn) ? (close - syminfo.mintick) : stopIn
+    if stopUse == entryUse
+        stopUse := entryUse - syminfo.mintick
+    F.FiltroCtx fctx = F.mkCtx(dirIn, entryUse, stopUse, tendPrinIn, microTendIn, adxIn, atrAbsIn, atrNIn, rvolIn, liqIn, shockIn, compIn, sessIdIn, regimeHorarioIn, regimeIdIn, ctxScoreIn)
+    F.FiltroResult fr = F.neutro()
+    bool fltBase = filtrosProOn and baseOk
+    fr := F.merge(fr, F.filtroShock(fltBase and flt01ShockOn, fctx, flt01ShockPeso))
+    fr := F.merge(fr, F.filtroLiquidez(fltBase and flt02LiqOn, fctx, flt02RvolMin, flt02Peso))
+    fr := F.merge(fr, F.filtroATRNorm(fltBase and flt03AtrNormOn, fctx, flt03AtrNormMin, flt03AtrNormMax, flt03Peso))
+    fr := F.merge(fr, F.filtroChopCompression(fltBase and flt04ChopCompOn, fctx, flt04MinADX, flt04Peso))
+    fr := F.merge(fr, F.filtroSessaoHorario(fltBase and flt05SessaoFracaOn, fctx, flt05Peso))
+    fr := F.merge(fr, F.filtroContraTendencia(fltBase and flt06ContraTrendOn, fctx, flt06Peso))
+    fr := F.merge(fr, F.filtroVWAPConfluencia(fltBase and flt07VwapConfOn, fctx, flt07Tol, flt07Peso))
+    fr := F.merge(fr, F.filtroSlopeEMA(fltBase and flt08SlopeEmaOn, fctx, flt08Len, flt08MinSlopeRel, flt08Peso))
+    fr := F.merge(fr, F.filtroWR7NR7(fltBase and flt09WrNrOn, flt09Len, flt09PesoWR, flt09PesoNR))
+    fr := F.merge(fr, F.filtroEfficiencyRatio(fltBase and flt10ErOn, flt10Len, flt10MinER, flt10Peso))
+    fr := F.merge(fr, F.filtroGapATR(fltBase and flt11GapAtrOn, fctx, flt11MultGap, flt11Peso))
+    fr := F.merge(fr, F.filtroDistEMA(fltBase and flt12DistEmaOn, fctx, flt12Len, flt12MaxDistRel, flt12Peso))
+    fr := F.merge(fr, F.filtroRSIExtremos(fltBase and flt13RsiExtOn, fctx, flt13Len, flt13RsiMaxLong, flt13RsiMinShort, flt13Peso))
+    fr := F.merge(fr, F.filtroVWAPLado(fltBase and flt14VwapLadoOn, fctx, flt14Peso))
+    fr := F.merge(fr, F.filtroRVOL(fltBase and flt15RvolExtOn, fctx, flt15RvolMin, flt15RvolMax, flt15Peso))
+    float score = f_clamp(100.0 + fr.deltaScore, 0.0, 100.0)
+    string motivo = fr.codMotivo
+    bool ok = true
+    if filtrosProOn and filtrosProBlockOn and baseOk
+        if score < filtrosProMinScore
+            ok := false
+    [score, ok, motivo]
+f_runGates(bool baseOk, int dirIn, float entryIn, float stopIn, bool dataOkIn, bool stopOkIn, float scoreCompIn, float ctxScoreIn, float adxIn, float atrNIn, float rvolIn, bool shockIn, bool compIn, string regimeIdIn, string regimeHorarioIn) =>
+    bool gateBase = gatesProOn and baseOk, pass = true
+    string motivo = ""
+    G.GateResult gr01 = G.gateDadosOk(gateBase and g01DataOkOn, dataOkIn, g01Pen)
+    bool fail01 = pass and not gr01.passou
+    motivo := fail01 ? gr01.codMotivo : motivo
+    pass := pass and not fail01
+    G.GateResult gr02 = G.gateStopValido(gateBase and g02StopOkOn, stopOkIn, g02Pen)
+    bool fail02 = pass and not gr02.passou
+    motivo := fail02 ? gr02.codMotivo : motivo
+    pass := pass and not fail02
+    G.GateResult gr03 = G.gateScoreMin(gateBase and g03ScoreMinOn, scoreCompIn, g03ScoreMin, g03Pen)
+    bool fail03 = pass and not gr03.passou
+    motivo := fail03 ? gr03.codMotivo : motivo
+    pass := pass and not fail03
+    bool fail04 = pass and gateBase and g04CtxMinOn and (ctxScoreIn < g04CtxMin)
+    motivo := fail04 ? "G04_CTXMIN" : motivo
+    pass := pass and not fail04
+    bool fail05 = pass and gateBase and g05RegimeBlockChopOn and (regimeIdIn == "CHOP")
+    motivo := fail05 ? "G05_CHOP" : motivo
+    pass := pass and not fail05
+    bool fail06 = pass and gateBase and g06BlockHighVolOn and (regimeIdIn == "HIGHVOL")
+    motivo := fail06 ? "G06_HIGHVOL" : motivo
+    pass := pass and not fail06
+    bool fail07 = pass and gateBase and g07BlockLowVolOn and (regimeIdIn == "LOWVOL")
+    motivo := fail07 ? "G07_LOWVOL" : motivo
+    pass := pass and not fail07
+    bool okTrend = (dirIn > 0 and tendenciaPrincipal == "alta") or (dirIn < 0 and tendenciaPrincipal == "baixa"), fail08 = pass and gateBase and g08TrendAlignOn and not okTrend
+    motivo := fail08 ? "G08_TREND" : motivo
+    pass := pass and not fail08
+    bool okMicro = (dirIn > 0 and microTendencia == "alta") or (dirIn < 0 and microTendencia == "baixa"), fail09 = pass and gateBase and g09MicroAlignOn and not okMicro
+    motivo := fail09 ? "G09_MICRO" : motivo
+    pass := pass and not fail09
+    bool fail10 = pass and gateBase and g10MinADXOn and (adxIn < g10MinADX)
+    motivo := fail10 ? "G10_ADX" : motivo
+    pass := pass and not fail10
+    bool fail11 = pass and gateBase and g11NoShockOn and shockIn
+    motivo := fail11 ? "G11_SHOCK" : motivo
+    pass := pass and not fail11
+    bool fail12 = pass and gateBase and g12NoCompressionOn and compIn
+    motivo := fail12 ? "G12_COMP" : motivo
+    pass := pass and not fail12
+    bool fail13 = pass and gateBase and g13MinRVOLOn and (rvolIn < g13MinRVOL)
+    motivo := fail13 ? "G13_RVOL" : motivo
+    pass := pass and not fail13
+    bool fail14 = pass and gateBase and g14MaxGapATRon and (not na(gapAtrBar)) and (gapAtrBar > g14MaxGapATR)
+    motivo := fail14 ? "G14_GAP" : motivo
+    pass := pass and not fail14
+    bool okVwapSide = (dirIn > 0 and close >= vwapHLC3) or (dirIn < 0 and close <= vwapHLC3), fail15 = pass and gateBase and g15VwapSideOn and not okVwapSide
+    motivo := fail15 ? "G15_VWAP_SIDE" : motivo
+    pass := pass and not fail15
+    float distRelV = close > 0.0 ? (math.abs(close - vwapHLC3) / close) : 0.0
+    bool fail16 = pass and gateBase and g16VwapDistOn and (distRelV > g16VwapDistMaxRel)
+    motivo := fail16 ? "G16_VWAP_DIST" : motivo
+    pass := pass and not fail16
+    float distRelE = close > 0.0 ? (math.abs(close - emaG17) / close) : 0.0
+    bool fail17 = pass and gateBase and g17EmaDistOn and (distRelE > g17EmaDistMaxRel)
+    motivo := fail17 ? "G17_EMA_DIST" : motivo
+    pass := pass and not fail17
+    bool fail18L = pass and gateBase and g18RsiBandOn and (dirIn > 0) and ((rsiG18 < g18RsiMinLong) or (rsiG18 > g18RsiMaxLong)), fail18S = pass and gateBase and g18RsiBandOn and (dirIn < 0) and ((rsiG18 < g18RsiMinShort) or (rsiG18 > g18RsiMaxShort)), fail18 = fail18L or fail18S
+    motivo := fail18 ? "G18_RSI_BAND" : motivo
+    pass := pass and not fail18
+    bool fail19 = pass and gateBase and g19AtrNBandOn and ((atrNIn < g19AtrNMin) or (atrNIn > g19AtrNMax))
+    motivo := fail19 ? "G19_ATRN_BAND" : motivo
+    pass := pass and not fail19
+    bool fail20 = pass and gateBase and g20SessionWeakBlockOn and (regimeHorarioIn == "FRACO")
+    motivo := fail20 ? "G20_FRACO" : motivo
+    pass := pass and not fail20
+    [pass, motivo]
+float atrE = ta.atr(ep_atrLen)
+string perfilEff_pre = (avalModo != "auto") ? avalModo : perfil
+float scoreMinEff_pre = avalScoreMin, bufPerfil_pre = perfilEff_pre == "conservador" ? avalBufCons : perfilEff_pre == "agressivo" ? avalBufAgr : 0.0, bufSess_pre = (useSessProfile and (sessProfileNow != "equilibrado")) ? (sessProfileNow == "conservador" ? avalBufCons : sessProfileNow == "agressivo" ? avalBufAgr : 0.0) : 0.0
+scoreMinEff_pre := scoreMinEff_pre + bufPerfil_pre + bufSess_pre
+regimeHorarioPro := (sessaoId == "S4" and (sessMin >= (s4EndMin - 20))) ? "FRACO" : "NORMAL"
+if sessaoId == "S4"
+    if sessMin >= (s4EndMin - 20)
+        regimeHorarioPro := "FRACO"
+int candSz0 = array.size(cands)
+if candSz0 > 0
+    for iAll = 0 to candSz0 - 1
+        Ent.CandidatoEntrada cA = array.get(cands, iAll)
+        if cA.sinal
+            all_sig += 1
+            f_bump(all_methodKeys, all_m_sig, cA.metodoId, teleMaxKeys)
+            bool failSessA = not inSession, failSessProfileA = useSessProfile and not sessProfileOkNow, failDailyKillA = dailyKill, failMaxDA = (maxTradesDay > 0) and (tradesDay >= maxTradesDay), failCooldownA = (cooldownBars > 0) and (not na(lastEntryBar)) and ((bar_index - lastEntryBar) <= cooldownBars), fail1BarA = oneTradeAtATime and (seqInBar >= 1)
+            f_bumpWhen(failSessA, all_cutKeys, all_cutVals, "CUT_SESS", teleMaxKeys)
+            f_bumpWhen(failSessProfileA, all_cutKeys, all_cutVals, "CUT_SESS_PROFILE_OFF", teleMaxKeys)
+            f_bumpWhen(failDailyKillA, all_cutKeys, all_cutVals, "CUT_DAILYKILL", teleMaxKeys)
+            f_bumpWhen(failMaxDA, all_cutKeys, all_cutVals, "CUT_MAXD", teleMaxKeys)
+            f_bumpWhen(failCooldownA, all_cutKeys, all_cutVals, "CUT_COOLDOWN", teleMaxKeys)
+            f_bumpWhen(fail1BarA, all_cutKeys, all_cutVals, "CUT_1BAR", teleMaxKeys)
+            bool hardOkA = not (failSessA or failSessProfileA or failDailyKillA or failMaxDA or failCooldownA or fail1BarA)
+            all_elig += hardOkA ? 1 : 0
+            float entryA = cA.entryPlan.preco, stopA = cA.stopPlan.preco
+            int dirA = cA.dir
+            bool failDataA = na(entryA) or na(stopA) or (dirA == 0)
+            f_bumpWhen(failDataA, all_cutKeys, all_cutVals, "CUT_DATA", teleMaxKeys)
+            bool dataOkA = not failDataA
+            all_dataok += (hardOkA and dataOkA) ? 1 : 0
+            float stopDistA = math.abs(entryA - stopA)
+            bool failStopA = dataOkA and ((stopDistA <= (syminfo.mintick * ep_minStopTicks)) or ((atrE > 0.0) and (stopDistA > (atrE * ep_maxStopAtr))))
+            f_bumpWhen(failStopA, all_cutKeys, all_cutVals, "CUT_STOP", teleMaxKeys)
+            bool stopOkA = dataOkA and not failStopA
+            all_stopok += (hardOkA and stopOkA) ? 1 : 0
+            float gapAtrA = (atrE > 0.0) ? (math.abs(open - close[1]) / atrE) : na
+            bool failGapA = ggOn and (not na(gapAtrA)) and (gapAtrA > ggMaxGapAtr)
+            f_bumpWhen(failGapA, all_cutKeys, all_cutVals, "CUT_GAP", teleMaxKeys)
+            float distAbsA = math.abs(close - entryA), RrefA = math.abs(entryA - stopA)
+            bool failChaseA = acOn and ((acMode == "atr" and (atrE > 0.0) and ((distAbsA / atrE) > acMaxAtr)) or (acMode == "R" and (RrefA > 0.0) and ((distAbsA / RrefA) > acMaxR)) or (acMode == "pct" and (close > 0.0) and ((distAbsA / close) > acMaxPct)))
+            f_bumpWhen(failChaseA, all_cutKeys, all_cutVals, "CUT_CHASE", teleMaxKeys)
+            bool baseQA = hardOkA and dataOkA and stopOkA and (not failGapA) and (not failChaseA), bOpA = f_boostOperate(regimeIdPro), bMoreA = f_boostMore(regimeIdPro), bRelaxFiltA = bMoreA and f_boostRelaxFilt(regimeIdPro), bRelaxGateA = bMoreA and f_boostRelaxGates(regimeIdPro)
+            float bFiltBoostA = bRelaxFiltA ? f_boostFiltBoost(regimeIdPro) : 0.0, bGateBoostA = bRelaxGateA ? f_boostGateBoost(regimeIdPro) : 0.0
+            bool bSizingA = bMoreA and f_boostSizing(regimeIdPro)
+            float bExpoMultA = bSizingA ? f_boostExpoMult(regimeIdPro) : 1.0
+            bool failRegOffA = baseQA and not bOpA
+            f_bumpWhen(failRegOffA, all_cutKeys, all_cutVals, "CUT_BOOST_REG_OFF|" + regimeIdPro, teleMaxKeys)
+            baseQA := baseQA and bOpA
+            [filtroScoreA, filtroOkA, filtroMotivoA] = f_runFiltros(baseQA, dirA, entryA, stopA, sessaoId, regimeHorarioPro, regimeIdPro, contextScorePro, tendenciaPrincipal, microTendencia, adx14, atr14, atrN, rvol, liquidez, shockFlag, compression)
+            bool rescuedFiltA = baseQA and bRelaxFiltA and (not filtroOkA) and ((filtroScoreA + bFiltBoostA) >= filtrosProMinScore)
+            filtroOkA := rescuedFiltA ? true : filtroOkA
+            filtroMotivoA := rescuedFiltA ? "BOOST_MIN_SCORE" : filtroMotivoA
+            f_bumpWhen(rescuedFiltA, all_cutKeys, all_cutVals, "BOOST_FILTRO_PASS|" + regimeIdPro, teleMaxKeys)
+            bool reachFiltStageA = hardOkA and dataOkA and stopOkA and (not failGapA) and (not failChaseA)
+            all_filt += reachFiltStageA ? 1 : 0
+            all_filtok += (reachFiltStageA and filtroOkA) ? 1 : 0
+            f_bumpWhen((reachFiltStageA and (not filtroOkA)), all_cutKeys, all_cutVals, "CUT_FILTRO|" + filtroMotivoA, teleMaxKeys)
+            float scoreBaseA = cA.forcaSinal0a100, scoreCompA = (scoreBaseA * 0.60) + (contextScorePro * 0.40)
+            scoreCompA := scoreCompA - ((100.0 - filtroScoreA) * 0.15)
+            scoreCompA := f_clamp(scoreCompA, 0.0, 100.0)
+            float scoreCompEffA = bRelaxGateA ? f_clamp(scoreCompA + bGateBoostA, 0.0, 100.0) : scoreCompA, ctxScoreEffA = bRelaxGateA ? f_clamp(contextScorePro + bGateBoostA, 0.0, 100.0) : contextScorePro
+            [gateOkA, gateMotivoA] = f_runGates(baseQA and filtroOkA, dirA, entryA, stopA, dataOkA, stopOkA, scoreCompEffA, ctxScoreEffA, adx14, atrN, rvol, shockFlag, compression, regimeIdPro, regimeHorarioPro)
+            bool reachGateStageA = reachFiltStageA and filtroOkA
+            all_gateok += (reachGateStageA and gateOkA) ? 1 : 0
+            f_bumpWhen((reachGateStageA and (not gateOkA)), all_cutKeys, all_cutVals, "CUT_GATE|" + gateMotivoA, teleMaxKeys)
+            bool reachEvalA = reachGateStageA and gateOkA
+            all_eval += reachEvalA ? 1 : 0
+            bool failScoreMinA = reachEvalA and (scoreCompA < scoreMinEff_pre)
+            f_bumpWhen(failScoreMinA, all_cutKeys, all_cutVals, "CUT_EVAL_SCOREMIN", teleMaxKeys)
+            bool allowA = reachEvalA and not failScoreMinA
+            all_allow += allowA ? 1 : 0
+            f_bumpWhen(allowA, all_methodKeys, all_m_allow, cA.metodoId, teleMaxKeys)
+            bool premiumA = allowA and avalPremiumOn and (scoreCompA >= (scoreMinEff_pre + avalPremiumMargin)), explorA = allowA and avalExplOn and (scoreCompA >= (scoreMinEff_pre - avalExplBuffer)) and (scoreCompA < scoreMinEff_pre)
+            float riskMaxEffA = avalRiskMaxBase * (perfilEff_pre == "conservador" ? avalFatorRiskCons : (perfilEff_pre == "agressivo" ? avalFatorRiskAgr : 1.0))
+            bool riskOverA = (riskMaxEffA > 0.0) and (riskBaseBRL > riskMaxEffA), failRiskHardA = allowA and riskOverA and avalHardBlockRisk
+            f_bumpWhen(failRiskHardA, all_cutKeys, all_cutVals, "CUT_EVAL_RISKMAX", teleMaxKeys)
+            allowA := allowA and not failRiskHardA
+            float riskTargetA = (riskOverA and avalReduceSizeRisk) ? riskMaxEffA : riskBaseBRL, expoScoreA = f_clamp((scoreCompA - scoreMinEff_pre) / 20.0, 0.0, 1.0), sizeMultA = 1.0 + (expoScoreA * (avalExpoSize - 1.0)), capMultA = (perfilEff_pre == "conservador") ? avalCapSizeCons : ((perfilEff_pre == "agressivo") ? avalCapSizeAgr : 1.0)
+            capMultA := useSessProfile ? (sessProfileNow == "conservador" ? math.min(capMultA, avalCapSizeCons) : (sessProfileNow == "agressivo" ? math.min(capMultA, avalCapSizeAgr) : capMultA)) : capMultA
+            sizeMultA := math.min(sizeMultA, capMultA)
+            sizeMultA := (explorA and avalExplReduce) ? (sizeMultA * avalExplSizeMult) : sizeMultA
+            float entryTA = na(entryA) ? close : entryA, stopPxA = stopA, riskPerUnitA = math.abs(entryTA - stopPxA), qtyRawA = useFixedQty ? fixedQty : ((riskPerUnitA > 0.0) ? ((riskTargetA * sizeMultA) / riskPerUnitA) : na), qtyCapA = qtyRawA, expoMaxEffA = exposicaoMaxBRL * bExpoMultA, q1A = (allowA and (not na(qtyCapA))) ? f_capQtyByExpo(qtyCapA, entryTA, expoMaxEffA, qtyStep) : na
+            bool cappedExpoA = allowA and (not na(q1A)) and (not na(qtyCapA)) and (q1A < qtyCapA)
+            qtyCapA := cappedExpoA ? q1A : qtyCapA
+            float q2A = (allowA and (not na(qtyCapA))) ? f_capQtyByRisk(qtyCapA, entryTA, stopPxA, hardCapTradeBRL, qtyStep) : na
+            bool cappedRiskA = allowA and (not na(q2A)) and (not na(qtyCapA)) and (q2A < qtyCapA)
+            qtyCapA := cappedRiskA ? q2A : qtyCapA
+            all_sizecap_expo += cappedExpoA ? 1 : 0
+            all_sizecap_risk += cappedRiskA ? 1 : 0
+            float qtyFinalA = not na(qtyCapA) ? f_floorStep(qtyCapA, qtyStep) : na
+            qtyFinalA := (not na(qtyFinalA) and (qtyFinalA > qtyMax)) ? qtyMax : qtyFinalA
+            bool sizeOkA = allowA and (not na(qtyFinalA)) and (qtyFinalA > 0.0) and (qtyFinalA >= qtyMin)
+            f_bumpWhen((allowA and not sizeOkA), all_cutKeys, all_cutVals, "CUT_SIZE_QTYINVALID", teleMaxKeys)
+            all_sizeok += sizeOkA ? 1 : 0
+float best = -1.0
+string metodoId = ""
+int dir = 0
+bool sinal = false
+float entryPlan = na
+float stopPlan = na
+float forca = 0.0
+string flagsEnt = ""
+float bestLong = -1.0
+float entryLong = na
+float stopLong = na
+string metLong = ""
+float bestShort = -1.0
+float entryShort = na
+float stopShort = na
+string metShort = ""
+int candSz = array.size(cands)
+if candSz > 0
+    for i = 0 to candSz - 1
+        Ent.CandidatoEntrada c = array.get(cands, i)
+        if c.sinal
+            float riscoU = math.abs(c.entryPlan.preco - c.stopPlan.preco)
+            bool melhor = c.forcaSinal0a100 > best
+            if not melhor
+                if c.forcaSinal0a100 == best
+                    float riscoRef = math.abs(entryPlan - stopPlan)
+                    if riscoRef == 0.0 or riscoU < riscoRef
+                        melhor := true
+            if melhor
+                best := c.forcaSinal0a100
+                metodoId := c.metodoId
+                dir := c.dir
+                sinal := true
+                entryPlan := c.entryPlan.preco
+                stopPlan := c.stopPlan.preco
+                forca := c.forcaSinal0a100
+                flagsEnt := c.flags
+            if c.dir > 0
+                if c.forcaSinal0a100 > bestLong
+                    bestLong := c.forcaSinal0a100
+                    entryLong := c.entryPlan.preco
+                    stopLong := c.stopPlan.preco
+                    metLong := c.metodoId
+            if c.dir < 0
+                if c.forcaSinal0a100 > bestShort
+                    bestShort := c.forcaSinal0a100
+                    entryShort := c.entryPlan.preco
+                    stopShort := c.stopPlan.preco
+                    metShort := c.metodoId
+bool teleBestSig = sinal and (forca >= teleScoreMinBest)
+if sinal
+    best_sig += 1
+    int teleMethIdA = f_keyIdx(tele_methKeys, metodoId)
+    int teleRegE_A = f_teleRegIdx(f_teleNormRegKey(regimeIdPro))
+    int teleSessE_A = f_teleSessIdx(f_teleNormSessKey(sessaoId))
+    int teleFlagsA = f_keyIdx(tele_flagKeys, flagsEnt)
+    Tele.onAlertPRD(teleSt, time, syminfo.ticker, timeframe.period, dir, teleMethIdA, forca, teleRegE_A, teleSessE_A, teleFlagsA, teleBestSig)
+    best_block_stage := "HARD"
+bool eligible = sinal
+if sinal
+    best_elig += 1
+    Tele.markELG(teleSt, teleBestSig)
+    if not inSession
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_SESS", teleMaxKeys)
+    if useSessProfile and not sessProfileOkNow
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_SESS_PROFILE_OFF", teleMaxKeys)
+    if dailyKill
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_DAILYKILL", teleMaxKeys)
+    if maxTradesDay > 0 and tradesDay >= maxTradesDay
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_MAXD", teleMaxKeys)
+    bool cdOk = true
+    if cooldownBars > 0 and not na(lastEntryBar)
+        if bar_index - lastEntryBar <= cooldownBars
+            cdOk := false
+    if not cdOk
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_COOLDOWN", teleMaxKeys)
+    if oneTradeAtATime and seqInBar >= 1
+        eligible := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_1BAR", teleMaxKeys)
+float gapAtr = na
+if atrE > 0.0
+    gapAtr := math.abs(open - close[1]) / atrE
+bool ggOk = true
+if ggOn and sinal and not na(gapAtr) and gapAtr > ggMaxGapAtr
+    ggOk := false
+    eligible := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_GAP", teleMaxKeys)
+    if debugCuts
+        label.new(bar_index, high, "CUT_GAP " + str.tostring(gapAtr, format.mintick), style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
+    if forca >= missedPremiumMinScore
+        f_missPush(dir, entryPlan, stopPlan, forca, "CUT_GAP")
+float distAbs = math.abs(close - entryPlan), Rref = math.abs(entryPlan - stopPlan)
+bool acOk = true
+if acOn and sinal
+    if acMode == "atr" and atrE > 0.0 and distAbs / atrE > acMaxAtr
+        acOk := false
+    if acMode == "R" and Rref > 0.0 and distAbs / Rref > acMaxR
+        acOk := false
+    if acMode == "pct" and close > 0.0 and distAbs / close > acMaxPct
+        acOk := false
+if not acOk and sinal
+    eligible := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_CHASE", teleMaxKeys)
+    if debugCuts
+        label.new(bar_index, high, "CUT_CHASE " + acMode, style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
+    if forca >= missedPremiumMinScore
+        f_missPush(dir, entryPlan, stopPlan, forca, "CUT_CHASE")
+best_block_stage := eligible ? "QUALITY" : "HARD"
+bool dataOk = sinal and eligible and not na(entryPlan) and not na(stopPlan) and dir != 0
+if dataOk
+    best_dataok += 1
+    Tele.markDAT(teleSt, teleBestSig)
+else if sinal
+    eligible := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_DATA", teleMaxKeys)
+float stopDist = math.abs(entryPlan - stopPlan)
+bool stopOk = sinal and dataOk and (stopDist > syminfo.mintick * ep_minStopTicks) and (atrE <= 0.0 or stopDist <= atrE * ep_maxStopAtr)
+if stopOk and sinal and eligible
+    best_stopok += 1
+    Tele.markSTP(teleSt, teleBestSig)
+else if sinal
+    eligible := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_STOP", teleMaxKeys)
+bool baseQ = sinal and eligible and dataOk and stopOk and ggOk and acOk, bOpB = f_boostOperate(regimeIdPro), bMoreB = f_boostMore(regimeIdPro), bRelaxFiltB = bMoreB and f_boostRelaxFilt(regimeIdPro), bRelaxGateB = bMoreB and f_boostRelaxGates(regimeIdPro)
+float bFiltBoostB = bRelaxFiltB ? f_boostFiltBoost(regimeIdPro) : 0.0, bGateBoostB = bRelaxGateB ? f_boostGateBoost(regimeIdPro) : 0.0
+bool bSizingB = bMoreB and f_boostSizing(regimeIdPro)
+float bExpoMultB = bSizingB ? f_boostExpoMult(regimeIdPro) : 1.0
+if not bOpB
+    eligible := false
+    baseQ := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_BOOST_REG_OFF|" + regimeIdPro, teleMaxKeys)
+float fltScore_b = 100.0
+bool fltOk_b = true
+string fltMot_b = ""
+if baseQ
+    [fs_b, fo_b, fm_b] = f_runFiltros(baseQ, dir, entryPlan, stopPlan, sessaoId, regimeHorarioPro, regimeIdPro, contextScorePro, tendenciaPrincipal, microTendencia, adx14, atr14, atrN, rvol, liquidez, shockFlag, compression)
+    fltScore_b := fs_b
+    fltOk_b := fo_b
+    fltMot_b := fm_b
+    if bRelaxFiltB and not fltOk_b
+        if (fltScore_b + bFiltBoostB) >= filtrosProMinScore
+            fltOk_b := true
+            fltMot_b := "BOOST_MIN_SCORE"
+            f_bump(best_cutKeys, best_cutVals, "BOOST_FILTRO_PASS|" + regimeIdPro, teleMaxKeys)
+    best_filt += 1
+    Tele.markFILT(teleSt, teleBestSig)
+    if fltOk_b
+        best_filtok += 1
+        Tele.markFOK(teleSt, teleBestSig)
+    else
+        f_bump(best_cutKeys, best_cutVals, "CUT_FILTRO|" + fltMot_b, teleMaxKeys)
+float scoreComposto = (forca * 0.60) + (contextScorePro * 0.40)
+scoreComposto := scoreComposto - ((100.0 - fltScore_b) * 0.15)
+scoreComposto := f_clamp(scoreComposto, 0.0, 100.0)
+float scoreCompEffB = bRelaxGateB ? f_clamp(scoreComposto + bGateBoostB, 0.0, 100.0) : scoreComposto, ctxScoreEffB = bRelaxGateB ? f_clamp(contextScorePro + bGateBoostB, 0.0, 100.0) : contextScorePro
+[gateOk_b, gateMotivo_b] = f_runGates(baseQ and fltOk_b, dir, entryPlan, stopPlan, dataOk, stopOk, scoreCompEffB, ctxScoreEffB, adx14, atrN, rvol, shockFlag, compression, regimeIdPro, regimeHorarioPro)
+if baseQ and fltOk_b
+    if gateOk_b
+        best_gateok += 1
+        Tele.markGOK(teleSt, teleBestSig)
+    else
+        f_bump(best_cutKeys, best_cutVals, "CUT_GATE|" + gateMotivo_b, teleMaxKeys)
+bool eligible_22 = baseQ and fltOk_b and gateOk_b
+string perfilEff = perfilEff_pre
+float scoreMinEff = scoreMinEff_pre
+bool premium = avalPremiumOn and (scoreComposto >= (scoreMinEff_pre + avalPremiumMargin)), explor = avalExplOn and (scoreComposto >= (scoreMinEff_pre - avalExplBuffer)) and (scoreComposto < scoreMinEff_pre), failScoreMinB = eligible_22 and (scoreComposto < scoreMinEff_pre)
+f_bumpWhen(failScoreMinB, best_cutKeys, best_cutVals, "CUT_EVAL_SCOREMIN", teleMaxKeys)
+bool allow = eligible_22 and not failScoreMinB
+if eligible_22
+    Tele.markEVAL(teleSt, teleBestSig)
+if allow
+    Tele.markALLOW(teleSt, teleBestSig)
+best_eval += eligible_22 ? 1 : 0
+best_allow += allow ? 1 : 0
+best_block_stage := allow ? "SIZE" : best_block_stage
+float qty = na, entryT = close, stopPx = stopPlan, riskPerUnit = math.abs(entryT - stopPx), riskMaxEff = avalRiskMaxBase * (perfilEff == "conservador" ? avalFatorRiskCons : perfilEff == "agressivo" ? avalFatorRiskAgr : 1.0), riskTarget = riskBaseBRL
+string regSizeKey = f_normRegKey(regimeIdPro)
+float regRiskMult = regSizingOn ? f_regMult(regSizeKey, regRiskM_SHOCK, regRiskM_HIGHVOL, regRiskM_LOWVOL, regRiskM_CHOP, regRiskM_TREND, regRiskM_RANGE, 1.0) : 1.0
+riskTarget := riskTarget * regRiskMult
+if riskMaxEff > 0.0
+    if riskTarget > riskMaxEff
+        if avalHardBlockRisk
+            allow := false
+            f_bump(best_cutKeys, best_cutVals, "CUT_EVAL_RISKMAX", teleMaxKeys)
+        if avalReduceSizeRisk
+            riskTarget := riskMaxEff
+float sizeMult = 1.0, expoScore = f_clamp((scoreComposto - scoreMinEff) / 20.0, 0.0, 1.0)
+sizeMult := 1.0 + (expoScore * (avalExpoSize - 1.0))
+float capMult = perfilEff == "conservador" ? avalCapSizeCons : perfilEff == "agressivo" ? avalCapSizeAgr : 1.0
+capMult := (useSessProfile and (sessProfileNow == "conservador")) ? math.min(capMult, avalCapSizeCons) : (useSessProfile and (sessProfileNow == "agressivo")) ? math.min(capMult, avalCapSizeAgr) : capMult
+if sizeMult > capMult
+    sizeMult := capMult
+if explor and avalExplReduce
+    sizeMult := sizeMult * avalExplSizeMult
+float qtyRaw = na
+if useFixedQty
+    qtyRaw := fixedQty
+else
+    if riskPerUnit > 0.0
+        qtyRaw := (riskTarget * sizeMult) / riskPerUnit
+float qtyCap = qtyRaw
+bool cappedExpo = false, cappedRisk = false
+if allow and not na(qtyCap)
+    float expoMaxEffB = exposicaoMaxBRL * bExpoMultB, q1 = f_capQtyByExpo(qtyCap, entryT, expoMaxEffB, qtyStep)
+    if not na(q1) and q1 < qtyCap
+        qtyCap := q1
+        cappedExpo := true
+    float q2 = f_capQtyByRisk(qtyCap, entryT, stopPx, hardCapTradeBRL, qtyStep)
+    if not na(q2) and q2 < qtyCap
+        qtyCap := q2
+        cappedRisk := true
+if cappedExpo
+    Tele.markSIZECAP_EXPO(teleSt)
+    Tele.cutAdd(teleSt, true, "SIZECAP_EXPO")
+    f_bump(best_cutKeys, best_cutVals, "SIZE_CAP_EXPO", teleMaxKeys)
+if cappedRisk
+    Tele.markSIZECAP_RISK(teleSt)
+    Tele.cutAdd(teleSt, true, "SIZECAP_RISK")
+    f_bump(best_cutKeys, best_cutVals, "SIZE_CAP_RISK", teleMaxKeys)
+if allow
+    qty := qtyCap
+if not na(qty)
+    qty := f_floorStep(qty, qtyStep)
+    if qty > qtyMax
+        qty := qtyMax
+float riskBRL = na
+if not na(qty)
+    riskBRL := riskPerUnit * qty
+bool sizeOk = true
+if allow
+    if na(qty) or qty <= 0.0
+        sizeOk := false
+    if qty < qtyMin
+        sizeOk := false
+        f_bump(best_cutKeys, best_cutVals, "CUT_SIZE_QTYINVALID", teleMaxKeys)
+if allow and sizeOk
+    best_sizeok += 1
+    Tele.markSIZEOK(teleSt, teleBestSig)
+if allow and not sizeOk
+    allow := false
+int netDirNow = strategy.position_size > 0 ? 1 : strategy.position_size < 0 ? -1 : 0
+bool dirOkWithNet = (netDirNow == 0) or (dir == netDirNow), doEntry = false
+if allow and dirOkWithNet
+    doEntry := true
+if allow and not dirOkWithNet
+    doEntry := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_DIR_NET", teleMaxKeys)
+    best_block_stage := "EXEC"
+if doEntry and oneTradeAtATime and seqInBar >= 1
+    doEntry := false
+    f_bump(best_cutKeys, best_cutVals, "CUT_1BAR", teleMaxKeys)
+    best_block_stage := "HARD"
+if doEntry
+    tradesDay += 1
+    lastEntryBar := bar_index
+    seqInBar += 1
+    string baseTradeId = syminfo.ticker + "|" + str.tostring(dayKey) + "|t=" + str.tostring(tradesDay), tradeId = baseTradeId + "|leg=1", bucket = "STD"
+    if premium
+        bucket := "PREM"
+    if explor
+        bucket := "EXPL"
+    if dir > 0
+        strategy.entry(tradeId, strategy.long, qty=qty, comment=metodoId)
+    if dir < 0
+        strategy.entry(tradeId, strategy.short, qty=qty, comment=metodoId)
+    float tp1R0 = tp1_R, tp2R0 = tp2_R
+    // v1.45.0: floors para não degradar targets estáveis
+    tp1R0 := math.max(tp1R0, 1.8)
+    tp2R0 := math.max(tp2R0, 2.2)
+    if adaptOn and premium and (scoreComposto >= adaptMinScore) and (contextScorePro >= adaptMinCtx)
+        if not adaptOnlyTen or (adx14 >= 12)
+            tp1R0 := tp1R0 + adaptTp1AddR
+            if not adaptAfterTP1Only
+                tp2R0 := tp2R0 + adaptTp2AddR
+    array.push(pend_eid, tradeId)
+    array.push(pend_bid, baseTradeId)
+    array.push(pend_met, metodoId)
+    array.push(pend_bucket, bucket)
+    array.push(pend_dir, dir)
+    array.push(pend_createdBar, bar_index)
+    array.push(pend_stop0, stopPx)
+    array.push(pend_tp1Rmax, tp1R0)
+    array.push(pend_tp2Rmax, tp2R0)
+    array.push(pend_scoreEntry, scoreComposto)
+    array.push(pend_scoreEntryT, contextScorePro)
+    string _pendRegKey = f_normRegKey(regimeIdPro)
+    float _pendMpr = exitProfileOn ? f_regMult(_pendRegKey, exPrM_SHOCK, exPrM_HIGHVOL, exPrM_LOWVOL, exPrM_CHOP, exPrM_TREND, exPrM_RANGE, exPrM_OUTR) : 1.0
+    int _pendTmo = math.max(1, int(math.round(pendTimeoutBars / math.max(0.25, _pendMpr))))
+    array.push(pend_tmoBars, _pendTmo)
+    pend_created += 1
+    Tele.pendCreated(teleSt)
+    Tele.markPEN(teleSt)
+    all_pend += 1
+    best_opok += 1
+    Tele.markOPOK(teleSt, teleBestSig)
+    best_order += 1
+    Tele.markORDER(teleSt, teleBestSig)
+    if execMode == "alerts" and execJsonOn
+        float tp1p = f_calcTP(entryT, stopPx, dir, tp1R0), tp2p = f_calcTP(entryT, stopPx, dir, tp2R0)
+        [seqN, opIdN, js, execSt_seqN] = f_execIntent("ENTRY", tradeId, baseTradeId, dir, qty, f_slipPrice(entryT, dir > 0, slippagePct), stopPx, tp1p, tp2p, bucket, "ALLOW", metodoId, 1, opSeqDay, execSt)
+        opSeqDay := seqN
+        execSt := execSt_seqN
+var int rev_seen = 0, rev_allowed = 0, rev_triggered = 0
+bool gateMgmtNow = true, gateEntryNow = true
+if execMode == "alerts"
+    gateEntryNow := (teleJsonFreq == 0) ? barstate.isconfirmed : true
+bool revBlockedS4 = (sessaoId == "S4") and (sessMin >= (s4EndMin - revBlockLastMinS4)), revCooldownOk = true
+if not na(lastRevBar)
+    if bar_index - lastRevBar <= revCooldownBars
+        revCooldownOk := false
+bool oppSinal = false
+int oppDir = 0
+float oppEntryPlan = na
+float oppStopPlan = na
+string oppMet = ""
+float oppForca = -1.0
+if netDirNow > 0 and bestShort > 0
+    oppSinal := true
+    oppDir := -1
+    oppEntryPlan := entryShort
+    oppStopPlan := stopShort
+    oppMet := metShort
+    oppForca := bestShort
+if netDirNow < 0 and bestLong > 0
+    oppSinal := true
+    oppDir := 1
+    oppEntryPlan := entryLong
+    oppStopPlan := stopLong
+    oppMet := metLong
+    oppForca := bestLong
+if oppSinal
+    rev_seen += 1
+float scoreOpp = (oppForca * 0.60) + (contextScorePro * 0.40)
+scoreOpp := f_clamp(scoreOpp, 0.0, 100.0)
+float scoreCur = scoreComposto, openMaeMax = 0.0, openMfeMax = 0.0
+bool anyTp1Exec = false, anyBE = false
+int trScanSz = array.size(tr_eid)
+if trScanSz > 0
+    for p = 0 to trScanSz - 1
+        float mfeP = array.get(tr_mfe, p), maeP = array.get(tr_mae, p)
+        bool tp1P = array.get(tr_tp1Exec, p), beP = array.get(tr_be, p)
+        if mfeP > openMfeMax
+            openMfeMax := mfeP
+        if maeP > openMaeMax
+            openMaeMax := maeP
+        if tp1P
+            anyTp1Exec := true
+        if beP
+            anyBE := true
+int netDirNow_r = strategy.position_size > 0 ? 1 : strategy.position_size < 0 ? -1 : 0
+bool hasPos = netDirNow_r != 0, hasPending = array.size(pend_eid) > 0, revAllow = true
+if not hasPos
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_NO_POS", teleMaxKeys)
+if not oppSinal
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_NO_OPP", teleMaxKeys)
+if hasPending
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_PENDING", teleMaxKeys)
+if revBlockedS4
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_S4", teleMaxKeys)
+if not revCooldownOk
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_COOLDOWN", teleMaxKeys)
+if bar_index - nz(lastEntryBar, bar_index) < minHoldBarsBeforeReverse
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_MINHOLD", teleMaxKeys)
+if openMaeMax < revMaeMinR
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_MAE", teleMaxKeys)
+float entryScoreRef = scoreCur
+if array.size(tr_scoreEntry) > 0
+    entryScoreRef := array.size(tr_scoreEntry) > 0 ? array.get(tr_scoreEntry, 0) : na
+bool scoreDropOk = (entryScoreRef - scoreCur) >= revScoreDrop
+if not scoreDropOk
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_SCOREDROP", teleMaxKeys)
+if scoreOpp < (scoreCur + revScoreMargin)
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_MARGIN", teleMaxKeys)
+if not revAllowAfterTP1 and anyTp1Exec
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_TP1", teleMaxKeys)
+if not revAllowWhenBE and anyBE
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_BE", teleMaxKeys)
+float riskOpp = na
+float riskUnitOpp = math.abs(close - oppStopPlan)
+if riskUnitOpp > 0.0
+    riskOpp := riskUnitOpp * qtyMin
+float riskCurRef = na
+if array.size(tr_riskBRL) > 0
+    riskCurRef := array.size(tr_riskBRL) > 0 ? array.get(tr_riskBRL, 0) : na
+if not na(riskOpp) and not na(riskCurRef)
+    if riskOpp > (riskCurRef * revMaxRiskMult)
+        revAllow := false
+        f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_RISK", teleMaxKeys)
+if revAllow and oneTradeAtATime and seqInBar >= 1
+    revAllow := false
+    f_bump(best_cutKeys, best_cutVals, "REV_BLOCK_1BAR", teleMaxKeys)
+if revAllow
+    rev_allowed += 1
+    rev_triggered += 1
+    lastRevBar := bar_index
+    if gateMgmtNow
+        if execMode == "backtest"
+            strategy.close_all(comment="X_REV|rsn=REVERSAL")
+        if execMode == "alerts" and execJsonOn
+            [seqR, opIdR, jsR, execSt_seqR] = f_execIntent("FORCE_CLOSE", "ALL", "ALL", netDirNow, 0.0, close, 0.0, 0.0, 0.0, "NA", "REVERSAL", "rev", teleJsonFreq, opSeqDay, execSt)
+            opSeqDay := seqR
+            execSt := execSt_seqR
+    if gateEntryNow
+        if oppDir > 0
+            strategy.entry("REV|" + str.tostring(dayKey) + "|" + str.tostring(bar_index), strategy.long, qty=qtyMin, comment="REV")
+        if oppDir < 0
+            strategy.entry("REV|" + str.tostring(dayKey) + "|" + str.tostring(bar_index), strategy.short, qty=qtyMin, comment="REV")
+int mb = array.size(miss_bar), md = array.size(miss_dir), me = array.size(miss_entry), ms = array.size(miss_stop), mh = array.size(miss_hi), ml = array.size(miss_lo), msc = array.size(miss_score), mct = array.size(miss_cut)
+bool missArraysOk = (mb == md) and (mb == me) and (mb == ms) and (mb == mh) and (mb == ml) and (mb == msc) and (mb == mct)
+if not missArraysOk
+    miss_bar := array.new_int()
+    miss_dir := array.new_int()
+    miss_entry := array.new_float()
+    miss_stop := array.new_float()
+    miss_hi := array.new_float()
+    miss_lo := array.new_float()
+    miss_score := array.new_float()
+    miss_cut := array.new_string()
+else
+    int msz = mb
+    if msz > 0
+        int i = msz - 1
+        while i >= 0
+            int b0 = array.get(miss_bar, i), d0 = array.get(miss_dir, i)
+            float e0 = array.get(miss_entry, i), s0 = array.get(miss_stop, i), den = math.abs(e0 - s0)
+            int age = bar_index - b0
+            if age > missedHorizonBars
+                f_missRemove(i)
+            else
+                float hi0 = array.get(miss_hi, i), lo0 = array.get(miss_lo, i)
+                if high > hi0
+                    array.set(miss_hi, i, high)
+                if low < lo0
+                    array.set(miss_lo, i, low)
+                if den > 0.0
+                    float mfeR = 0.0, hiNow = array.get(miss_hi, i), loNow = array.get(miss_lo, i)
+                    if d0 > 0
+                        mfeR := (hiNow - e0) / den
+                    if d0 < 0
+                        mfeR := (e0 - loNow) / den
+                    if mfeR >= tp2_R
+                        missed_tp2 += 1
+                        missed_ev_r += tp2_R
+                        f_missRemove(i)
+                    else
+                        if mfeR >= tp1_R
+                            missed_tp1 += 1
+                            missed_ev_r += tp1_R
+                            f_missRemove(i)
+            i -= 1
+// (v8) A contabilização de close acontece no momento em que o trade sai de `strategy.opentrades`.
+// Isso evita desalinhamento entre índices do `strategy.closedtrades` e nossos arrays de tracking.
+f_openTradeIdx2(string eid) =>
+    int out = -1, ot = strategy.opentrades
+    if ot > 0
+        for j = 0 to ot - 1
+            string e = strategy.opentrades.entry_id(j)
+            if e == eid
+                out := j
+    out
+int pendSz2 = array.size(pend_eid)
+if pendSz2 > 0
+    int i = pendSz2 - 1
+    while i >= 0
+        string peid = array.get(pend_eid, i)
+        int oi2 = f_openTradeIdx2(peid), age2 = bar_index - array.get(pend_createdBar, i)
+        if oi2 >= 0
+            pend_found_open += 1
+            float fillEntry = strategy.opentrades.entry_price(oi2), fillQty = f_abs(strategy.opentrades.size(oi2)), stop0P = array.get(pend_stop0, i), riskPerUnit2 = math.abs(fillEntry - stop0P), riskBRL2 = riskPerUnit2 * fillQty
+            array.push(tr_eid, peid)
+            array.push(tr_bid, array.get(pend_bid, i))
+            array.push(tr_met, array.get(pend_met, i))
+            array.push(tr_bucket, array.get(pend_bucket, i))
+            array.push(tr_dir, array.get(pend_dir, i))
+            array.push(tr_entryBar, bar_index)
+            array.push(tr_entry, fillEntry)
+            array.push(tr_stop0, stop0P)
+            array.push(tr_stopMon, stop0P)
+            array.push(tr_tp1Rmax, array.get(pend_tp1Rmax, i))
+            array.push(tr_tp2Rmax, array.get(pend_tp2Rmax, i))
+            array.push(tr_scoreEntry, array.get(pend_scoreEntry, i))
+            array.push(tr_scoreEntryT, array.get(pend_scoreEntryT, i))
+            array.push(tr_riskBRL, riskBRL2)
+            array.push(tr_initQty, fillQty)
+            array.push(tr_lastQty, fillQty)
+            array.push(tr_filled, true)
+            array.push(tr_tp1Exec, false)
+            array.push(tr_be, false)
+            array.push(tr_hi, high)
+            array.push(tr_lo, low)
+            array.push(tr_mfe, 0.0)
+            array.push(tr_mae, 0.0)
+            array.push(tr_mfePeak, 0.0)
+            array.push(tr_stall, 0)
+            array.push(tr_lastSentStop, na)
+            array.push(tr_pnlAcc, 0.0)
+            array.push(tr_lastExitCode, "")
+            array.push(tr_sessKey, f_teleNormSessKey(sessaoId))
+            array.push(tr_regKey, f_teleNormRegKey(regimeIdPro))
+            array.push(tr_regUsedKey, regimeIdPro)
+            int teleTradeIdE = f_keyIdx(tele_tradeKeys, peid)
+            int teleMethIdE = f_keyIdx(tele_methKeys, array.get(pend_met, i))
+            float teleScoreE = array.get(pend_scoreEntryT, i)
+            int teleRegE_E = f_teleRegIdx(array.size(tr_regKey) > 0 ? array.get(tr_regKey, array.size(tr_regKey) - 1) : regimeIdPro)
+            int teleSessE_E = f_teleSessIdx(array.get(tr_sessKey, array.size(tr_sessKey) - 1))
+            bool teleBestE = teleScoreE >= teleScoreMinBest
+            int teleTradeIdE_safe = teleTradeIdE
+            float teleScoreE_safe = nz(teleScoreE, 0.0)
+            int teleRegE_E_safe = nz(teleRegE_E, 0)
+            int teleSessE_E_safe = nz(teleSessE_E, 0)
+            Tele.onEntryPRD(teleSt, teleTradeIdE_safe, time, array.get(pend_dir, i), fillQty, fillEntry, stop0P, int(math.round(math.max(math.min(teleScoreE_safe, 100.0), 0.0))), 0, teleRegE_E_safe, teleSessE_E_safe, teleMethIdE, teleScoreE_safe, 0, teleBestE)
+            best_fill += 1
+            all_fill += 1
+            f_pendRemove(i)
+        else if oi2 < 0 and age2 > array.get(pend_tmoBars, i)
+            pend_timeout_cancel += 1
+            f_bump(best_cutKeys, best_cutVals, "CUT_PEND_TIMEOUT", teleMaxKeys)
+            strategy.cancel(peid)
+            f_pendRemove(i)
+        i -= 1
+var int act_tighten = 0, act_close = 0, k_time = 0, k_shockliq = 0, k_giveback = 0, lb_fire = 0, lb_time = 0, lb_pressure = 0, exh_fire = 0, eod_tighten = 0, eod_close = 0
+float atrV = ta.atr(atrLen)
+f_openTradeIdx(string eid) =>
+    int out = -1, ot = strategy.opentrades
+    if ot > 0
+        for j = 0 to ot - 1
+            string e = strategy.opentrades.entry_id(j)
+            if e == eid
+                out := j
+    out
+if not f_trArraysOk()
+    trArrays_sanity_fail += 1
+    f_resetTrades()
+    f_bump(best_cutKeys, best_cutVals, "TR_ARRAY_DRIFT_RESET", teleMaxKeys)
+int trSz = array.size(tr_eid)
+if trSz > 0 and f_trArraysOk()
+    int p = trSz - 1
+    while p >= 0
+        string eidT = array.get(tr_eid, p)
+        int oi = f_openTradeIdx(eidT)
+        if oi >= 0
+            float posSz = f_abs(strategy.opentrades.size(oi)), entryPxT = array.get(tr_entry, p), stop0T = array.get(tr_stop0, p)
+            int dT = array.get(tr_dir, p)
+            string bucketT = array.get(tr_bucket, p)
+            float denR = f_abs(entryPxT - stop0T), hiT = array.get(tr_hi, p), loT = array.get(tr_lo, p)
+            bool tp1ExecT = array.get(tr_tp1Exec, p), beT = array.get(tr_be, p)
+            float mfeT = array.get(tr_mfe, p), maeT = array.get(tr_mae, p), mfePeakT = array.get(tr_mfePeak, p)
+            int stallT = array.get(tr_stall, p)
+            float stopMonT = array.get(tr_stopMon, p), lastQtyT = array.get(tr_lastQty, p), tp1RmaxT = array.get(tr_tp1Rmax, p), tp2RmaxT = array.get(tr_tp2Rmax, p), scoreEntryT = array.get(tr_scoreEntry, p)
+            bool tp1JustExec = false
+            float soldQtyTP1 = 0.0
+            bool microBadLong = microTendencia != "alta", microBadShort = microTendencia != "baixa", microGoodLong = microTendencia == "alta", microGoodShort = microTendencia == "baixa", microBadT = microOn ? (dT > 0 ? microBadLong : microBadShort) : false, microGoodT = microOn ? (dT > 0 ? microGoodLong : microGoodShort) : false
+            if high > hiT
+                hiT := high
+            if low < loT
+                loT := low
+            if denR > 0.0
+                float fav = dT > 0 ? (hiT - entryPxT) : (entryPxT - loT), adv = dT > 0 ? (entryPxT - loT) : (hiT - entryPxT), rFav = fav / denR, rAdv = adv / denR
+                if rFav > mfeT
+                    mfeT := rFav
+                if rAdv > maeT
+                    maeT := rAdv
+            if mfeT > mfePeakT
+                mfePeakT := mfeT
+                stallT := 0
+            else
+                stallT := stallT + 1
+            if gateMgmtNow
+                if posSz < lastQtyT
+                    float soldQty = lastQtyT - posSz
+                    if soldQty > 0.0 and not tp1ExecT
+                        tp1ExecT := true
+                        tp1JustExec := true
+                        soldQtyTP1 := soldQty
+                        if execMode == "alerts" and execJsonOn
+                            [sQ, oQ, jQ, execSt_sQ] = f_execIntent("PARTIAL_TP1", eidT, array.get(tr_bid, p), dT, soldQty, close, 0.0, 0.0, 0.0, bucketT, "TP1_EXEC", eidT, teleJsonFreq, opSeqDay, execSt)
+                            opSeqDay := sQ
+                            execSt := execSt_sQ
+                    lastQtyT := posSz
+            bool adaptTenOk = (not adaptOnlyTen) or (adx14 >= 12), adaptOk = adaptOn and (scoreEntryT >= adaptMinScore) and (contextScorePro >= adaptMinCtx) and adaptTenOk
+            if adaptOk
+                if not tp1ExecT
+                    float newTp1R = tp1_R + adaptTp1AddR
+                    if newTp1R > tp1RmaxT
+                        tp1RmaxT := newTp1R
+                if tp1ExecT
+                    float newTp2R = tp2_R + adaptTp2AddR
+                    if newTp2R > tp2RmaxT
+                        tp2RmaxT := newTp2R
+            float tp1Base = f_calcTP(entryPxT, stop0T, dT, tp1RmaxT), tp2Base = f_calcTP(entryPxT, stop0T, dT, tp2RmaxT)
+            int barsT = bar_index - array.get(tr_entryBar, p)
+            float unrealR = denR > 0.0 ? ((dT > 0 ? (close - entryPxT) : (entryPxT - close)) / denR) : 0.0
+            string regEntryKey = array.size(tr_regKey) > p ? array.get(tr_regKey, p) : regimeIdPro, regNowKey = regimeIdPro, regProfKey = f_normRegKey(exitRegPolicy == "LOCK_ENTRY" ? regEntryKey : regNowKey)
+            float mPr = exitProfileOn ? f_regMult(regProfKey, exPrM_SHOCK, exPrM_HIGHVOL, exPrM_LOWVOL, exPrM_CHOP, exPrM_TREND, exPrM_RANGE, exPrM_OUTR) : 1.0, mLock = exitProfileOn ? f_regMult(regProfKey, exLockM_SHOCK, exLockM_HIGHVOL, exLockM_LOWVOL, exLockM_CHOP, exLockM_TREND, exLockM_RANGE, exLockM_OUTR) : 1.0, mTrail = exitProfileOn ? f_regMult(regProfKey, exTrailM_SHOCK, exTrailM_HIGHVOL, exTrailM_LOWVOL, exTrailM_CHOP, exTrailM_TREND, exTrailM_RANGE, exTrailM_OUTR) : 1.0, mEdge = exitProfileOn ? f_regMult(regProfKey, exEdgeM_SHOCK, exEdgeM_HIGHVOL, exEdgeM_LOWVOL, exEdgeM_CHOP, exEdgeM_TREND, exEdgeM_RANGE, exEdgeM_OUTR) : 1.0, mKillB = exitProfileOn ? f_regMult(regProfKey, exKillBarsM_SHOCK, exKillBarsM_HIGHVOL, exKillBarsM_LOWVOL, exKillBarsM_CHOP, exKillBarsM_TREND, exKillBarsM_RANGE, exKillBarsM_OUTR) : 1.0, prMinUse = prMinProfit_R * mPr, lockGBUse = f_clamp(lockGivebackPct * mLock, 1.0, 100.0), givebackPctEff = lockGBUse, gbFrac = math.max(math.min(givebackPctEff * 0.01, 1.0), 0.0), trailAggUse = f_clamp(exitTrailAgg * mTrail, -2.0, 2.0), edgeStrictUse = f_clamp(exitEdgeStrict * mEdge, 0.0, 2.0)
+            int killBarsUse = int(math.max(1.0, math.round(killMaxBars * mKillB)))
+            // Regime-aware risk management tuning (Phase 2): keep CONSERVADOR default by only scaling thresholds (not forcing toggles on).
+            float mRM = exitProfileOn ? mPr : 1.0
+            int lbBarsUse = int(math.max(1.0, math.round(lbTimeStopBars * mRM)))
+            float lbFloorUse = lbUnrealFloorR * mRM
+            float lbMAEUse = lbMAE_R * mRM
+            float lbProtectMFEUse = lbProtectMFE_R * (mRM != 0.0 ? (1.0 / mRM) : 1.0)
+            float killGBUse = killGivebackPct * mRM
+            float killFloorUse = killUnrealFloorR * mRM
+            float killTightenUse = killTightenTo_R * mRM
+            int eodModeEff = eodManageOn ? (exitProfileOn ? (mPr < 0.85 ? 2 : 1) : 2) : 0
+            Exec.ExitCfg exitCfg = Exec.mkExitCfg("BASE", prMinUse, lockGBUse, trailAggUse, edgeStrictUse, eodModeEff, true, lbOn, lbBarsUse, lbFloorUse, lbMAEUse, lbProtectMFEUse, killOn, killBarsUse, killGBUse, killFloorUse, killTightenUse, killOnShockLiq)
+            Exec.ExitIn exitIn = Exec.mkExitIn(regNowKey, dT, close, entryPxT, stop0T, tp1Base, tp2Base, atrE, denR, syminfo.mintick, tp1ExecT, mfePeakT, unrealR, gbFrac, stallT, contextScorePro, scoreEntryT, barsT, eodInWindow, shockFlag)
+            Exec.ExitPlan plan = Exec.computeExitWithPolicy(exitCfg, exitIn, regEntryKey, regNowKey, exitRegPolicy)
+            float stopUse = plan.stopWanted, tp1Px = plan.tp1Wanted, tp2Px = plan.tp2Wanted
+            string stopTag = plan.evBE ? "BE_TIGHT" : plan.evLOCK ? "LOCK_TIGHT" : plan.evEXH ? "EXH_TIGHT" : plan.evTRAIL ? "TRAIL_TIGHT" : plan.evEDGE ? "EDGE_TIGHT" : plan.evEOD ? "EOD_TIGHT" : plan.evLB ? "LB_TIGHT" : plan.evKILLBAD ? "KILLBAD_TIGHT" : "SL"
+            stopUse := f_stopClamp(stopUse, dT)
+            array.set(tr_regUsedKey, p, plan.usedRegKey)
+            bool action_tighten_stop = plan.didTightenStop
+            if action_tighten_stop
+                act_tighten += 1
+            if plan.doCloseNow
+                if gateMgmtNow
+                    strategy.close(eidT, comment=plan.closeTag)
+                act_close += 1
+            array.set(tr_stopMon, p, stopUse)
+            bool placeTP2 = true, doPartial = tp1_pct > 0.0 and (not tp1ExecT)
+            float posQ = math.abs(strategy.position_size), step = math.max(qtyStep, 1.0), qTp1Raw = posQ * tp1_pct / 100.0, qTp1 = math.floor(qTp1Raw / step) * step
+            qTp1 := qTp1 >= step ? qTp1 : 0.0
+            doPartial := doPartial and (qTp1 >= step)
+            if qTp1 > 0.0
+                float qRemTmp = posQ - qTp1
+                if qRemTmp < step
+                    float qTp1Adj = math.floor((posQ - step) / step) * step
+                    qTp1 := qTp1Adj >= step ? qTp1Adj : 0.0
+                    doPartial := doPartial and (qTp1 >= step)
+            float qRem = math.max(posQ - qTp1, 0.0)
+            bool usePercentFallback = (posQ > 0.0 and posQ < step) or (qRem > 0.0 and qRem < step), sizeOK = (qTp1 == 0.0) ? (posQ >= step) : ((qTp1 >= step) and (qRem >= step))
+            string idTP1 = (dT > 0 ? "L_TP1|" : "S_TP1|") + eidT, idTP2 = (dT > 0 ? "L_TP2|" : "S_TP2|") + eidT, idSTP = (dT > 0 ? "L_STP|" : "S_STP|") + eidT, idTP2P = (dT > 0 ? "L_TP2P|" : "S_TP2P|") + eidT, idSTPP = (dT > 0 ? "L_STPP|" : "S_STPP|") + eidT
+            if gateMgmtNow
+                if doPartial and not na(tp1Px)
+                    strategy.exit(idTP1, from_entry=eidT, limit=tp1Px, qty=qTp1, comment="TP1")
+                if not usePercentFallback
+                    if placeTP2 and not na(tp2Px)
+                        strategy.exit(idTP2, from_entry=eidT, limit=tp2Px, qty=qRem, comment="TP2")
+                    if not na(stopUse)
+                        strategy.exit(idSTP, from_entry=eidT, stop=stopUse, qty=qRem, comment=stopTag)
+                else
+                    if placeTP2 and not na(tp2Px)
+                        strategy.exit(idTP2P, from_entry=eidT, limit=tp2Px, qty_percent=100, comment="TP2")
+                    if not na(stopUse)
+                        strategy.exit(idSTPP, from_entry=eidT, stop=stopUse, qty_percent=100, comment=stopTag)
+                if execMode == "alerts" and execJsonOn
+                    float epsStop = execStopEpsTicks > 0 ? (execStopEpsTicks * syminfo.mintick) : 0.0, lastSent = array.get(tr_lastSentStop, p)
+                    bool stopChanged = na(lastSent) or (not na(stopUse) and not na(lastSent) and f_abs(stopUse - lastSent) > epsStop)
+                    if stopChanged
+                        array.set(tr_lastSentStop, p, stopUse)
+                        [sM, oM, jM, execSt_sM] = f_execIntent("MOVE_STOP", eidT, array.get(tr_bid, p), dT, posSz, close, stopUse, tp1Px, tp2Px, bucketT, "STOP_UPDATE", eidT, teleJsonFreq, opSeqDay, execSt)
+                        opSeqDay := sM
+                        execSt := execSt_sM
+            array.set(tr_hi, p, hiT)
+            array.set(tr_lo, p, loT)
+            array.set(tr_mfe, p, mfeT)
+            array.set(tr_mae, p, maeT)
+            array.set(tr_mfePeak, p, mfePeakT)
+            array.set(tr_stall, p, stallT)
+            array.set(tr_tp1Exec, p, tp1ExecT)
+            array.set(tr_be, p, beT)
+            array.set(tr_lastQty, p, lastQtyT)
+            array.set(tr_tp1Rmax, p, tp1RmaxT)
+            array.set(tr_tp2Rmax, p, tp2RmaxT)
+        if oi < 0
+            float pnlAccPrev = array.get(tr_pnlAcc, p), pnlAcc = pnlAccPrev
+            string exitCmt = ""
+            int ct = strategy.closedtrades
+            int kFound = na
+            for iK = 0 to 25
+                int k = (ct - 1) - iK
+                if k >= 0
+                    if strategy.closedtrades.entry_id(k) == eidT
+                        pnlAcc := strategy.closedtrades.profit(k)
+                        exitCmt := strategy.closedtrades.exit_comment(k)
+                        kFound := k
+                        break
+            array.set(tr_pnlAcc, p, pnlAcc)
+            float riskBRL2 = array.get(tr_riskBRL, p)
+            float R = (not na(riskBRL2) and riskBRL2 > 0.0) ? (pnlAcc / riskBRL2) : na
+            string xcod2 = f_normExitCode(f_exitCodeFromComment(exitCmt))
+            bool be2 = array.get(tr_be, p)
+            if xcod2 == "SL" and be2
+                xcod2 := "BE"
+            string sessK = array.size(tr_sessKey) > p ? array.get(tr_sessKey, p) : "NA", regK = array.size(tr_regKey) > p ? array.get(tr_regKey, p) : "NA", regUK = array.size(tr_regUsedKey) > p ? array.get(tr_regUsedKey, p) : regK
+            int sessIdx = f_teleSessIdx(sessK), regEIdx = f_teleRegIdx(regK), regUIdx = f_teleRegIdx(regUK), evtIdx = f_teleCloseIdx(xcod2)
+            float mfeR = array.get(tr_mfePeak, p), maeR = array.get(tr_mae, p)
+            float missR = (not na(R) and not na(mfeR)) ? math.max(0.0, mfeR - R) : na, avdR = (not na(R) and R < 0.0 and not na(maeR)) ? math.max(0.0, R - maeR) : na
+            int teleTradeIdC = f_keyIdx(tele_tradeKeys, eidT)
+            string metodoUse2 = array.get(tr_met, p)
+            int teleMethIdC = f_keyIdx(tele_methKeys, metodoUse2)
+            bool teleBestC = array.get(tr_scoreEntry, p) >= teleScoreMinBest
+            Tele.onExitEventPRD(teleSt, teleTradeIdC, time, evtIdx, close, 0.0, pnlAcc, R, true, regUIdx, sessIdx, 0, teleBestC)
+            Tele.onClosePRD(teleSt, teleTradeIdC, time, evtIdx, pnlAcc, R, mfeR, maeR, missR, avdR, regUIdx, sessIdx, teleMethIdC, 0, teleBestC)
+            if execMode == "alerts" and execJsonOn
+                string bucketUse2 = array.get(tr_bucket, p)
+                int netDir2 = strategy.position_size > 0 ? 1 : strategy.position_size < 0 ? -1 : 0
+                [sC, oC, jC, execSt_sC] = f_execIntent("CLOSE", "ALL", "ALL", netDir2, 0.0, close, 0.0, 0.0, 0.0, bucketUse2, "S4_END", metodoUse2, teleJsonFreq, opSeqDay, execSt)
+                opSeqDay := sC
+                execSt := execSt_sC
+            f_removeTrade(p)
+        p -= 1
+if sess4JustEnded
+    if gateMgmtNow
+        if execMode == "backtest"
+            if strategy.position_size != 0
+                strategy.close_all(comment="X_FRC|rsn=S4_END")
+        if execMode == "alerts"
+            if strategy.position_size != 0 and execJsonOn
+                string bucketUse2 = "STD", metodoUse2 = "NA"
+                [sF, oF, jF, execSt_sF] = f_execIntent("FORCE_CLOSE", "ALL", "ALL", netDirNow, 0.0, close, 0.0, 0.0, 0.0, bucketUse2, "S4_END", metodoUse2, teleJsonFreq, opSeqDay, execSt)
+                opSeqDay := sF
+                execSt := execSt_sF
+bool funOk = f_sanityOk(best_sig, best_elig, best_dataok, best_stopok, best_filt, best_filtok, best_gateok, best_eval, best_allow, best_sizeok, best_opok, best_order, best_fill, best_exit)
+if not funOk
+    telemetry_sanity_fail += 1
+int DASH_C1_MAX = 13, DASH_C2_MAX = 22
+f_fitTok(string s, int max) =>
+    string out = s
+    if str.length(out) > max
+        out := str.substring(out, 0, math.max(0, max - 3)) + "..."
+    out
+f_wrapWords(string s, int max) =>
+    string out = "", line = ""
+    string[] parts = str.split(s, " ")
+    int n = array.size(parts)
+    if n > 0
+        for i = 0 to n - 1
+            string w = array.get(parts, i)
+            w := f_fitTok(w, max)
+            string cand = line == "" ? w : (line + " " + w)
+            if str.length(cand) <= max
+                line := cand
+            else
+                out := out == "" ? line : (out + "\n" + line)
+                line := w
+    out := line == "" ? out : (out == "" ? line : (out + "\n" + line))
+    out
+f_wrap(string s, int max) =>
+    string out = ""
+    if s == ""
+        out := ""
+    else
+        string[] lines = str.split(s, "\n")
+        int ln = array.size(lines)
+        if ln > 0
+            for li = 0 to ln - 1
+                string seg = array.get(lines, li), w = f_wrapWords(seg, max)
+                out := out == "" ? w : (out + "\n" + w)
+    out
+f_dlt(float v, float tgt, string fmt) =>
+    float d = v - tgt
+    string s = str.tostring(d, fmt)
+    if d > 0
+        s := "+" + s
+    s
+f_dashRow(int r, string k, string v) =>
+    if r >= 0 and r < DASH_ROWS
+        string kk = f_wrap(k, DASH_C1_MAX), vv = f_wrap(v, DASH_C2_MAX)
+        table.cell(dashTbl, 0, r, kk, text_color=DASH_DIM, bgcolor=DASH_BG, text_halign=text.align_left, text_size=size.tiny)
+        table.cell(dashTbl, 1, r, vv, text_color=DASH_TXT, bgcolor=DASH_BG, text_halign=text.align_left, text_size=size.tiny)
+f_dashTitle(string t) =>
+    table.clear(dashTbl, 0, 0, DASH_COLS - 1, DASH_ROWS - 1)
+    table.cell(dashTbl, 0, 0, "GPTrader", text_color=DASH_TXT, bgcolor=DASH_HDR_BG, text_halign=text.align_left, text_size=size.tiny)
+    table.cell(dashTbl, 1, 0, t, text_color=DASH_TXT, bgcolor=DASH_HDR_BG, text_halign=text.align_left, text_size=size.tiny)
+    table.cell(dashTbl, 0, 1, "", bgcolor=DASH_LINE)
+    table.cell(dashTbl, 1, 1, "", bgcolor=DASH_LINE)
+f_fmtK(float v) =>
+    float av = math.abs(v)
+    string s = av >= 1000000 ? str.tostring(v/1000000.0, "#.##") + "M" : av >= 1000 ? str.tostring(v/1000.0, "#.##") + "k" : str.tostring(v, "#.0")
+    s
+
+f_fmtMoney(float v) =>
+    not na(v) ? f_fmtK(v) : "-"
+
+f_fmtPct(float v) =>
+    not na(v) ? (str.tostring(v, "#.0") + "%") : "-"
+
+f_fmtNum(float v, string fmt) =>
+    not na(v) ? str.tostring(v, fmt) : "-"
+
+f_lampUp(float v, float tgt, float tol) =>
+    (not na(v) and v >= tgt) ? "✅" : (not na(v) and v >= (tgt - tol)) ? "⚠️" : "❌"
+f_lampDn(float v, float tgt, float tol) =>
+    (not na(v) and v <= tgt) ? "✅" : (not na(v) and v <= (tgt + tol)) ? "⚠️" : "❌"
+f_ppy() =>
+    float sec = timeframe.in_seconds(timeframe.period), out = 252.0
+    if not na(sec) and sec > 0
+        float barsPerDay = 23400.0 / sec
+        out := 252.0 * barsPerDay
+    out
+var int srN = 0
+var float srMean = na
+var float srM2 = na
+var float soMean = na
+var float soM2 = na
+var int soN = 0
+var int srDayKey = na
+var float srEqDayStart = na
+
+if dayKey != srDayKey
+    if not na(srDayKey) and not na(srEqDayStart) and srEqDayStart > 0 and not na(strategy.equity[1]) and strategy.equity[1] > 0
+        float rDay = math.log(strategy.equity[1] / srEqDayStart)
+        srN += 1
+        float srDelta = rDay - nz(srMean, 0.0)
+        srMean := nz(srMean, 0.0) + srDelta / srN
+        srM2 := nz(srM2, 0.0) + srDelta * (rDay - srMean)
+        if rDay < 0
+            soN += 1
+            float soDelta = rDay - nz(soMean, 0.0)
+            soMean := nz(soMean, 0.0) + soDelta / soN
+            soM2 := nz(soM2, 0.0) + soDelta * (rDay - soMean)
+    srEqDayStart := strategy.equity
+    srDayKey := dayKey
+
+float srVar = srN > 1 ? srM2 / (srN - 1) : na, srStd = srVar > 0 ? math.sqrt(srVar) : na, soVar = soN > 1 ? soM2 / (soN - 1) : na, soStd = soVar > 0 ? math.sqrt(soVar) : na
+sharpeT := (srN > 10 and srStd > 0) ? (srMean / srStd) * math.sqrt(252.0) : na
+sortinoT := (soN > 10 and soStd > 0) ? (srMean / soStd) * math.sqrt(252.0) : na
+
+if teleOn
+    Tele.perfUpdate(teleSt, dayKey)
+Tele.PerfRow pr = Tele.getPerfRow(teleSt)
+closedN := pr.closedN
+winRate := pr.winRate
+avgTradeBRL := pr.closedN > 0 ? pr.netPnl / pr.closedN : na
+ddBRL := pr.ddBRL
+ddPct := pr.ddPct
+ulcer := pr.ulcer
+recovMax := pr.recovMax
+pf := pr.pf
+payoff := pr.payoff
+cagr := pr.cagr
+calmar := pr.calmar
+eqNow := pr.eqNow
+netPnl := pr.netPnl
+openPnl := pr.openPnl
+teleSharpe := pr.sharpe
+teleSortino := pr.sortino
+years := pr.years
+totMissR := pr.totMissR
+totAvdR := pr.totAvdR
+exitEff := pr.exitEff
+f_closeAgg(int pivotI, int evtIdx) =>
+    int aggN = 0, aggW = 0
+    float aggSumR = 0.0
+    float aggSumP = 0.0
+    float aggMaxDD = na
+    for r = 0 to array.size(tele_regKeys) - 1
+        Tele.CloseRow cr = Tele.getCloseRow(teleSt, pivotI, r, evtIdx)
+        aggN += cr.n
+        aggW += cr.w
+        // v8 Tele.CloseRow does not expose sumR; reconstruct total R from avgR*n
+        aggSumR += cr.avgR * cr.n
+        aggSumP += cr.sumPnl
+    [aggN, aggW, aggSumR, aggSumP, aggMaxDD]
+
+//== DASHBOARD (TelemetriaPro v10; 1 painel por vez / mobile-safe) ==//
+if teleDashOn and teleOn and barstate.islast and (bar_index % teleEveryBars == 0)
+    table.clear(dashTbl, 0, 0, DASH_COLS - 1, DASH_ROWS - 1)
+    Tele.PerfRow prD = Tele.getPerfRow(teleSt)
+    int regOutIdx = math.max(array.indexof(tele_regKeys, "OUTR"), 0)
+    int sessOutIdx = 0
+    Tele.SanityRow srD = Tele.getSanityRow(teleSt, regOutIdx, sessOutIdx)
+    bool warn = prD.relFlags != "OK"
+    string warnS = warn ? " ⚠" : ""
+    if dashMode == "RESUMO"
+        f_dashTitle("RESUMO" + warnS)
+        f_dashRow(2, "Trades", "AL " + str.tostring(srD.alertN) + " EN " + str.tostring(srD.entryN) + " CL " + str.tostring(prD.closedN))
+        f_dashRow(3, "Qual", "WR " + (not na(prD.winRate) ? str.tostring(prD.winRate, "#.0") : "—") + "% AVG$ " + f_fmtMoney(prD.avgTradeBRL) + " PF " + (not na(prD.pf) ? str.tostring(prD.pf, "#.2") : "—"))
+        f_dashRow(4, "PnL", "NET$ " + f_fmtMoney(prD.netPnl) + " OP$ " + f_fmtMoney(prD.openPnl))
+        f_dashRow(5, "DD", "MDD$ " + f_fmtMoney(prD.ddBRL) + " " + (not na(prD.ddPct) ? str.tostring(prD.ddPct, "#.1") : "—") + "%")
+        f_dashRow(6, "Risk", "Sh " + (not na(prD.sharpe) ? str.tostring(prD.sharpe, "#.2") : "—") + " So " + (not na(prD.sortino) ? str.tostring(prD.sortino, "#.2") : "—") + " Ul " + (not na(prD.ulcer) ? str.tostring(prD.ulcer, "#.2") : "—") + " Rc " + (not na(prD.recovMax) ? str.tostring(prD.recovMax) : "—"))
+        f_dashRow(7, "Grow", "CAGR " + (not na(prD.cagr) ? str.tostring(prD.cagr, "#.1") : "—") + "% MAR " + (not na(prD.calmar) ? str.tostring(prD.calmar, "#.2") : "—") + " Eq " + f_fmtMoney(prD.eqNow))
+        f_dashRow(8, "Eff", "MIS " + (not na(prD.totMissR) ? str.tostring(prD.totMissR, "#.2") : "—") + " AVD " + (not na(prD.totAvdR) ? str.tostring(prD.totAvdR, "#.2") : "—") + " EX " + (not na(prD.exitEff) ? str.tostring(prD.exitEff, "#.0") : "—") + "% " + prD.relFlags)
+    else if dashMode == "FUNIL"
+        f_dashTitle("FUNIL" + warnS)
+        Tele.FunnelAllRow16 fa = Tele.getFunnelAllRow16(teleSt)
+        Tele.FunnelBestRow15 fb = Tele.getFunnelBestRow15(teleSt)
+        Tele.PendRow pd = Tele.getPendRow(teleSt, strategy.opentrades)
+        float pELG = fa.SIG > 0 ? (100.0 * fa.ELG / fa.SIG) : na
+        float pDAT = fa.ELG > 0 ? (100.0 * fa.DAT / fa.ELG) : na
+        float pSTP = fa.DAT > 0 ? (100.0 * fa.STP / fa.DAT) : na
+        float pFOK = fa.STP > 0 ? (100.0 * fa.FOK / fa.STP) : na
+        float pGOK = fa.FOK > 0 ? (100.0 * fa.GOK / fa.FOK) : na
+        float pFIL = fa.GOK > 0 ? (100.0 * fa.FIL / fa.GOK) : na
+        int dA = (srD.alertN > 0 or srD.closedN > 0) ? int(math.abs(srD.alertN - srD.closedN)) : na
+        int dE = (srD.closedN > 0 or srD.finalExitN > 0) ? int(math.abs(srD.finalExitN - srD.closedN)) : na
+        f_dashRow(2, "ALL", "SIG " + str.tostring(fa.SIG) + " ELG " + str.tostring(fa.ELG) + " DAT " + str.tostring(fa.DAT) + " STP " + str.tostring(fa.STP))
+        f_dashRow(3, "ALL", "FOK " + str.tostring(fa.FOK) + " GOK " + str.tostring(fa.GOK) + " PEN " + str.tostring(fa.PEN) + " FIL " + str.tostring(fa.FIL))
+        f_dashRow(4, "ALL", "EVT " + str.tostring(fa.EVT) + " CLO " + str.tostring(fa.CLO) + " CAPX " + str.tostring(fa.CAP_EXPO) + " CAPR " + str.tostring(fa.CAP_RISK))
+        f_dashRow(5, "PASS", "ELG " + (not na(pELG) ? str.tostring(pELG, "#.0") : "—") + "% DAT " + (not na(pDAT) ? str.tostring(pDAT, "#.0") : "—") + "% STP " + (not na(pSTP) ? str.tostring(pSTP, "#.0") : "—") + "%")
+        f_dashRow(6, "PASS", "FOK " + (not na(pFOK) ? str.tostring(pFOK, "#.0") : "—") + "% GOK " + (not na(pGOK) ? str.tostring(pGOK, "#.0") : "—") + "% FIL " + (not na(pFIL) ? str.tostring(pFIL, "#.0") : "—") + "%")
+        f_dashRow(7, "PEND", "Pend " + str.tostring(pd.pendN) + " Open " + str.tostring(pd.openN) + " TmO " + str.tostring(pd.tmoN))
+        f_dashRow(8, "SAN", "Al/Clo " + (not na(dA) ? str.tostring(dA) : "—") + " Ev/Clo " + (not na(dE) ? str.tostring(dE) : "—") + " RegO " + str.tostring(srD.regOutrosN) + " SesO " + str.tostring(srD.sessOutrosN))
+    else if dashMode == "INSIGHTS"
+        f_dashTitle("INSIGHTS" + warnS)
+        Tele.InsightRow m0 = Tele.getTopMethod2(teleSt, 0), m1 = Tele.getTopMethod2(teleSt, 1), m2 = Tele.getBottomMethod2(teleSt, 0), m3 = Tele.getBottomMethod2(teleSt, 1)
+        Tele.InsightRow c0 = Tele.getTopCut2(teleSt, 0), c1 = Tele.getTopCut2(teleSt, 1), c2 = Tele.getBottomCut2(teleSt, 0), c3 = Tele.getBottomCut2(teleSt, 1)
+        f_dashRow(2, "Meth+", m0.id + " AVGR " + (not na(m0.avgR) ? str.tostring(m0.avgR, "#.2") : "—") + " N " + str.tostring(m0.n))
+        f_dashRow(3, "Meth+", m1.id + " AVGR " + (not na(m1.avgR) ? str.tostring(m1.avgR, "#.2") : "—") + " N " + str.tostring(m1.n))
+        f_dashRow(4, "Meth-", m2.id + " AVGR " + (not na(m2.avgR) ? str.tostring(m2.avgR, "#.2") : "—") + " N " + str.tostring(m2.n))
+        f_dashRow(5, "Meth-", m3.id + " AVGR " + (not na(m3.avgR) ? str.tostring(m3.avgR, "#.2") : "—") + " N " + str.tostring(m3.n))
+        f_dashRow(6, "Cut+", c0.id + " AVGR " + (not na(c0.avgR) ? str.tostring(c0.avgR, "#.2") : "—") + " N " + str.tostring(c0.n))
+        f_dashRow(7, "Cut+", c1.id + " AVGR " + (not na(c1.avgR) ? str.tostring(c1.avgR, "#.2") : "—") + " N " + str.tostring(c1.n))
+        f_dashRow(8, "Cut-", c2.id + " AVGR " + (not na(c2.avgR) ? str.tostring(c2.avgR, "#.2") : "—") + " N " + str.tostring(c2.n))
+        f_dashRow(9, "Cut-", c3.id + " AVGR " + (not na(c3.avgR) ? str.tostring(c3.avgR, "#.2") : "—") + " N " + str.tostring(c3.n))
+    else if dashMode == "SANITY"
+        f_dashTitle("SANITY")
+        f_dashRow(2, "Counts", "Al " + str.tostring(srD.alertN) + " En " + str.tostring(srD.entryN) + " Cl " + str.tostring(srD.closedN) + " Fin " + str.tostring(srD.finalExitN) + " Ev " + str.tostring(srD.totalEventN))
+        f_dashRow(3, "Flags", "OK " + srD.okFlags)
+        f_dashRow(4, "Miss", srD.missingFlags)
+    else if dashMode == "REG_ENT"
+        f_dashTitle("REGIMES (ENT)")
+        int cm = regEntCountMode == "ENTR" ? 1 : 0
+        int rrN = array.size(tele_regKeys)
+        int nMinR = 20
+        for _ = 0 to 64
+            int okN = 0
+            for r = 0 to rrN - 1
+                Tele.RegEntRow reR = Tele.getRegEntRow(teleSt, r, cm)
+                if reR.n >= nMinR
+                    okN += 1
+            if okN >= 2
+                break
+            nMinR := math.max(nMinR - 1, 3)
+        var int best0 = na
+        var int best1 = na
+        var int bot0 = na
+        var int bot1 = na
+        float bAvg0 = na
+        float bWr0 = na
+        float bAvg1 = na
+        float bWr1 = na
+        float wAvg0 = na
+        float wWr0 = na
+        float wAvg1 = na
+        float wWr1 = na
+        int bN0 = na
+        int bN1 = na
+        int wN0 = na
+        int wN1 = na
+        for r = 0 to rrN - 1
+            Tele.RegEntRow reR = Tele.getRegEntRow(teleSt, r, cm)
+            if reR.n >= nMinR
+                bool betterB0 = na(best0) ? true : (reR.avgR != bAvg0 ? reR.avgR > bAvg0 : (reR.wrPct != bWr0 ? reR.wrPct > bWr0 : reR.n > bN0))
+                if betterB0
+                    best1 := best0, bAvg1 := bAvg0, bWr1 := bWr0, bN1 := bN0
+                    best0 := r, bAvg0 := reR.avgR, bWr0 := reR.wrPct, bN0 := reR.n
+                else
+                    bool betterB1 = na(best1) ? true : (reR.avgR != bAvg1 ? reR.avgR > bAvg1 : (reR.wrPct != bWr1 ? reR.wrPct > bWr1 : reR.n > bN1))
+                    if betterB1 and r != best0
+                        best1 := r, bAvg1 := reR.avgR, bWr1 := reR.wrPct, bN1 := reR.n
+                bool worseW0 = na(bot0) ? true : (reR.avgR != wAvg0 ? reR.avgR < wAvg0 : (reR.wrPct != wWr0 ? reR.wrPct < wWr0 : reR.n > wN0))
+                if worseW0
+                    bot1 := bot0, wAvg1 := wAvg0, wWr1 := wWr0, wN1 := wN0
+                    bot0 := r, wAvg0 := reR.avgR, wWr0 := reR.wrPct, wN0 := reR.n
+                else
+                    bool worseW1 = na(bot1) ? true : (reR.avgR != wAvg1 ? reR.avgR < wAvg1 : (reR.wrPct != wWr1 ? reR.wrPct < wWr1 : reR.n > wN1))
+                    if worseW1 and r != bot0
+                        bot1 := r, wAvg1 := reR.avgR, wWr1 := reR.wrPct, wN1 := reR.n
+        int row = 2
+        for r = 0 to rrN - 1
+            Tele.RegEntRow reR = Tele.getRegEntRow(teleSt, r, cm)
+            string key = array.get(tele_regKeys, r)
+            string val = reR.n <= 0 ? "—" : ("N " + str.tostring(reR.n) + " WR " + (not na(reR.wrPct) ? str.tostring(reR.wrPct, "#.0") : "—") + "% AVGR " + (not na(reR.avgR) ? str.tostring(reR.avgR, "#.2") : "—") + " MIS " + (not na(reR.miss) ? str.tostring(reR.miss, "#.2") : "—") + " AVD " + (not na(reR.avd) ? str.tostring(reR.avd, "#.2") : "—"))
+            f_dashRow(row, key, val), row += 1
+        f_dashRow(row, "TOP2", "—"), row += 1
+        if not na(best0)
+            Tele.RegEntRow b0 = Tele.getRegEntRow(teleSt, best0, cm)
+            string k0 = array.get(tele_regKeys, best0) + (array.get(tele_regKeys, best0) == "OUTR" ? "!" : "")
+            f_dashRow(row, k0, "AVGR " + (not na(b0.avgR) ? str.tostring(b0.avgR, "#.2") : "—") + " WR " + (not na(b0.wrPct) ? str.tostring(b0.wrPct, "#.0") : "—") + "% N " + str.tostring(b0.n)), row += 1
+        if not na(best1)
+            Tele.RegEntRow b1r = Tele.getRegEntRow(teleSt, best1, cm)
+            string k1 = array.get(tele_regKeys, best1) + (array.get(tele_regKeys, best1) == "OUTR" ? "!" : "")
+            f_dashRow(row, k1, "AVGR " + (not na(b1r.avgR) ? str.tostring(b1r.avgR, "#.2") : "—") + " WR " + (not na(b1r.wrPct) ? str.tostring(b1r.wrPct, "#.0") : "—") + "% N " + str.tostring(b1r.n)), row += 1
+        f_dashRow(row, "BOT2", "—"), row += 1
+        if not na(bot0)
+            Tele.RegEntRow w0r = Tele.getRegEntRow(teleSt, bot0, cm)
+            string kw0 = array.get(tele_regKeys, bot0) + (array.get(tele_regKeys, bot0) == "OUTR" ? "!" : "")
+            f_dashRow(row, kw0, "AVGR " + (not na(w0r.avgR) ? str.tostring(w0r.avgR, "#.2") : "—") + " WR " + (not na(w0r.wrPct) ? str.tostring(w0r.wrPct, "#.0") : "—") + "% N " + str.tostring(w0r.n)), row += 1
+        if not na(bot1)
+            Tele.RegEntRow w1r = Tele.getRegEntRow(teleSt, bot1, cm)
+            string kw1 = array.get(tele_regKeys, bot1) + (array.get(tele_regKeys, bot1) == "OUTR" ? "!" : "")
+            f_dashRow(row, kw1, "AVGR " + (not na(w1r.avgR) ? str.tostring(w1r.avgR, "#.2") : "—") + " WR " + (not na(w1r.wrPct) ? str.tostring(w1r.wrPct, "#.0") : "—") + "% N " + str.tostring(w1r.n)), row += 1
+    else if dashMode == "REG_SAI"
+        f_dashTitle("REGIMES (SAI)")
+        int row = 2
+        for r = 0 to array.size(tele_regKeys) - 1
+            Tele.RegRow rr = Tele.getRegRow(teleSt, r)
+            string key = array.get(tele_regKeys, r)
+            string val = rr.n <= 0 ? "—" : ("N " + str.tostring(rr.n) + " WR " + (not na(rr.avgR) ? str.tostring(rr.avgR, "#.2") : "—") + " NET$ " + f_fmtMoney(rr.sumPnl) + " PF " + (not na(rr.pf) ? str.tostring(rr.pf, "#.2") : "—"))
+            f_dashRow(row, key, val), row += 1
+    else if dashMode == "SES_ENT"
+        f_dashTitle("SESSOES (ENT)")
+        int cm = regEntCountMode == "ENTR" ? 1 : 0
+        int row = 2
+        for s = 0 to 4
+            Tele.SessEntRow ss = Tele.getSessEntRow(teleSt, s, cm)
+            string key = str.tostring(s)
+            string val = ss.n <= 0 ? "—" : ("N " + str.tostring(ss.n) + " WR " + (not na(ss.wrPct) ? str.tostring(ss.wrPct, "#.0") : "—") + "% AVGR " + (not na(ss.avgR) ? str.tostring(ss.avgR, "#.2") : "—") + " MIS " + (not na(ss.miss) ? str.tostring(ss.miss, "#.2") : "—") + " AVD " + (not na(ss.avd) ? str.tostring(ss.avd, "#.2") : "—"))
+            f_dashRow(row, key, val), row += 1
+    else if dashMode == "SES_SAI"
+        f_dashTitle("SESSOES (SAI)")
+        int row = 2
+        for s = 0 to 4
+            Tele.RegRow ss = Tele.getSessRowMode(teleSt, s, 1)
+            string key = str.tostring(s)
+            string val = ss.n <= 0 ? "—" : ("N " + str.tostring(ss.n) + " AVGR " + (not na(ss.avgR) ? str.tostring(ss.avgR, "#.2") : "—") + " NET$ " + f_fmtMoney(ss.sumPnl) + " PF " + (not na(ss.pf) ? str.tostring(ss.pf, "#.2") : "—"))
+            f_dashRow(row, key, val), row += 1
+    else if dashMode == "SAIDAS"
+        f_dashTitle("SAIDAS (EVT)")
+        int regIdx = exitPanelRegime == "ALL" ? -1 : f_teleRegIdx(exitPanelRegime)
+        int row = 2
+        f_dashRow(row, "MODE", regIdx < 0 ? "ALL" : exitPanelRegime), row += 1
+        f_dashRow(row, "HDR", "EVT N EVT FIN WR AVGR NET$ MIS AVD BAD"), row += 1
+        for e = 0 to array.size(tele_closeKeys) - 1
+            string ek = array.get(tele_closeKeys, e)
+            int nEvt = 0
+            int nFin = 0
+            int wFin = 0
+            float sumR = 0.0
+            float sumP = 0.0
+            float wMiss = 0.0
+            float wAvd = 0.0
+            if regIdx < 0
+                for r = 0 to array.size(tele_regKeys) - 1
+                    Tele.CloseRow cr = Tele.getExitEventRow(teleSt, r, e)
+                    nEvt += cr.n
+                    nFin += cr.fin
+                    wFin += cr.w
+                    sumR += (not na(cr.avgR) and cr.fin > 0) ? (cr.avgR * cr.fin) : 0.0
+                    sumP += (not na(cr.sumPnl) ? cr.sumPnl : 0.0)
+                    wMiss += (not na(cr.miss) and cr.fin > 0) ? (cr.miss * cr.fin) : 0.0
+                    wAvd += (not na(cr.avd) and cr.fin > 0) ? (cr.avd * cr.fin) : 0.0
+            else
+                Tele.CloseRow cr1 = Tele.getExitEventRow(teleSt, regIdx, e)
+                nEvt := cr1.n
+                nFin := cr1.fin
+                wFin := cr1.w
+                sumR := (not na(cr1.avgR) and cr1.fin > 0) ? (cr1.avgR * cr1.fin) : 0.0
+                sumP := (not na(cr1.sumPnl) ? cr1.sumPnl : 0.0)
+                wMiss := (not na(cr1.miss) and cr1.fin > 0) ? (cr1.miss * cr1.fin) : 0.0
+                wAvd := (not na(cr1.avd) and cr1.fin > 0) ? (cr1.avd * cr1.fin) : 0.0
+            float wrPct = nFin > 0 ? (100.0 * float(wFin) / float(nFin)) : na
+            float avgR = nFin > 0 ? (sumR / nFin) : na
+            float avgMiss = nFin > 0 ? (wMiss / nFin) : na
+            float avgAvd = nFin > 0 ? (wAvd / nFin) : na
+            float badPct = nFin > 0 ? (100.0 * float(nFin - wFin) / float(nFin)) : na
+            string val = nEvt <= 0 ? "—" : ("N " + str.tostring(nEvt) + " FIN " + str.tostring(nFin) + " WR " + (not na(wrPct) ? str.tostring(wrPct, "#.0") : "—") + "% AVGR " + (not na(avgR) ? str.tostring(avgR, "#.2") : "—") + " NET$ " + f_fmtMoney(sumP) + " MIS " + (not na(avgMiss) ? str.tostring(avgMiss, "#.2") : "—") + " AVD " + (not na(avgAvd) ? str.tostring(avgAvd, "#.2") : "—") + " BAD " + (not na(badPct) ? str.tostring(badPct, "#.0") : "—") + "%")
+            f_dashRow(row, ek, val), row += 1
+        f_dashRow(row, "NOTE", "TP1 e outros parciais: N>0 com FIN=0 indica evento parcial (sem fechamento final)."), row += 1
+    else if dashMode == "DEBUG"
+        f_dashTitle("DEBUG")
+        f_dashRow(2, "FALL", Tele.fmtFunnelAll16(teleSt))
+        f_dashRow(3, "FBST", Tele.fmtFunnelBest15(teleSt))
+        f_dashRow(4, "PEND", Tele.fmtPend(teleSt))
+        f_dashRow(5, "REL", prD.relFlags)

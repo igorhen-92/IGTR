@@ -1,0 +1,1152 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("ExecManagerPro", overlay=false)
+
+// =========================================================
+// 📚 📚 LIB: ExecManagerPro v1.3.7 — Desk-grade exits + RegimePolicy + CloseTag + (LB/KillBad tighten-first)ng + Reversal Guardrails
+// + ExitEngine v1.40.5 (6 regimes, eventCode descritivo curto)
+// SEM VÍRGULAS ENTRE COMANDOS (1 comando por linha)
+// =========================================================
+
+// =========================================================
+// HELPERS
+// =========================================================
+f_i(int x) => str.tostring(x)
+f_b(bool x) => str.tostring(x)
+
+f_abs(float x) => math.abs(x)
+
+f_num(float x) =>
+    string s = "null"
+    if not na(x)
+        s := str.tostring(x, "#.####")
+    s
+
+f_str2(int x) =>
+    string s = str.tostring(x)
+    s := x < 10 ? "0" + s : s
+    s
+
+f_hora(string tz) =>
+    string h = f_str2(hour(time, tz)) + "-" + f_str2(minute(time, tz)) + "-" + f_str2(second(time, tz))
+    h
+
+f_dayKey(string tz) =>
+    int y = year(time, tz)
+    int m = month(time, tz)
+    int d = dayofmonth(time, tz)
+    int dk = y * 10000 + m * 100 + d
+    dk
+
+f_jsonEsc(string sIn) =>
+    string s = sIn
+    s := str.replace_all(s, "\\", "\\\\")
+    s := str.replace_all(s, "\"", "\\\"")
+    s := str.replace_all(s, "\n", "\\n")
+    s := str.replace_all(s, "\r", "\\r")
+    s
+
+f_alert(string payload, int freqMode) =>
+    if freqMode == 0
+        alert(payload, alert.freq_once_per_bar_close)
+    else
+        if freqMode == 1
+            alert(payload, alert.freq_once_per_bar)
+        else
+            alert(payload, alert.freq_all)
+
+f_calcRR(float entry, float stop, float tp1, int dir) =>
+    float out = na
+    float den = f_abs(entry - stop)
+    if den > 0.0
+        out := dir > 0 ? (tp1 - entry) / den : (entry - tp1) / den
+    out
+
+f_monoStop(int dir, float oldStop, float newStop) =>
+    float out = newStop
+    if not na(oldStop)
+        if dir > 0
+            if out < oldStop
+                out := oldStop
+        else
+            if out > oldStop
+                out := oldStop
+    out
+
+// =========================================================
+// EVENTOS PADRÃO (Make)
+// =========================================================
+f_evEntrada() => "entrada"
+f_evTP1() => "tp1_"
+f_evTP2Raw() => "tp2_"
+f_evSaidaTP1() => "saida_tp1"
+f_evSaidaTP2() => "saida_tp2"
+f_evTrail() => "trail_"
+f_evBeTrail() => "be_trail"
+f_evAjusteTP() => "ajuste_tp"
+f_evAjusteStop() => "ajuste_stop"
+f_evAjusteQty() => "ajuste_qty"
+f_evStopTempo() => "stop_tempo"
+f_evSaidaStop() => "saida_stop"
+f_evSaidaForcada() => "saida_forcada"
+f_evManutencao() => "manutencao"
+f_evProtecao() => "protecao_"
+f_evReversao() => "entrada_reversao"
+
+// =========================================================
+// NORMALIZAÇÃO MAKE-COMPAT (otimizada)
+// =========================================================
+f_normEvento(string rawEvento, string acao, string parcialLeg) =>
+    string e = str.lower(rawEvento)
+    string a = str.upper(acao)
+    bool has_rev = str.contains(e, "revers")
+    bool has_stop_tempo = str.contains(e, "stop_tempo")
+    bool has_tp2 = str.contains(e, "tp2")
+    bool has_tp1 = str.contains(e, "tp1")
+    bool has_stop = str.contains(e, "stop")
+    bool has_force = str.contains(e, "forc") or str.contains(e, "force")
+    bool has_be = str.contains(e, "be")
+    bool has_trail = str.contains(e, "trail")
+    bool has_ajuste = str.contains(e, "ajuste")
+    bool has_prot = str.contains(e, "protecao")
+    bool has_manut = str.contains(e, "manut")
+    string out = ""
+    if has_rev
+        out := f_evReversao()
+    else
+        if has_stop_tempo
+            out := f_evStopTempo()
+        else
+            if has_tp2
+                if a == "FECHAR"
+                    out := f_evSaidaTP2()
+                else
+                    if a == "PARCIAL"
+                        out := "tp1_tp2"
+            else
+                if has_tp1
+                    if a == "FECHAR"
+                        out := f_evSaidaTP1()
+                    else
+                        if a == "PARCIAL"
+                            out := f_evTP1()
+                else
+                    if has_stop
+                        out := f_evSaidaStop()
+                    else
+                        if has_force
+                            out := f_evSaidaForcada()
+                        else
+                            if has_be
+                                out := f_evBeTrail()
+                            else
+                                if has_trail
+                                    out := f_evTrail()
+                                else
+                                    if has_ajuste
+                                        if str.contains(e, "stop")
+                                            out := f_evAjusteStop()
+                                        else
+                                            out := f_evAjusteTP()
+                                    else
+                                        if has_prot
+                                            out := f_evProtecao()
+                                        else
+                                            if has_manut
+                                                out := f_evManutencao()
+    out := out == "" ? f_evManutencao() : out
+    out
+
+// =========================================================
+// CONFIG / META
+// =========================================================
+export type ExecCfg
+    bool enabled
+    string versao
+    string tz
+    bool jsonOn
+    int jsonFreqMode
+    int minBarsBetweenOps
+    int maxOpsPerTrade
+    bool allowAdjustTP
+    bool allowAdjustStop
+    bool allowPartial
+    bool allowAddQty
+    bool allowTrail
+    bool allowClose
+    bool allowManter
+    bool allowReverse
+    int minHoldBarsBeforeReverse
+    int maxReversalsPerTrade
+    int maxReversalsDay
+
+export mkCfg(bool enabled, string versao, string tz, bool jsonOn, int jsonFreqMode, int minBarsBetweenOps, int maxOpsPerTrade, bool allowAdjustTP, bool allowAdjustStop, bool allowPartial, bool allowAddQty, bool allowTrail, bool allowClose, bool allowManter, bool allowReverse, int minHoldBarsBeforeReverse, int maxReversalsPerTrade, int maxReversalsDay) =>
+    ExecCfg.new(enabled, versao, tz, jsonOn, jsonFreqMode, minBarsBetweenOps, maxOpsPerTrade, allowAdjustTP, allowAdjustStop, allowPartial, allowAddQty, allowTrail, allowClose, allowManter, allowReverse, minHoldBarsBeforeReverse, maxReversalsPerTrade, maxReversalsDay)
+
+export type ExecMeta
+    bool continuacao
+    string exchange
+    string trendState
+    string atrRegime
+    string janela
+    string posSideBefore
+    string metodo_tag
+    float score
+    string marketRegime
+    string contextMult
+
+export mkMeta(bool continuacao, string exchange, string trendState, string atrRegime, string janela, string posSideBefore, string metodo_tag, float score, string marketRegime, string contextMult) =>
+    ExecMeta.new(continuacao, exchange, trendState, atrRegime, janela, posSideBefore, metodo_tag, score, marketRegime, contextMult)
+
+// =========================================================
+// STATE (com Legs)
+// =========================================================
+export type ExecState
+    bool inTrade
+    string tradeId
+    string codigo
+    string ativo
+    string tipo
+    string metodo
+    int dir
+    float entry
+    float stop
+    float tp1
+    float tp2
+    float qtd
+    float qtdtp1
+    float qtdtp2
+    bool tp1Done
+    bool trailOn
+    int opSeq
+    int lastOpBar
+    int entryBar
+    int reversalsInTrade
+    int revDayKey
+    int revDayCount
+    string activeLegId
+    int activeLegSeq
+    string[] legId
+    int[] legDir
+    float[] legEntry
+    float[] legStop
+    float[] legTP1
+    float[] legTP2
+    float[] legQty
+    bool[] legTp1Done
+    bool[] legTrailOn
+    string[] legJanela
+    string[] legMetodo
+    float[] legScore
+
+f_mkStateFlat() =>
+    ExecState.new(false, "", "", "", "", "", 0, na, na, na, na, na, na, na, false, false, 0, na, na, 0, na, 0, "", 0, array.new_string(), array.new_int(), array.new_float(), array.new_float(), array.new_float(), array.new_float(), array.new_float(), array.new_bool(), array.new_bool(), array.new_string(), array.new_string(), array.new_float())
+
+export mkState() =>
+    f_mkStateFlat()
+
+// =========================================================
+// RATE LIMIT / IDEMPOTÊNCIA
+// =========================================================
+f_canOp(ExecCfg cfg, ExecState s) =>
+    bool ok = true
+    if cfg.maxOpsPerTrade > 0
+        if s.opSeq >= cfg.maxOpsPerTrade
+            ok := false
+    if not na(s.lastOpBar)
+        if cfg.minBarsBetweenOps > 0
+            if (bar_index - s.lastOpBar) < cfg.minBarsBetweenOps
+                ok := false
+    ok
+
+f_bumpOp(ExecState sIn) =>
+    ExecState out = sIn
+    out.opSeq += 1
+    out.lastOpBar := bar_index
+    out
+
+// =========================================================
+// LEGS — HELPERS
+// =========================================================
+f_legNextId(ExecState s) =>
+    int n = array.size(s.legId)
+    string out = s.tradeId + "|L" + str.tostring(n + 1)
+    out
+
+f_recalcTradeAgg(ExecState sIn) =>
+    ExecState out = sIn
+    float qSum = 0.0
+    float wSum = 0.0
+    int n = array.size(out.legId)
+    for i = 0 to n - 1
+        float q = array.get(out.legQty, i)
+        float e = array.get(out.legEntry, i)
+        if q > 0.0 and not na(e)
+            qSum += q
+            wSum += q * e
+    if qSum > 0.0
+        out.qtd := qSum
+        out.entry := wSum / qSum
+    out
+
+f_addLeg(ExecState sIn, ExecMeta m, int dirIn, float entryIn, float stopIn, float tp1In, float tp2In, float qtyIn, string metodoIn, float scoreIn) =>
+    ExecState out = sIn
+    string legIdNew = f_legNextId(out)
+    array.push(out.legId, legIdNew)
+    array.push(out.legDir, dirIn)
+    array.push(out.legEntry, entryIn)
+    array.push(out.legStop, stopIn)
+    array.push(out.legTP1, tp1In)
+    array.push(out.legTP2, tp2In)
+    array.push(out.legQty, qtyIn)
+    array.push(out.legTp1Done, false)
+    array.push(out.legTrailOn, false)
+    array.push(out.legJanela, m.janela)
+    array.push(out.legMetodo, metodoIn)
+    array.push(out.legScore, scoreIn)
+    out.activeLegId := legIdNew
+    out.activeLegSeq := array.size(out.legId)
+    out := f_recalcTradeAgg(out)
+    out
+
+f_markAllLegsTrail(ExecState sIn, bool on) =>
+    ExecState out = sIn
+    int n = array.size(out.legTrailOn)
+    for i = 0 to n - 1
+        array.set(out.legTrailOn, i, on)
+    out
+
+f_markAllLegsTP1(ExecState sIn, bool on) =>
+    ExecState out = sIn
+    int n = array.size(out.legTp1Done)
+    for i = 0 to n - 1
+        array.set(out.legTp1Done, i, on)
+    out
+
+// =========================================================
+// REVERSÃO — GUARDRAILS
+// =========================================================
+f_canReverse(ExecCfg cfg, ExecState sIn) =>
+    bool ok = true
+    if not cfg.allowReverse
+        ok := false
+    if not sIn.inTrade
+        ok := false
+    if ok
+        if cfg.minHoldBarsBeforeReverse > 0
+            if not na(sIn.entryBar)
+                if (bar_index - sIn.entryBar) < cfg.minHoldBarsBeforeReverse
+                    ok := false
+    if ok
+        if cfg.maxReversalsPerTrade > 0
+            if sIn.reversalsInTrade >= cfg.maxReversalsPerTrade
+                ok := false
+    int dk = f_dayKey(cfg.tz)
+    if ok
+        int dayCount = sIn.revDayCount
+        if sIn.revDayKey != dk
+            dayCount := 0
+        if cfg.maxReversalsDay > 0
+            if dayCount >= cfg.maxReversalsDay
+                ok := false
+    ok
+
+f_bumpReverseCounters(ExecCfg cfg, ExecState sIn) =>
+    ExecState out = sIn
+    int dk = f_dayKey(cfg.tz)
+    if out.revDayKey != dk
+        out.revDayKey := dk
+        out.revDayCount := 0
+    out.revDayCount += 1
+    out.reversalsInTrade += 1
+    out
+
+// =========================================================
+// PAYLOAD JSON (Make-friendly) — evento normalizado + parcialLeg
+// =========================================================
+f_jsonBase(ExecCfg cfg, string rawEvento, string acao, string motivoExec, ExecState s, ExecMeta m, string tradeIdPrev, string legIdPrev, string parcialLeg) =>
+    string hb = f_hora(cfg.tz)
+    int dk = f_dayKey(cfg.tz)
+    string evento = f_normEvento(rawEvento, acao, parcialLeg)
+    string j = "{"
+    j += '"evento":"' + f_jsonEsc(evento) + '"'
+    j += ',"acao":"' + f_jsonEsc(acao) + '"'
+    j += ',"tipo":"' + f_jsonEsc(s.tipo) + '"'
+    j += ',"metodo":"' + f_jsonEsc(s.metodo) + '"'
+    j += ',"continuacao":' + f_b(m.continuacao)
+    j += ',"ativo":"' + f_jsonEsc(s.ativo) + '"'
+    j += ',"exchange":"' + f_jsonEsc(m.exchange) + '"'
+    j += ',"tf":"' + f_jsonEsc(timeframe.period) + '"'
+    j += ',"preco":' + f_num(s.entry)
+    j += ',"tp1":' + f_num(s.tp1)
+    j += ',"tp2":' + f_num(s.tp2)
+    j += ',"qtdtp1":' + f_num(s.qtdtp1)
+    j += ',"qtdtp2":' + f_num(s.qtdtp2)
+    j += ',"stop":' + f_num(s.stop)
+    j += ',"quantidade":' + f_num(s.qtd)
+    j += ',"codigo":"' + f_jsonEsc(s.codigo) + '"'
+    j += ',"tradeId":"' + f_jsonEsc(s.tradeId) + '"'
+    j += ',"tradeIdPrev":"' + f_jsonEsc(tradeIdPrev) + '"'
+    j += ',"legId":"' + f_jsonEsc(s.activeLegId) + '"'
+    j += ',"legSeq":' + f_i(s.activeLegSeq)
+    j += ',"legIdPrev":"' + f_jsonEsc(legIdPrev) + '"'
+    j += ',"parcialLeg":"' + f_jsonEsc(parcialLeg) + '"'
+    j += ',"hora_envio_br":"' + f_jsonEsc(hb) + '"'
+    j += ',"rr":' + f_num(f_calcRR(s.entry, s.stop, s.tp1, s.dir))
+    j += ',"status":"OK"'
+    j += ',"versao":"' + f_jsonEsc(cfg.versao) + '"'
+    j += ',"trendState":"' + f_jsonEsc(m.trendState) + '"'
+    j += ',"atrRegime":"' + f_jsonEsc(m.atrRegime) + '"'
+    j += ',"janela":"' + f_jsonEsc(m.janela) + '"'
+    j += ',"posSideBefore":"' + f_jsonEsc(m.posSideBefore) + '"'
+    j += ',"metodo_tag":"' + f_jsonEsc(m.metodo_tag) + '"'
+    j += ',"score":' + f_num(m.score)
+    j += ',"marketRegime":"' + f_jsonEsc(m.marketRegime) + '"'
+    j += ',"contextMult":"' + f_jsonEsc(m.contextMult) + '"'
+    j += ',"dayKey":' + f_i(dk)
+    j += ',"opSeq":' + f_i(s.opSeq)
+    j += ',"opId":"' + f_jsonEsc(s.tradeId + "-" + f_i(s.opSeq)) + '"'
+    j += ',"motivoExec":"' + f_jsonEsc(motivoExec) + '"'
+    j += "}"
+    j
+
+f_emit(ExecCfg cfg, string rawEvento, string acao, string motivoExec, ExecState s, ExecMeta m, string tradeIdPrev, string legIdPrev, string parcialLeg) =>
+    string payload = f_jsonBase(cfg, rawEvento, acao, motivoExec, s, m, tradeIdPrev, legIdPrev, parcialLeg)
+    if cfg.jsonOn
+        f_alert(payload, cfg.jsonFreqMode)
+    payload
+
+// =========================================================
+// EXPORTS — INTENTS
+// Retornam: [novoState, payload]
+// =========================================================
+export abrir(ExecCfg cfg, ExecState st, ExecMeta meta, string tradeId, string codigo, string ativo, string tipo, string metodo, int dir, float entry, float stop, float tp1, float tp2, float qtd, float qtdtp1, float qtdtp2, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        string tradePrev = s.tradeId
+        string legPrev = s.activeLegId
+        s := f_mkStateFlat()
+        s.inTrade := true
+        s.tradeId := tradeId
+        s.codigo := codigo
+        s.ativo := ativo
+        s.tipo := tipo
+        s.metodo := metodo
+        s.dir := dir
+        s.entry := entry
+        s.stop := stop
+        s.tp1 := tp1
+        s.tp2 := tp2
+        s.qtd := qtd
+        s.qtdtp1 := qtdtp1
+        s.qtdtp2 := qtdtp2
+        s.tp1Done := false
+        s.trailOn := false
+        s.opSeq := 0
+        s.lastOpBar := na
+        s.entryBar := bar_index
+        s.reversalsInTrade := 0
+        s.revDayKey := f_dayKey(cfg.tz)
+        s.revDayCount := 0
+        s := f_addLeg(s, meta, dir, entry, stop, tp1, tp2, qtd, metodo, meta.score)
+        s := f_bumpOp(s)
+        payload := f_emit(cfg, f_evEntrada(), "ABRIR", motivoExec, s, meta, tradePrev, legPrev, "")
+        [s, payload]
+
+// =========================================================
+// PARCIAL — (TP1/TP2) + BACKCOMPAT
+// =========================================================
+export parcialLeg(ExecCfg cfg, ExecState st, ExecMeta meta, string leg, float qtdParcial, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    string legU = str.upper(leg)
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowPartial
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    float qUse = qtdParcial
+                    if qUse < 0.0
+                        qUse := 0.0
+                    if legU == "TP2"
+                        s.qtdtp2 := qUse
+                        s := f_bumpOp(s)
+                        payload := f_emit(cfg, f_evTP2Raw(), "PARCIAL", motivoExec, s, meta, tradePrev, legPrev, "TP2")
+                        [s, payload]
+                    else
+                        s.qtdtp1 := qUse
+                        s.tp1Done := true
+                        s := f_markAllLegsTP1(s, true)
+                        s := f_bumpOp(s)
+                        payload := f_emit(cfg, f_evTP1(), "PARCIAL", motivoExec, s, meta, tradePrev, legPrev, "TP1")
+                        [s, payload]
+
+export parcial(ExecCfg cfg, ExecState st, ExecMeta meta, float qtdParcial, string motivoExec) =>
+    parcialLeg(cfg, st, meta, "TP1", qtdParcial, motivoExec)
+
+export ajustarTP(ExecCfg cfg, ExecState st, ExecMeta meta, float novoTP1, float novoTP2, float novaQtdTP1, float novaQtdTP2, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowAdjustTP
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    s.tp1 := novoTP1
+                    s.tp2 := novoTP2
+                    s.qtdtp1 := novaQtdTP1
+                    s.qtdtp2 := novaQtdTP2
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, f_evAjusteTP(), "AJUSTE_TP", motivoExec, s, meta, tradePrev, legPrev, "")
+                    [s, payload]
+
+export ajustarStop(ExecCfg cfg, ExecState st, ExecMeta meta, float novoStop, bool enforceMonotonic, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowAdjustStop
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    float stp = enforceMonotonic ? f_monoStop(s.dir, s.stop, novoStop) : novoStop
+                    s.stop := stp
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, f_evAjusteStop(), "AJUSTE_STOP", motivoExec, s, meta, tradePrev, legPrev, "")
+                    [s, payload]
+
+export ativarTrail(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowTrail
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    s.trailOn := true
+                    s := f_markAllLegsTrail(s, true)
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, f_evBeTrail(), "TRAIL", motivoExec, s, meta, tradePrev, legPrev, "")
+                    [s, payload]
+
+export ajustarTrail(ExecCfg cfg, ExecState st, ExecMeta meta, float novoStopTrail, bool enforceMonotonic, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowTrail
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    s.trailOn := true
+                    s := f_markAllLegsTrail(s, true)
+                    float stp = enforceMonotonic ? f_monoStop(s.dir, s.stop, novoStopTrail) : novoStopTrail
+                    s.stop := stp
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, f_evTrail(), "TRAIL", motivoExec, s, meta, tradePrev, legPrev, "")
+                    [s, payload]
+
+export addQty(ExecCfg cfg, ExecState st, ExecMeta meta, float addQuantidade, float novoEntryRef, bool recalcTPs, float novoTP1, float novoTP2, float novaQtdTP1, float novaQtdTP2, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowAddQty
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    float qAdd = addQuantidade
+                    if qAdd < 0.0
+                        qAdd := 0.0
+                    float eUse = not na(novoEntryRef) ? novoEntryRef : s.entry
+                    float tp1Use = s.tp1
+                    float tp2Use = s.tp2
+                    float q1 = s.qtdtp1
+                    float q2 = s.qtdtp2
+                    if recalcTPs
+                        tp1Use := novoTP1
+                        tp2Use := novoTP2
+                        q1 := novaQtdTP1
+                        q2 := novaQtdTP2
+                    s.qtd := s.qtd + qAdd
+                    s.entry := eUse
+                    s.tp1 := tp1Use
+                    s.tp2 := tp2Use
+                    s.qtdtp1 := q1
+                    s.qtdtp2 := q2
+                    s := f_addLeg(s, meta, s.dir, eUse, s.stop, tp1Use, tp2Use, qAdd, s.metodo, meta.score)
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, f_evAjusteQty(), "ADD_QTY", motivoExec, s, meta, tradePrev, legPrev, "")
+                    [s, payload]
+
+export reverter(ExecCfg cfg, ExecState st, ExecMeta meta, string novoTradeId, string novoCodigo, string novoAtivo, string novoTipo, string novoMetodo, int dirNovo, float entry, float stop, float tp1, float tp2, float qtd, float qtdtp1, float qtdtp2, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        bool okRev = f_canReverse(cfg, s)
+        if not okRev
+            [st, payload]
+        else
+            string tradePrev = s.tradeId
+            string legPrev = s.activeLegId
+            s := f_bumpReverseCounters(cfg, s)
+            ExecState sNew = f_mkStateFlat()
+            sNew.inTrade := true
+            sNew.tradeId := novoTradeId
+            sNew.codigo := novoCodigo
+            sNew.ativo := novoAtivo
+            sNew.tipo := novoTipo
+            sNew.metodo := novoMetodo
+            sNew.dir := dirNovo
+            sNew.entry := entry
+            sNew.stop := stop
+            sNew.tp1 := tp1
+            sNew.tp2 := tp2
+            sNew.qtd := qtd
+            sNew.qtdtp1 := qtdtp1
+            sNew.qtdtp2 := qtdtp2
+            sNew.tp1Done := false
+            sNew.trailOn := false
+            sNew.opSeq := 0
+            sNew.lastOpBar := na
+            sNew.entryBar := bar_index
+            sNew.reversalsInTrade := s.reversalsInTrade
+            sNew.revDayKey := s.revDayKey
+            sNew.revDayCount := s.revDayCount
+            sNew := f_addLeg(sNew, meta, dirNovo, entry, stop, tp1, tp2, qtd, novoMetodo, meta.score)
+            sNew := f_bumpOp(sNew)
+            payload := f_emit(cfg, "reversao", "ABRIR", motivoExec, sNew, meta, tradePrev, legPrev, "")
+            [sNew, payload]
+
+export fechar(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec, string motivoEvento) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowClose
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    string rawEv = motivoEvento == "" ? f_evSaidaForcada() : motivoEvento
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, rawEv, "FECHAR", motivoExec, s, meta, tradePrev, legPrev, "")
+                    s := f_mkStateFlat()
+                    [s, payload]
+
+export stopar(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec, bool isTempo) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowClose
+            [st, payload]
+        else
+            if not s.inTrade
+                [st, payload]
+            else
+                bool ok = f_canOp(cfg, s)
+                if not ok
+                    [st, payload]
+                else
+                    string tradePrev = s.tradeId
+                    string legPrev = s.activeLegId
+                    string rawEv = isTempo ? f_evStopTempo() : f_evSaidaStop()
+                    s := f_bumpOp(s)
+                    payload := f_emit(cfg, rawEv, "FECHAR", motivoExec, s, meta, tradePrev, legPrev, "")
+                    s := f_mkStateFlat()
+                    [s, payload]
+
+export manter(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec) =>
+    ExecState s = st
+    string payload = ""
+    if not cfg.enabled
+        [st, payload]
+    else
+        if not cfg.allowManter
+            [st, payload]
+        else
+            string tradePrev = s.tradeId
+            string legPrev = s.activeLegId
+            payload := f_emit(cfg, f_evManutencao(), "MANTER", motivoExec, s, meta, tradePrev, legPrev, "")
+            [s, payload]
+
+// =========================================================
+// ACCESSORS
+// =========================================================
+export isInTrade(ExecState s) => s.inTrade
+export getOpSeq(ExecState s) => s.opSeq
+export getCodigo(ExecState s) => s.codigo
+export getTradeId(ExecState s) => s.tradeId
+export getActiveLegId(ExecState s) => s.activeLegId
+export getActiveLegSeq(ExecState s) => s.activeLegSeq
+export getLegCount(ExecState s) => array.size(s.legId)
+
+// =========================================================
+// EXIT ENGINE v1.40.5 (6 regimes) — calcula plano, não executa ordens
+// eventCode descritivo curto: "BE_TIGHT","LOCK_TIGHT","EXH_TIGHT","TRAIL_TIGHT","TP2_ADJ","EDGE_CLOSE","EOD_TIGHT","EOD_CLOSE","KILL_CLOSE"
+// =========================================================
+export type ExitCfg
+    string profile
+    float protectionStartR
+    float givebackTolPct
+    float trailAgg
+    float edgeStrict
+    int eodPolicy
+    bool advanced
+    bool lbOn
+    int lbMaxBars
+    float lbUnrealFloorR
+    float lbMaeR
+    float lbProtectToR
+    bool kbOn
+    int kbMaxBars
+    float kbGivebackPct
+    float kbUnrealFloorR
+    float kbTightenToR
+    bool kbOnShockLiq
+
+export mkExitCfg(string profile, float protectionStartR, float givebackTolPct, float trailAgg, float edgeStrict, int eodPolicy, bool advanced, bool lbOn, int lbMaxBars, float lbUnrealFloorR, float lbMaeR, float lbProtectToR, bool kbOn, int kbMaxBars, float kbGivebackPct, float kbUnrealFloorR, float kbTightenToR, bool kbOnShockLiq) =>
+    ExitCfg.new(profile, protectionStartR, givebackTolPct, trailAgg, edgeStrict, eodPolicy, advanced, lbOn, lbMaxBars, lbUnrealFloorR, lbMaeR, lbProtectToR, kbOn, kbMaxBars, kbGivebackPct, kbUnrealFloorR, kbTightenToR, kbOnShockLiq)
+
+export type ExitIn
+    string regimeId
+    int dir
+    float px
+    float entry
+    float stopBase
+    float tp1
+    float tp2
+    float atr
+    float denR
+    float mintick
+    bool tp1Exec
+    float mfePeakR
+    float unrealR
+    float givebackClosePct
+    int stallBars
+    float ctxScore
+    float qualScore
+    int barsInTrade
+    bool inEOD
+    bool shockLiq
+
+export mkExitIn(string regimeId, int dir, float px, float entry, float stopBase, float tp1, float tp2, float atr, float denR, float mintick, bool tp1Exec, float mfePeakR, float unrealR, float givebackClosePct, int stallBars, float ctxScore, float qualScore, int barsInTrade, bool inEOD, bool shockLiq) =>
+    ExitIn.new(regimeId, dir, px, entry, stopBase, tp1, tp2, atr, denR, mintick, tp1Exec, mfePeakR, unrealR, givebackClosePct, stallBars, ctxScore, qualScore, barsInTrade, inEOD, shockLiq)
+
+export type ExitPlan
+    float stopWanted
+    float tp1Wanted
+    float tp2Wanted
+    bool doCloseNow
+    string closeReason
+    string eventCode
+    string eventTag
+    string regimeUsed
+    string usedRegKey
+    string closeTag
+    bool didTightenStop
+    bool didAdjustTP1
+    bool didAdjustTP2
+    bool evBE
+    bool evLOCK
+    bool evEXH
+    bool evTRAIL
+    bool evTP2
+    bool evEDGE
+    bool evEOD
+    bool evLB
+    bool evKILLBAD
+
+
+f_regimeIdx(string rid) =>
+    string r = str.upper(rid)
+    int idx = 2
+    if r == "SHOCK"
+        idx := 0
+    else
+        if r == "HIGHVOL"
+            idx := 1
+        else
+            if r == "LOWVOL"
+                idx := 2
+            else
+                if r == "CHOP"
+                    idx := 3
+                else
+                    if r == "TREND"
+                        idx := 4
+                    else
+                        if r == "RANGE"
+                            idx := 5
+    idx
+
+f_profDefaults(int idx) =>
+    float beAtrFrac = idx == 0 ? 0.15 : idx == 1 ? 0.12 : idx == 2 ? 0.10 : idx == 3 ? 0.10 : idx == 4 ? 0.08 : 0.10
+    float lockMin = idx == 0 ? 0.9 : idx == 1 ? 1.1 : idx == 2 ? 1.2 : idx == 3 ? 1.0 : idx == 4 ? 1.3 : 1.1
+    float lockGb = idx == 0 ? 0.30 : idx == 1 ? 0.35 : idx == 2 ? 0.30 : idx == 3 ? 0.25 : idx == 4 ? 0.40 : 0.30
+    float lockTo = idx == 0 ? 0.15 : idx == 1 ? 0.20 : idx == 2 ? 0.20 : idx == 3 ? 0.15 : idx == 4 ? 0.25 : 0.15
+    float exhMin = idx == 0 ? 0.9 : idx == 1 ? 1.0 : idx == 2 ? 1.1 : idx == 3 ? 0.9 : idx == 4 ? 1.2 : 1.0
+    float exhGb = idx == 0 ? 0.35 : idx == 1 ? 0.40 : idx == 2 ? 0.35 : idx == 3 ? 0.30 : idx == 4 ? 0.45 : 0.35
+    int exhStall = idx == 0 ? 2 : idx == 1 ? 3 : idx == 2 ? 3 : idx == 3 ? 2 : idx == 4 ? 4 : 3
+    float exhTo = idx == 0 ? 0.10 : idx == 1 ? 0.15 : idx == 2 ? 0.15 : idx == 3 ? 0.10 : idx == 4 ? 0.20 : 0.12
+    float trStart = idx == 0 ? 1.3 : idx == 1 ? 1.4 : idx == 2 ? 1.6 : idx == 3 ? 1.5 : idx == 4 ? 1.1 : 1.4
+    float trAtr = idx == 0 ? 0.9 : idx == 1 ? 1.0 : idx == 2 ? 1.1 : idx == 3 ? 1.1 : idx == 4 ? 0.8 : 1.0
+    float edgeTmin = idx == 0 ? 2.0 : idx == 1 ? 3.0 : idx == 2 ? 4.0 : idx == 3 ? 3.0 : idx == 4 ? 5.0 : 4.0
+    float edgeMfeMin = idx == 0 ? 0.6 : idx == 1 ? 0.7 : idx == 2 ? 0.8 : idx == 3 ? 0.7 : idx == 4 ? 0.9 : 0.8
+    float edgeUnr = idx == 0 ? -0.10 : idx == 1 ? -0.12 : idx == 2 ? -0.10 : idx == 3 ? -0.08 : idx == 4 ? -0.15 : -0.10
+    float tp2Mul = idx == 4 ? 1.05 : idx == 3 ? 0.98 : idx == 2 ? 1.00 : 1.00
+    [beAtrFrac, lockMin, lockGb, lockTo, exhMin, exhGb, exhStall, exhTo, trStart, trAtr, edgeTmin, edgeMfeMin, edgeUnr, tp2Mul]
+
+f_tighten(float stopNow, float cand, int dir) =>
+    float out = stopNow
+    if not na(cand)
+        if na(out)
+            out := cand
+        else
+            out := dir > 0 ? math.max(out, cand) : math.min(out, cand)
+    out
+f_isTighter(float newStop, float oldStop, int dir) =>
+    bool out = false
+    if not na(newStop) and not na(oldStop)
+        out := dir > 0 ? newStop > oldStop : newStop < oldStop
+    out
+
+f_closeTag(string ev, string reason) =>
+    string t = ""
+    if ev == "EDGE_CLOSE"
+        t := "X_EDGE"
+    else
+        if ev == "EOD_CLOSE"
+            t := "X_EOD"
+        else
+            if ev == "KILLBAD_CLOSE"
+                t := "X_KILLBAD"
+            else
+                if ev == "LB_CLOSE"
+                    t := "X_LB"
+                else
+                    if ev == "REV_CLOSE"
+                        t := "X_REV"
+    if t == "" and reason != ""
+        if reason == "EDGE_EOD"
+            t := "X_EDGE"
+    t
+
+f_inWithReg(ExitIn i, string reg) =>
+    ExitIn.new(reg, i.dir, i.px, i.entry, i.stopBase, i.tp1, i.tp2, i.atr, i.denR, i.mintick, i.tp1Exec, i.mfePeakR, i.unrealR, i.givebackClosePct, i.stallBars, i.ctxScore, i.qualScore, i.barsInTrade, i.inEOD, i.shockLiq)
+
+export mkTradeId(string tz, string ticker, int dir, int seq) =>
+    int y = year(time, tz) % 100
+    int m = month(time, tz)
+    int d = dayofmonth(time, tz)
+    int hh = hour(time, tz)
+    int mm = minute(time, tz)
+    string y2 = y < 10 ? "0" + str.tostring(y) : str.tostring(y)
+    string m2 = m < 10 ? "0" + str.tostring(m) : str.tostring(m)
+    string d2 = d < 10 ? "0" + str.tostring(d) : str.tostring(d)
+    string h2 = hh < 10 ? "0" + str.tostring(hh) : str.tostring(hh)
+    string n2 = mm < 10 ? "0" + str.tostring(mm) : str.tostring(mm)
+    string cv = dir > 0 ? "C" : "V"
+    string s3 = seq < 10 ? "00" + str.tostring(seq) : seq < 100 ? "0" + str.tostring(seq) : str.tostring(seq)
+    string out = y2 + m2 + d2 + "-" + h2 + n2 + "|" + ticker + "|" + cv + "|" + s3
+    out
+
+
+
+f_bufTicks(float atr, float mintick, float atrFrac) =>
+    float bt = 0.0
+    if mintick > 0.0 and not na(atr)
+        bt := math.round(atrFrac * atr / mintick)
+    bt := math.max(bt, 1.0)
+    bt
+
+f_edgeDecay(ExitCfg cfg, float barsInTrade, float mfePeakR, float unrealR, float givebackClosePct, int stallBars, float ctxScore, float qualScore, float edgeTmin, float edgeMfeMin, float edgeUnr) =>
+    bool tOk = barsInTrade >= edgeTmin
+    bool progBad = mfePeakR < edgeMfeMin
+    bool pnlBad = unrealR <= edgeUnr
+    bool ctxBad = (ctxScore < 0.0 and qualScore < 0.0) ? true : false
+    bool gbBad = givebackClosePct >= (0.35 + 0.10 * cfg.edgeStrict)
+    bool stallBad = stallBars >= 3
+    bool out = tOk and ((progBad and pnlBad) or (stallBad and pnlBad) or (gbBad and pnlBad) or (progBad and ctxBad and pnlBad))
+    out
+
+export exitCompute(ExitCfg cfg, ExitIn i) =>
+    int idx = f_regimeIdx(i.regimeId)
+    [beAtrFrac, lockMin, lockGb, lockTo, exhMin, exhGb, exhStall, exhTo, trStart, trAtr, edgeTmin, edgeMfeMin, edgeUnr, tp2Mul] = f_profDefaults(idx)
+    float stopBefore = i.stopBase
+    float stopFinal = i.stopBase
+    float tp1Before = i.tp1
+    float tp2Before = i.tp2
+    float tp1Wanted = i.tp1
+    float tp2Wanted = i.tp2
+    bool doClose = false
+    string closeReason = ""
+    string ev = ""
+    string tag = ""
+    bool evBE = false
+    bool evLOCK = false
+    bool evEXH = false
+    bool evTRAIL = false
+    bool evTP2 = false
+    bool evEDGE = false
+    bool evEOD = false
+    bool evLB = false
+    bool evKILLBAD = false
+    string rUsed = str.upper(i.regimeId)
+    string usedKey = rUsed
+
+    float den = i.denR
+    if na(den) or den <= 0.0
+        den := 1.0
+
+    float gbTol = lockGb + cfg.givebackTolPct * 0.01
+    float trStartUse = trStart + (cfg.trailAgg * -0.15)
+    float trAtrUse = trAtr + (cfg.trailAgg * -0.10)
+    float lockMinUse = lockMin + (cfg.protectionStartR * 0.10)
+    float exhMinUse = exhMin + (cfg.protectionStartR * 0.05)
+
+    float beCand = na
+    if i.tp1Exec
+        float bt = f_bufTicks(i.atr, i.mintick, beAtrFrac)
+        float bePx = i.entry + i.dir * (bt * i.mintick)
+        beCand := bePx
+
+    float lockCand = na
+    if i.mfePeakR >= lockMinUse
+        if i.givebackClosePct >= gbTol
+            lockCand := i.entry + i.dir * (lockTo * den)
+
+    float exhCand = na
+    if i.mfePeakR >= exhMinUse
+        if i.stallBars >= exhStall or i.givebackClosePct >= exhGb
+            exhCand := i.entry + i.dir * (exhTo * den)
+
+    float trailCand = na
+    if i.mfePeakR >= trStartUse and not na(i.px)
+        float pxTrail = i.px - i.dir * (trAtrUse * i.atr)
+        trailCand := pxTrail
+
+    bool edge = f_edgeDecay(cfg, i.barsInTrade, i.mfePeakR, i.unrealR, i.givebackClosePct, i.stallBars, i.ctxScore, i.qualScore, edgeTmin, edgeMfeMin, edgeUnr)
+
+    float eodCand = na
+    if i.inEOD and cfg.eodPolicy > 0
+        if i.unrealR > 0.0 and i.mfePeakR >= 1.0
+            eodCand := i.entry + i.dir * (0.20 * den)
+
+    bool eodClose = i.inEOD and cfg.eodPolicy >= 2 and (i.unrealR < 0.0 or (i.unrealR > 0.0 and i.givebackClosePct >= 0.55))
+
+    bool kbCrit = cfg.kbOn and (i.unrealR <= cfg.kbUnrealFloorR or (i.barsInTrade >= cfg.kbMaxBars and i.unrealR < 0.0))
+    bool kbTight = cfg.kbOn and (i.shockLiq and cfg.kbOnShockLiq or i.givebackClosePct >= cfg.kbGivebackPct)
+    float kbCand = na
+    if kbTight and not kbCrit
+        kbCand := i.entry + i.dir * (cfg.kbTightenToR * den)
+
+    bool lbCrit = cfg.lbOn and (i.barsInTrade >= cfg.lbMaxBars or i.unrealR <= cfg.lbUnrealFloorR or (i.mfePeakR < 0.2 and i.unrealR < 0.0 and i.barsInTrade >= math.max(10, cfg.lbMaxBars / 2)))
+    float lbCand = na
+    if cfg.lbOn and not lbCrit and i.barsInTrade >= math.max(8, cfg.lbMaxBars / 3)
+        if i.unrealR < 0.0 or i.mfePeakR < 0.3
+            lbCand := i.entry + i.dir * (cfg.lbProtectToR * den)
+
+    if kbCrit
+        doClose := true
+        closeReason := "KILLBAD"
+        ev := "KILLBAD_CLOSE"
+        tag := "KILLBAD"
+        evKILLBAD := true
+    else
+        if lbCrit
+            doClose := true
+            closeReason := "LOSSBRAKE"
+            ev := "LB_CLOSE"
+            tag := "LB"
+            evLB := true
+        else
+            if edge
+                if i.inEOD and cfg.eodPolicy >= 2
+                    doClose := true
+                    closeReason := "EDGE_EOD"
+                    ev := "EDGE_CLOSE"
+                    tag := "EDGE"
+                    evEDGE := true
+                else
+                    float edgeToR = -0.20 - 0.10 * cfg.edgeStrict
+                    float edgeStop = i.entry + i.dir * (edgeToR * den)
+                    stopFinal := f_tighten(stopFinal, edgeStop, i.dir)
+                    ev := "EDGE_TIGHT"
+                    tag := "EDGE"
+                    evEDGE := true
+            if eodClose and not doClose
+                doClose := true
+                closeReason := "EOD"
+                ev := "EOD_CLOSE"
+                tag := "EOD"
+                evEOD := true
+
+    stopFinal := f_tighten(stopFinal, kbCand, i.dir)
+    if not na(kbCand) and ev == ""
+        ev := "KILLBAD_TIGHT"
+        tag := "KILLBAD"
+        evKILLBAD := true
+
+    stopFinal := f_tighten(stopFinal, lbCand, i.dir)
+    if not na(lbCand) and ev == ""
+        ev := "LB_TIGHT"
+        tag := "LB"
+        evLB := true
+
+    stopFinal := f_tighten(stopFinal, beCand, i.dir)
+    if not na(beCand) and ev == ""
+        ev := "BE_TIGHT"
+        tag := "BE"
+        evBE := true
+
+    stopFinal := f_tighten(stopFinal, lockCand, i.dir)
+    if not na(lockCand)
+        if ev == ""
+            ev := "LOCK_TIGHT"
+            tag := "LOCK"
+        evLOCK := true
+
+    stopFinal := f_tighten(stopFinal, exhCand, i.dir)
+    if not na(exhCand)
+        if ev == ""
+            ev := "EXH_TIGHT"
+            tag := "EXH"
+        evEXH := true
+
+    stopFinal := f_tighten(stopFinal, trailCand, i.dir)
+    if not na(trailCand)
+        if ev == ""
+            ev := "TRAIL_TIGHT"
+            tag := "TRAIL"
+        evTRAIL := true
+
+    stopFinal := f_tighten(stopFinal, eodCand, i.dir)
+    if not na(eodCand)
+        if ev == ""
+            ev := "EOD_TIGHT"
+            tag := "EOD"
+        evEOD := true
+
+    if not na(tp2Wanted) and not na(i.entry)
+        float d = (tp2Wanted - i.entry) * i.dir
+        if d > 0.0
+            float newTp2 = i.entry + i.dir * (d * tp2Mul)
+            if newTp2 != tp2Wanted
+                tp2Wanted := newTp2
+                if ev == ""
+                    ev := "TP2_ADJ"
+                    tag := "TP2"
+                evTP2 := true
+
+    bool didTight = f_isTighter(stopFinal, stopBefore, i.dir)
+    bool didAdj1 = not na(tp1Wanted) and not na(tp1Before) and tp1Wanted != tp1Before
+    bool didAdj2 = not na(tp2Wanted) and not na(tp2Before) and tp2Wanted != tp2Before
+    string ctag = doClose ? f_closeTag(ev, closeReason) : ""
+    ExitPlan.new(stopFinal, tp1Wanted, tp2Wanted, doClose, closeReason, ev, tag, rUsed, usedKey, ctag, didTight, didAdj1, didAdj2, evBE, evLOCK, evEXH, evTRAIL, evTP2, evEDGE, evEOD, evLB, evKILLBAD)
+
+export computeExitWithPolicy(ExitCfg cfg, ExitIn i, string regEntryKey, string regNowKey, string policy) =>
+    string pol = str.upper(policy)
+    if pol == "LOCK_ENTRY"
+        ExitIn iE = f_inWithReg(i, regEntryKey)
+        ExitPlan pE = exitCompute(cfg, iE)
+        pE
+    else
+        if pol == "DYNAMIC"
+            ExitIn iN = f_inWithReg(i, regNowKey)
+            ExitPlan pN = exitCompute(cfg, iN)
+            pN
+        else
+            ExitIn iE = f_inWithReg(i, regEntryKey)
+            ExitIn iN = f_inWithReg(i, regNowKey)
+            ExitPlan pE = exitCompute(cfg, iE)
+            ExitPlan pN = exitCompute(cfg, iN)
+            bool doClose = pN.doCloseNow or pE.doCloseNow
+            string ev = doClose ? (pN.doCloseNow ? pN.eventCode : pE.eventCode) : ""
+            string rsn = doClose ? (pN.doCloseNow ? pN.closeReason : pE.closeReason) : ""
+            string tag = doClose ? (pN.doCloseNow ? pN.eventTag : pE.eventTag) : ""
+            float stopW = i.stopBase
+            stopW := f_tighten(stopW, pE.stopWanted, i.dir)
+            stopW := f_tighten(stopW, pN.stopWanted, i.dir)
+            float tp1W = pE.tp1Wanted
+            float tp2W = pE.tp2Wanted
+            string usedKey = doClose ? (pN.doCloseNow ? pN.usedRegKey : pE.usedRegKey) : (f_isTighter(pN.stopWanted, pE.stopWanted, i.dir) ? pN.usedRegKey : pE.usedRegKey)
+            string ctag = doClose ? f_closeTag(ev, rsn) : ""
+            bool didTight = f_isTighter(stopW, i.stopBase, i.dir)
+            bool didAdj1 = not na(tp1W) and not na(i.tp1) and tp1W != i.tp1
+            bool didAdj2 = not na(tp2W) and not na(i.tp2) and tp2W != i.tp2
+            ExitPlan.new(stopW, tp1W, tp2W, doClose, rsn, ev == "" ? (pN.eventCode != "" ? pN.eventCode : pE.eventCode) : ev, tag == "" ? (pN.eventTag != "" ? pN.eventTag : pE.eventTag) : tag, doClose ? usedKey : usedKey, usedKey, ctag, didTight, didAdj1, didAdj2, pE.evBE or pN.evBE, pE.evLOCK or pN.evLOCK, pE.evEXH or pN.evEXH, pE.evTRAIL or pN.evTRAIL, pE.evTP2 or pN.evTP2, pE.evEDGE or pN.evEDGE, pE.evEOD or pN.evEOD, pE.evLB or pN.evLB, pE.evKILLBAD or pN.evKILLBAD)

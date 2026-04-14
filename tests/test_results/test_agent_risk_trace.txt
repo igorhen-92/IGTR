@@ -1,0 +1,18 @@
+def test_agent_risk():
+        agent = AgentRisk()
+    
+        # 1. Test Extreme Risk (Crash DD < -4000) -> Should Veto
+        metrics_veto = {"crash_dd": -5000, "oos_dd": -1500}
+        res_veto = agent.evaluate(metrics_veto, {})
+        assert res_veto["veto"] is True, "Agent Risk FAILED TO VETO an extreme systemic tail-risk."
+        assert "VETAR" in res_veto["recommendation"], "Agent Risk failed to recommend Veto."
+        assert "CRITICAL_TAIL_RISK" in res_veto["flags"], "Agent Risk missed critical tail risk flag."
+    
+        # 2. Test Protected Risk
+        metrics_safe = {"crash_dd": -1500, "oos_dd": -1500}
+        res_safe = agent.evaluate(metrics_safe, {})
+>       assert res_safe["veto"] is False, "Agent Risk generated a False Positive Veto."
+E       AssertionError: Agent Risk generated a False Positive Veto.
+E       assert True is False
+
+tests\test_sovereignty.py:37: AssertionError

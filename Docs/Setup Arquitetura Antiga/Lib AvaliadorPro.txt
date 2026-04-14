@@ -1,0 +1,425 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("AvaliadorPro", overlay=false)
+
+// =========================================================
+// 📚 LIB: AvaliadorPro v1.0.0 — GPTrader v1.31 (Institucional)
+// Objetivo:
+// - Decisão final de permitir trade (hard blocks mínimos + zona exploratória + premiumCandidate).
+// - “Cortar ruins sem tocar bons”: penalidades suaves + subscores + sizing por qualidade + risco máx em BRL.
+// - Sem ternários. Exports em uma linha. Estado puro (retorna tudo).
+//
+// Contrato mínimo (especificação):
+// - (permitir, motivoPrimarioCod, exploratorio, premiumCandidate)
+//
+// Extras retornados (para o Principal):
+// - scoreAjustado, scoreMinEfetivo, sizeMultSug(0..1), riskMaxEfetivoBRL, detalheCurto
+// =========================================================
+
+// =========================================================
+// HELPERS
+// =========================================================
+f_clamp(float x, float a, float b) =>
+    float y = x
+    if y < a
+        y := a
+    if y > b
+        y := b
+    y
+
+f_modeEfetivo(string modoAvaliador, string perfil) =>
+    string m = modoAvaliador
+    if m == "auto"
+        m := "equilibrado"
+        if perfil == "conservador"
+            m := "conservador"
+        if perfil == "agressivo"
+            m := "agressivo"
+    m
+
+f_regimeScoreFactor(string regime, float fatorScoreRegimeLateral, float fatorScoreRegimeTendencial) =>
+    float f = 1.0
+    if regime == "lateral"
+        f := fatorScoreRegimeLateral
+    else
+        if regime == "compressao"
+            f := fatorScoreRegimeLateral
+        else
+            if regime == "tendencial"
+                f := fatorScoreRegimeTendencial
+    f
+
+f_regimeSubFactor(string regime, float fatorSubscoreRegimeLateral, float fatorSubscoreRegimeTendencial) =>
+    float f = 1.0
+    if regime == "lateral"
+        f := fatorSubscoreRegimeLateral
+    else
+        if regime == "compressao"
+            f := fatorSubscoreRegimeLateral
+        else
+            if regime == "tendencial"
+                f := fatorSubscoreRegimeTendencial
+    f
+
+f_isEstruturaFraca(string estrutura) =>
+    bool fraca = false
+    if estrutura == "fraca"
+        fraca := true
+    if estrutura == "ruim"
+        fraca := true
+    fraca
+
+f_isContextoRuim(string contexto) =>
+    bool ruim = false
+    if contexto == "desfavoravel"
+        ruim := true
+    if contexto == "ruim"
+        ruim := true
+    ruim
+
+f_isLiquidezBaixa(string liquidez) =>
+    bool baixa = false
+    if liquidez == "baixa"
+        baixa := true
+    if liquidez == "ruim"
+        baixa := true
+    baixa
+
+f_isLiquidezMedia(string liquidez) =>
+    bool media = false
+    if liquidez == "media"
+        media := true
+    media
+
+f_divergencia(string tendencia, string micro) =>
+    bool d = false
+    if tendencia != "" and micro != ""
+        if tendencia != micro
+            d := true
+    d
+
+f_pow(float base, float exp) =>
+    float out = math.pow(base, exp)
+    out
+
+// =========================================================
+// CONFIG
+// =========================================================
+export type AvalCfg
+    bool enabled
+    string versao
+    string modoAvaliador
+    float scoreMinimoEntrada
+    float scoreBufferConservador
+    float scoreBufferAgressivo
+    float fatorScoreRegimeLateral
+    float fatorScoreRegimeTendencial
+    float filtroSubscoreMinimo
+    float gateSubscoreMinimo
+    float fatorSubscoreRegimeLateral
+    float fatorSubscoreRegimeTendencial
+    bool hardBlockGateSubscore
+    bool blockEstruturaFraca
+    bool blockLiquidezBaixaNoConservador
+    bool blockContextoRuimNoConservador
+    float pesoScore
+    float pesoContexto
+    float pesoLiquidez
+    float pesoTendencia
+    float penalidadePerfilRigoroso
+    float penalidadeTendenciaDivergente
+    float penLiquidezBaixaBase
+    float penLiquidezMediaBase
+    float penContextoRuimBase
+    float penContextoNeutroBase
+    bool zonaExploratoriaOn
+    float bufferExplorPts
+    bool explorReduceSizeOn
+    float explorSizeMult
+    float riscoMaxBRLBase
+    bool hardBlockRiskMax
+    bool reduzirSizeNoRiskMax
+    float fatorRiscoMaxConservador
+    float fatorRiscoMaxAgressivo
+    float expoenteSizeScore
+    float fatorMaxSizeConservador
+    float fatorMaxSizeAgressivo
+    bool premiumCandidateOn
+    float premiumMarginPts
+    bool premiumNeedsGoodContext
+    bool premiumNeedsGoodLiquidity
+
+export mkCfg(bool enabled, string versao, string modoAvaliador, float scoreMinimoEntrada, float scoreBufferConservador, float scoreBufferAgressivo, float fatorScoreRegimeLateral, float fatorScoreRegimeTendencial, float filtroSubscoreMinimo, float gateSubscoreMinimo, float fatorSubscoreRegimeLateral, float fatorSubscoreRegimeTendencial, bool hardBlockGateSubscore, bool blockEstruturaFraca, bool blockLiquidezBaixaNoConservador, bool blockContextoRuimNoConservador, float pesoScore, float pesoContexto, float pesoLiquidez, float pesoTendencia, float penalidadePerfilRigoroso, float penalidadeTendenciaDivergente, float penLiquidezBaixaBase, float penLiquidezMediaBase, float penContextoRuimBase, float penContextoNeutroBase, bool zonaExploratoriaOn, float bufferExplorPts, bool explorReduceSizeOn, float explorSizeMult, float riscoMaxBRLBase, bool hardBlockRiskMax, bool reduzirSizeNoRiskMax, float fatorRiscoMaxConservador, float fatorRiscoMaxAgressivo, float expoenteSizeScore, float fatorMaxSizeConservador, float fatorMaxSizeAgressivo, bool premiumCandidateOn, float premiumMarginPts, bool premiumNeedsGoodContext, bool premiumNeedsGoodLiquidity) =>
+    AvalCfg.new(enabled, versao, modoAvaliador, scoreMinimoEntrada, scoreBufferConservador, scoreBufferAgressivo, fatorScoreRegimeLateral, fatorScoreRegimeTendencial, filtroSubscoreMinimo, gateSubscoreMinimo, fatorSubscoreRegimeLateral, fatorSubscoreRegimeTendencial, hardBlockGateSubscore, blockEstruturaFraca, blockLiquidezBaixaNoConservador, blockContextoRuimNoConservador, pesoScore, pesoContexto, pesoLiquidez, pesoTendencia, penalidadePerfilRigoroso, penalidadeTendenciaDivergente, penLiquidezBaixaBase, penLiquidezMediaBase, penContextoRuimBase, penContextoNeutroBase, zonaExploratoriaOn, bufferExplorPts, explorReduceSizeOn, explorSizeMult, riscoMaxBRLBase, hardBlockRiskMax, reduzirSizeNoRiskMax, fatorRiscoMaxConservador, fatorRiscoMaxAgressivo, expoenteSizeScore, fatorMaxSizeConservador, fatorMaxSizeAgressivo, premiumCandidateOn, premiumMarginPts, premiumNeedsGoodContext, premiumNeedsGoodLiquidity)
+
+// =========================================================
+// RESULT
+// =========================================================
+export type AvalResult
+    bool permitir
+    string motivoPrimarioCod
+    bool exploratorio
+    bool premiumCandidate
+    float scoreAjustado
+    float scoreMinEfetivo
+    float sizeMultSug
+    float riskMaxEfetivoBRL
+    string detalheCurto
+
+f_mkResult(bool permitir, string motivoPrimarioCod, bool exploratorio, bool premiumCandidate, float scoreAjustado, float scoreMinEfetivo, float sizeMultSug, float riskMaxEfetivoBRL, string detalheCurto) =>
+    AvalResult.new(permitir, motivoPrimarioCod, exploratorio, premiumCandidate, scoreAjustado, scoreMinEfetivo, sizeMultSug, riskMaxEfetivoBRL, detalheCurto)
+
+// =========================================================
+// MAIN — Avaliação final (sem ordens, só decisão e sugestões)
+// Inputs principais vêm do Principal (scoring + contexto + gates/filtros).
+// =========================================================
+export avaliarEntrada(AvalCfg cfg, float scoreFinal, float scoreFiltros, float scoreGates, string regime, string estrutura, string tendencia, string micro, string liquidez, string contexto, float riscoEstimadoBRL, string perfil) =>
+    bool permitir = true
+    bool exploratorio = false
+    bool premiumCandidate = false
+    string motivoCod = "OK"
+    string det = ""
+    float scoreAjustado = scoreFinal
+    float scoreMinEfetivo = cfg.scoreMinimoEntrada
+    float sizeMultSug = 1.0
+    float riskMaxEfetivoBRL = cfg.riscoMaxBRLBase
+
+    if not cfg.enabled
+        permitir := true
+        motivoCod := "OK_DISABLED"
+        scoreAjustado := scoreFinal
+        scoreMinEfetivo := cfg.scoreMinimoEntrada
+        sizeMultSug := 1.0
+        riskMaxEfetivoBRL := cfg.riscoMaxBRLBase
+        det := "DISABLED"
+        f_mkResult(permitir, motivoCod, exploratorio, premiumCandidate, scoreAjustado, scoreMinEfetivo, sizeMultSug, riskMaxEfetivoBRL, det)
+    else
+        string modoEfetivo = f_modeEfetivo(cfg.modoAvaliador, perfil)
+
+        float scoreMinBase = cfg.scoreMinimoEntrada
+        if modoEfetivo == "conservador"
+            scoreMinBase += cfg.scoreBufferConservador
+        else
+            if modoEfetivo == "agressivo"
+                scoreMinBase += cfg.scoreBufferAgressivo
+
+        float fRegScore = f_regimeScoreFactor(regime, cfg.fatorScoreRegimeLateral, cfg.fatorScoreRegimeTendencial)
+        scoreMinEfetivo := scoreMinBase * fRegScore
+        scoreMinEfetivo := f_clamp(scoreMinEfetivo, 0.0, 99.0)
+
+        float fRegSub = f_regimeSubFactor(regime, cfg.fatorSubscoreRegimeLateral, cfg.fatorSubscoreRegimeTendencial)
+        float filtroSubMinEf = cfg.filtroSubscoreMinimo * fRegSub
+        float gateSubMinEf = cfg.gateSubscoreMinimo * fRegSub
+        filtroSubMinEf := f_clamp(filtroSubMinEf, 0.0, 100.0)
+        gateSubMinEf := f_clamp(gateSubMinEf, 0.0, 100.0)
+
+        scoreAjustado := scoreFinal * cfg.pesoScore
+
+        bool liqBaixa = f_isLiquidezBaixa(liquidez)
+        bool liqMedia = f_isLiquidezMedia(liquidez)
+        bool ctxRuim = f_isContextoRuim(contexto)
+        bool div = f_divergencia(tendencia, micro)
+        bool estrFraca = f_isEstruturaFraca(estrutura)
+
+        float multCons = 1.0
+        if modoEfetivo == "conservador"
+            multCons := 1.2
+
+        if liqBaixa
+            float pen = cfg.penLiquidezBaixaBase * cfg.pesoLiquidez * multCons
+            scoreAjustado -= pen
+            det += "LIQ_BAIXA;"
+        else
+            if liqMedia
+                float pen = cfg.penLiquidezMediaBase * cfg.pesoLiquidez
+                scoreAjustado -= pen
+                det += "LIQ_MEDIA;"
+
+        if contexto == "desfavoravel"
+            float pen = cfg.penContextoRuimBase * cfg.pesoContexto * multCons
+            scoreAjustado -= pen
+            det += "CTX_RUIM;"
+        else
+            if contexto == "neutro"
+                float pen = cfg.penContextoNeutroBase * cfg.pesoContexto
+                scoreAjustado -= pen
+                det += "CTX_NEUTRO;"
+
+        if div
+            float pen = cfg.penalidadeTendenciaDivergente * cfg.pesoTendencia
+            scoreAjustado -= pen
+            det += "DIV_TREND;"
+
+        if perfil == "conservador"
+            scoreAjustado -= cfg.penalidadePerfilRigoroso
+            det += "PERF_CONS;"
+
+        float sf = f_clamp(scoreFiltros, 0.0, 100.0)
+        float sg = f_clamp(scoreGates, 0.0, 100.0)
+
+        if sf < filtroSubMinEf
+            float deficit = filtroSubMinEf - sf
+            scoreAjustado -= deficit * 0.10
+            det += "SF_LOW;"
+        else
+            float bonus = sf - filtroSubMinEf
+            scoreAjustado += bonus * 0.03
+            det += "SF_OK;"
+
+        if sg < gateSubMinEf
+            float deficit = gateSubMinEf - sg
+            scoreAjustado -= deficit * 0.12
+            det += "SG_LOW;"
+        else
+            float bonus = sg - gateSubMinEf
+            scoreAjustado += bonus * 0.02
+            det += "SG_OK;"
+
+        scoreAjustado := f_clamp(scoreAjustado, 0.0, 100.0)
+
+        if cfg.hardBlockGateSubscore
+            if sg < gateSubMinEf
+                permitir := false
+                motivoCod := "BLK_GATE_SUBSCORE"
+                det += "HB_SG;"
+
+        if permitir and cfg.blockEstruturaFraca and estrFraca
+            permitir := false
+            motivoCod := "BLK_ESTR_FRACA"
+            det += "HB_ESTR;"
+
+        if permitir and cfg.blockLiquidezBaixaNoConservador and modoEfetivo == "conservador" and liqBaixa
+            permitir := false
+            motivoCod := "BLK_LIQ_CONS"
+            det += "HB_LIQ;"
+
+        if permitir and cfg.blockContextoRuimNoConservador and modoEfetivo == "conservador" and ctxRuim
+            permitir := false
+            motivoCod := "BLK_CTX_CONS"
+            det += "HB_CTX;"
+
+        float bufferExplor = cfg.bufferExplorPts
+        if bufferExplor < 0.0
+            bufferExplor := 0.0
+        float pisoExplor = scoreMinEfetivo - bufferExplor
+        if pisoExplor < 0.0
+            pisoExplor := 0.0
+
+        if permitir
+            if scoreAjustado < pisoExplor
+                permitir := false
+                motivoCod := "BLK_SCORE_MIN"
+                det += "SCORE_BLK;"
+            else
+                if scoreAjustado < scoreMinEfetivo
+                    if cfg.zonaExploratoriaOn
+                        exploratorio := true
+                        motivoCod := "EXP_SCORE_ZONE"
+                        det += "EXP;"
+                    else
+                        permitir := false
+                        motivoCod := "BLK_SCORE_MIN"
+                        det += "SCORE_BLK;"
+
+        float baseQual = scoreAjustado / 100.0
+        baseQual := f_clamp(baseQual, 0.0, 1.0)
+        float sizeQual = f_pow(baseQual, cfg.expoenteSizeScore)
+        sizeQual := f_clamp(sizeQual, 0.0, 1.0)
+
+        float capModo = 1.0
+        if modoEfetivo == "conservador"
+            capModo := cfg.fatorMaxSizeConservador
+        else
+            if modoEfetivo == "agressivo"
+                capModo := cfg.fatorMaxSizeAgressivo
+        capModo := f_clamp(capModo, 0.0, 2.0)
+
+        sizeMultSug := sizeQual * capModo
+        sizeMultSug := f_clamp(sizeMultSug, 0.0, 1.0)
+
+        if exploratorio and cfg.explorReduceSizeOn
+            float multExpl = cfg.explorSizeMult
+            multExpl := f_clamp(multExpl, 0.0, 1.0)
+            sizeMultSug := sizeMultSug * multExpl
+            det += "EXP_SIZE;"
+
+        float fRisco = 1.0
+        if modoEfetivo == "conservador"
+            fRisco := cfg.fatorRiscoMaxConservador
+        else
+            if modoEfetivo == "agressivo"
+                fRisco := cfg.fatorRiscoMaxAgressivo
+        fRisco := f_clamp(fRisco, 0.1, 3.0)
+
+        riskMaxEfetivoBRL := cfg.riscoMaxBRLBase * fRisco
+
+        if riskMaxEfetivoBRL > 0.0 and riscoEstimadoBRL > 0.0
+            if riscoEstimadoBRL > riskMaxEfetivoBRL
+                det += "RISK_CAP;"
+                if cfg.hardBlockRiskMax
+                    permitir := false
+                    motivoCod := "BLK_RISK_MAX"
+                    det += "HB_RISK;"
+                else
+                    if cfg.reduzirSizeNoRiskMax
+                        float fSize = riskMaxEfetivoBRL / riscoEstimadoBRL
+                        fSize := f_clamp(fSize, 0.0, 1.0)
+                        sizeMultSug := sizeMultSug * fSize
+                        det += "RISK_SIZE;"
+
+        if cfg.premiumCandidateOn
+            float lim = scoreMinEfetivo + cfg.premiumMarginPts
+            lim := f_clamp(lim, 0.0, 100.0)
+            bool okCtx = true
+            bool okLiq = true
+            if cfg.premiumNeedsGoodContext
+                if ctxRuim
+                    okCtx := false
+            if cfg.premiumNeedsGoodLiquidity
+                if liqBaixa
+                    okLiq := false
+            if scoreAjustado >= lim and okCtx and okLiq
+                premiumCandidate := true
+                det += "PREMIUM;"
+
+        if permitir and motivoCod == "OK"
+            motivoCod := "OK"
+
+        det := "MODE=" + modoEfetivo + ";REG=" + regime + ";S=" + str.tostring(scoreAjustado, "#.##") + ";SMIN=" + str.tostring(scoreMinEfetivo, "#.##") + ";SF=" + str.tostring(sf, "#.##") + ";SG=" + str.tostring(sg, "#.##") + ";" + det
+
+        f_mkResult(permitir, motivoCod, exploratorio, premiumCandidate, scoreAjustado, scoreMinEfetivo, sizeMultSug, riskMaxEfetivoBRL, det)
+
+// =========================================================
+// ACCESSORS (opcional, facilita o Principal)
+// =========================================================
+export getPermitir(AvalResult r) =>
+    r.permitir
+
+export getMotivo(AvalResult r) =>
+    r.motivoPrimarioCod
+
+export getExploratorio(AvalResult r) =>
+    r.exploratorio
+
+export getPremium(AvalResult r) =>
+    r.premiumCandidate
+
+export getScoreAdj(AvalResult r) =>
+    r.scoreAjustado
+
+export getScoreMin(AvalResult r) =>
+    r.scoreMinEfetivo
+
+export getSizeMult(AvalResult r) =>
+    r.sizeMultSug
+
+export getRiskMax(AvalResult r) =>
+    r.riskMaxEfetivoBRL
+
+export getDetalhe(AvalResult r) =>
+    r.detalheCurto

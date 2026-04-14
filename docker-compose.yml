@@ -1,0 +1,13 @@
+version: '3.8'
+services:
+  igtr_engine:
+    build: .
+    environment:
+      - IGTR_ENV=PROD
+      - JWT_SECRET=sovereign_v8
+    volumes:
+      - ./src/dashboard/data:/app/src/dashboard/data
+      - ./logs:/app/logs
+    ports:
+      - "8080:8080"
+    restart: always

@@ -1,0 +1,328 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("ContextoPro", overlay=false, dynamic_requests=true)
+
+// =========================================================
+// 📚 LIB: ContextoPro v1.3.1 — GPTrader v1.31 (Fase 1)
+// =========================================================
+// CORREÇÕES (v1.3.1):
+// - Remove “variável já definida” no calculaContextoPack (sem pré-declaração + destructuring).
+// - Remove ta.adx (substituído por ADX manual f_adx para compatibilidade total).
+// - export type em todos os tipos usados em retorno/args de exports (evita erro de tipos não exportados).
+// - Assinaturas export em 1 linha.
+// =========================================================
+
+// =========================================================
+// FUNÇÕES INTERNAS (NÃO export) — utilitários robustos
+// =========================================================
+f_safeDiv(float a, float b) => b == 0.0 ? 0.0 : a / b
+
+f_adx(int len) =>
+    float upMove = math.max(high - high[1], 0.0)
+    float downMove = math.max(low[1] - low, 0.0)
+    float plusDM = upMove > downMove and upMove > 0.0 ? upMove : 0.0
+    float minusDM = downMove > upMove and downMove > 0.0 ? downMove : 0.0
+    float trBar = ta.tr(true)
+    float trRma = ta.rma(trBar, len)
+    float rmaPlus = ta.rma(plusDM, len)
+    float rmaMinus = ta.rma(minusDM, len)
+    float plusDI = trRma != 0.0 ? 100.0 * rmaPlus / trRma : 0.0
+    float minusDI = trRma != 0.0 ? 100.0 * rmaMinus / trRma : 0.0
+    float dx = (plusDI + minusDI) != 0.0 ? 100.0 * math.abs(plusDI - minusDI) / (plusDI + minusDI) : 0.0
+    float adx = ta.rma(dx, len)
+    adx
+// =========================================================
+// TIPOS — GRUPOS V4 (A..G) — TODOS EXPORTADOS
+// =========================================================
+export type CtxA_Tendencia
+    string tendenciaPrincipal
+    string microTendencia
+    string macroTendencia
+    string emaCross
+    float slope5
+    float slope9
+    float slope21
+    float slope50
+    float slope200
+    float adx14
+
+export type CtxB_Volatilidade
+    float atr14
+    float atrNorm
+    float tr
+    float volPerc
+    float rangeComp
+    float volStdevRel
+    string volatilidadeReg
+
+export type CtxC_VolumeLiquidez
+    float volAbs
+    float volEMA20
+    float volEMA50
+    float rvol
+    float rvol2
+    float liqSpike
+    float volVol20
+    float volVol50
+    float volVolRel
+    string liquidez
+
+export type CtxD_MomentumPressao
+    float rsi14
+    float rsiSlope
+    float k
+    float d
+    float pressao
+    float pressaoNorm
+    float macdHist
+    float wt1
+    float wt2
+    float breakProb
+
+export type CtxE_Estrutura
+    bool hh
+    bool ll
+    bool bos
+    float rangeIndex
+    float spreadAB
+    bool compression
+    bool choqueLiq
+    string regimeEstrut
+
+export type CtxF_Sessao
+    int horaSP
+    int minSP
+    string sessaoAtual
+    string regimeHorario
+
+export type CtxG_ScoreContextual
+    float contextScore
+    float contextMin
+    string perfilCtx
+
+// =========================================================
+// TIPOS — GRUPOS PRO (novos) — TODOS EXPORTADOS
+// =========================================================
+export type CtxP_Choques
+    float rangeHL
+    float gapAbs
+    bool choqueVol
+    bool choqueGap
+    bool choqueVolume
+    bool choqueEstrutural
+    bool shockFlag
+
+export type CtxP_MTF
+    bool usarMTF
+    string tfAncora
+    string tendenciaAncora
+    float adxAncora
+    string volAncora
+    int lenADXCfg
+    int lenAtrCurtoCfg
+    int lenAtrBaseCfg
+
+export type CtxP_Sessao
+    string tipoAtivo
+    string fusoHorario
+    string sessaoPro
+    string regimeHorarioPro
+
+export type CtxP_Regime
+    string regimeIdPro
+    float contextScorePro
+    float contextMinPro
+    string perfilCtxPro
+    bool dadosOk
+
+export type ContextoPack
+    CtxA_Tendencia A
+    CtxB_Volatilidade B
+    CtxC_VolumeLiquidez C
+    CtxD_MomentumPressao D
+    CtxE_Estrutura E
+    CtxF_Sessao F
+    CtxG_ScoreContextual G
+    CtxP_Choques PChoques
+    CtxP_MTF PMTF
+    CtxP_Sessao PSessao
+    CtxP_Regime PRegime
+
+// =========================================================
+// UTILITÁRIOS (export)
+// =========================================================
+export safeDiv(float a, float b) => b == 0.0 ? 0.0 : a / b
+export clamp(float x, float lo, float hi) => x < lo ? lo : x > hi ? hi : x
+
+// =========================================================
+// SESSÃO PRO (export) — AÇÕES / CRYPTO
+// =========================================================
+export f_sessaoPro(string tipoAtivo, string fusoHorario) =>
+    int h = hour(time, fusoHorario)
+    string s = ""
+    s := tipoAtivo == "ACOES" ? (h < 10 ? "PRE" : h < 14 ? "MANHA" : h < 17 ? "TARDE" : "FECHAMENTO") : (h < 7 ? "ASIA" : h < 13 ? "EUROPA" : h < 21 ? "EUA" : "POS")
+    s
+
+export f_regimeHorarioPro(string tipoAtivo, string sessaoPro) =>
+    string r = ""
+    r := tipoAtivo == "ACOES" ? (sessaoPro == "PRE" ? "FRACO" : sessaoPro == "FECHAMENTO" ? "VOLATIL" : "NORMAL") : (sessaoPro == "EUA" ? "VOLATIL" : sessaoPro == "EUROPA" ? "NORMAL" : "FRACO")
+    r
+
+// =========================================================
+// REGIME PRO (export)
+// =========================================================
+export f_regimeIdPro(string tendenciaPrincipal, string tendenciaAncora, float adx14, float atrNorm, bool shockFlag, bool compression) =>
+    string r = ""
+    r := shockFlag ? "SHOCK" : atrNorm > 1.25 ? "HIGHVOL" : atrNorm < 0.80 ? "LOWVOL" : (compression or adx14 < 16.0 ? "CHOP" : (tendenciaAncora != "lateral" ? "TREND" : (tendenciaPrincipal != "lateral" ? "TREND" : "RANGE")))
+    r
+
+export f_contextScorePro(string tendenciaPrincipal, string microTendencia, string tendenciaAncora, string liquidez, string volAncora, bool shockFlag, bool compression) =>
+    float s = 50.0
+    s := s + (tendenciaPrincipal == microTendencia ? 10.0 : -5.0)
+    s := s + (tendenciaAncora != "lateral" ? 10.0 : 0.0)
+    s := s + (liquidez == "alta" ? 6.0 : liquidez == "media" ? 2.0 : -8.0)
+    s := s + (volAncora == "baixa" ? 6.0 : volAncora == "media" ? 2.0 : -6.0)
+    s := s + (shockFlag ? -18.0 : 0.0)
+    s := s + (compression ? -4.0 : 0.0)
+    clamp(s, 0.0, 100.0)
+
+// =========================================================
+// ✅ COMPAT TOTAL: calculaContexto() — V4 (mesma ordem)
+// =========================================================
+export calculaContexto() =>
+    float ema9 = ta.ema(close, 9)
+    float ema21 = ta.ema(close, 21)
+    float ema50 = ta.ema(close, 50)
+    float ema100 = ta.ema(close, 100)
+    float ema200 = ta.ema(close, 200)
+    float slope5 = safeDiv(close - close[5], close[5])
+    float slope9 = safeDiv(ema9 - ema9[5], ema9[5])
+    float slope21 = safeDiv(ema21 - ema21[5], ema21[5])
+    float slope50 = safeDiv(ema50 - ema50[5], ema50[5])
+    float slope200 = safeDiv(ema200 - ema200[5], ema200[5])
+    string tendenciaPrincipal = ema9 > ema21 and ema21 > ema50 ? "alta" : ema9 < ema21 and ema21 < ema50 ? "baixa" : "lateral"
+    string microTendencia = slope5 > 0.0 ? "alta" : slope5 < 0.0 ? "baixa" : "lateral"
+    string macroTendencia = ema100 > ema200 ? "alta" : ema100 < ema200 ? "baixa" : "lateral"
+    string emaCross = ema9 > ema21 ? "bull" : ema9 < ema21 ? "bear" : "flat"
+    float adx14 = f_adx(14)
+    float atr14 = ta.atr(14)
+    float atr50 = ta.atr(50)
+    float atrNorm = safeDiv(atr14, atr50)
+    float tr = ta.tr(true)
+    float rangeHL = high - low
+    float volPerc = safeDiv(rangeHL, close)
+    float rangeComp = safeDiv(tr, atr50)
+    float volStdev14 = ta.stdev(close, 14)
+    float volStdev50 = ta.stdev(close, 50)
+    float volStdevRel = safeDiv(volStdev14, volStdev50)
+    string volatilidadeReg = atr14 > atr50 * 1.6 ? "alta" : atr14 < atr50 * 0.7 ? "baixa" : "media"
+    float volAbs = volume
+    float volEMA20 = ta.ema(volume, 20)
+    float volEMA50 = ta.ema(volume, 50)
+    float rvol = safeDiv(volume, volEMA20)
+    float rvol2 = safeDiv(volume, volEMA50)
+    float liqSpike = safeDiv(volume, volEMA50)
+    float volVol20 = ta.stdev(volume, 20)
+    float volVol50 = ta.stdev(volume, 50)
+    float volVolRel = safeDiv(volVol20, volVol50)
+    string liquidez = volume > volEMA50 * 1.6 ? "alta" : volume < volEMA50 * 0.5 ? "baixa" : "media"
+    float rsi14 = ta.rsi(close, 14)
+    float rsiSlopeRaw = rsi14 - rsi14[5]
+    float rsiSlope = safeDiv(rsiSlopeRaw - ta.sma(rsiSlopeRaw, 50), ta.stdev(rsiSlopeRaw, 50))
+    float kRaw = ta.stoch(close, high, low, 14)
+    float k = ta.sma(kRaw, 3)
+    float d = ta.sma(k, 3)
+    float up = ta.rma(math.max(close - close[1], 0.0), 14)
+    float dn = ta.rma(math.max(close[1] - close, 0.0), 14)
+    float pressaoRaw = safeDiv(up, dn)
+    float pressao = clamp(pressaoRaw * 50.0, 0.0, 100.0)
+    float pressaoNorm = pressao
+    float macdFast = ta.ema(close, 12)
+    float macdSlow = ta.ema(close, 26)
+    float macdLine = macdFast - macdSlow
+    float macdSig = ta.ema(macdLine, 9)
+    float macdHist = macdLine - macdSig
+    float wt1 = ta.ema(close, 10)
+    float wt2 = ta.ema(wt1, 21)
+    float breakProb = rangeHL != 0.0 ? clamp(100.0 * (math.abs(close - open) / rangeHL), 0.0, 100.0) : 0.0
+    bool hh = high > high[1]
+    bool ll = low < low[1]
+    bool bos = hh or ll
+    float rangeIndex = safeDiv(close - open, tr)
+    float spreadAB = math.abs(close - open)
+    bool compression = ta.stdev(close, 10) < ta.stdev(close, 30) * 0.6
+    bool choqueLiq = (high - low) > atr14 * 1.8
+    string regimeEstrut = bos and ema9 > ema21 ? "tendencial" : bos and ema9 < ema21 ? "tendencial_inversa" : compression ? "compressao" : "lateral"
+    int horaSP = hour(time, "America/Sao_Paulo")
+    int minSP = minute(time, "America/Sao_Paulo")
+    string sessaoAtual = horaSP < 10 ? "pre" : horaSP < 14 ? "manha" : horaSP < 17 ? "tarde" : "fechamento"
+    string regimeHorario = sessaoAtual == "pre" ? "fraco" : sessaoAtual == "fechamento" ? "volatil" : "normal"
+    float contextScore = 0.0
+    contextScore := contextScore + (tendenciaPrincipal == microTendencia ? 20.0 : 0.0)
+    contextScore := contextScore + (volatilidadeReg == "baixa" ? 15.0 : volatilidadeReg == "media" ? 7.0 : -10.0)
+    contextScore := contextScore + (rvol > 1.0 ? 12.0 : 0.0)
+    contextScore := contextScore + pressaoNorm * 0.25
+    contextScore := contextScore + breakProb * 0.15
+    contextScore := contextScore + (regimeEstrut == "tendencial" ? 10.0 : 0.0)
+    contextScore := contextScore + (regimeEstrut == "compressao" ? -5.0 : 0.0)
+    contextScore := clamp(contextScore, 0.0, 100.0)
+    float contextMin = contextScore * 0.55
+    string perfilCtx = contextScore > 75.0 ? "agressivo" : contextScore > 55.0 ? "moderado" : "conservador"
+    [tendenciaPrincipal, microTendencia, macroTendencia, emaCross, slope5, slope9, slope21, slope50, slope200, adx14, atr14, atrNorm, tr, volPerc, rangeComp, volStdevRel, volatilidadeReg, volAbs, volEMA20, volEMA50, rvol, rvol2, liqSpike, volVol20, volVol50, volVolRel, liquidez, rsi14, rsiSlope, k, d, pressao, pressaoNorm, macdHist, wt1, wt2, breakProb, hh, ll, bos, rangeIndex, spreadAB, compression, choqueLiq, regimeEstrut, horaSP, minSP, sessaoAtual, regimeHorario, contextScore, contextMin, perfilCtx]
+
+// =========================================================
+// ✅ NOVO: calculaContextoPack() — A..G + PRO (sem “já definido”)
+// ========================================================= 
+export calculaContextoPack(string tipoAtivo, string fusoHorario, bool usarMTF, string tfAncora, string tendenciaAncoraIn, float adxAncoraIn, string volAncoraIn, float multChoqueVol, float multChoqueGap, float limiarChoqueRVOL, int lenADX, int lenAtrCurto, int lenAtrBase) =>
+    [tendenciaPrincipal, microTendencia, macroTendencia, emaCross, slope5, slope9, slope21, slope50, slope200, adx14, atr14, atrNorm, tr, volPerc, rangeComp, volStdevRel, volatilidadeReg, volAbs, volEMA20, volEMA50, rvol, rvol2, liqSpike, volVol20, volVol50, volVolRel, liquidez, rsi14, rsiSlope, k, d, pressao, pressaoNorm, macdHist, wt1, wt2, breakProb, hh, ll, bos, rangeIndex, spreadAB, compression, choqueLiq, regimeEstrut, horaSP, minSP, sessaoAtual, regimeHorario, contextScore, contextMin, perfilCtx] = calculaContexto()
+    float _useLenADX = lenADX * 0.0
+    float rangeHL = high - low
+    float gapAbs = math.abs(open - close[1])
+    bool choqueVol = atr14 > 0.0 ? (rangeHL > atr14 * multChoqueVol) : true
+    bool choqueGap = atr14 > 0.0 ? (gapAbs > atr14 * multChoqueGap) : true
+    bool choqueVolume = rvol > limiarChoqueRVOL
+    float st10 = ta.stdev(close, 10)
+    float st30 = ta.stdev(close, 30)
+    bool expansao = st10 > st30 * 1.4
+    bool choqueEstrutural = bos and expansao and not compression
+    bool shockFlag = choqueVol or choqueGap or choqueVolume or choqueEstrutural
+    string sessaoPro = f_sessaoPro(tipoAtivo, fusoHorario)
+    string regimeHorarioPro = f_regimeHorarioPro(tipoAtivo, sessaoPro)
+    string tendenciaAncora = usarMTF ? tendenciaAncoraIn : "lateral"
+    float adxAncora = usarMTF ? adxAncoraIn : na
+    string volAncora = usarMTF ? volAncoraIn : "media"
+
+    string regimeIdPro = f_regimeIdPro(tendenciaPrincipal, tendenciaAncora, adx14, atrNorm, shockFlag, compression)
+    float contextScorePro = f_contextScorePro(tendenciaPrincipal, microTendencia, tendenciaAncora, liquidez, volAncora, shockFlag, compression)
+    CtxP_MTF PMTF = CtxP_MTF.new(usarMTF, tfAncora, tendenciaAncora, adxAncora, volAncora, lenADX, lenAtrCurto, lenAtrBase)
+    float contextMinPro = contextScorePro * 0.55
+    string perfilCtxPro = contextScorePro > 75.0 ? "AGRESSIVO" : contextScorePro > 55.0 ? "MODERADO" : "CONSERVADOR"
+    bool dadosOk = atr14 > 0.0 and ta.atr(50) > 0.0 and close > 0.0 and not na(volume)
+    CtxA_Tendencia A = CtxA_Tendencia.new(tendenciaPrincipal, microTendencia, macroTendencia, emaCross, slope5, slope9, slope21, slope50, slope200, adx14)
+    CtxB_Volatilidade B = CtxB_Volatilidade.new(atr14, atrNorm, tr, volPerc, rangeComp, volStdevRel, volatilidadeReg)
+    CtxC_VolumeLiquidez C = CtxC_VolumeLiquidez.new(volAbs, volEMA20, volEMA50, rvol, rvol2, liqSpike, volVol20, volVol50, volVolRel, liquidez)
+    CtxD_MomentumPressao D = CtxD_MomentumPressao.new(rsi14, rsiSlope, k, d, pressao, pressaoNorm, macdHist, wt1, wt2, breakProb)
+    CtxE_Estrutura E = CtxE_Estrutura.new(hh, ll, bos, rangeIndex, spreadAB, compression, choqueLiq, regimeEstrut)
+    CtxF_Sessao F = CtxF_Sessao.new(horaSP, minSP, sessaoAtual, regimeHorario)
+    CtxG_ScoreContextual G = CtxG_ScoreContextual.new(contextScore, contextMin, perfilCtx)
+    CtxP_Choques PChoques = CtxP_Choques.new(rangeHL, gapAbs, choqueVol, choqueGap, choqueVolume, choqueEstrutural, shockFlag)
+    CtxP_Sessao PSessao = CtxP_Sessao.new(tipoAtivo, fusoHorario, sessaoPro, regimeHorarioPro)
+    CtxP_Regime PRegime = CtxP_Regime.new(regimeIdPro, contextScorePro, contextMinPro, perfilCtxPro, dadosOk)
+    ContextoPack.new(A, B, C, D, E, F, G, PChoques, PMTF, PSessao, PRegime)
+
+// ========================================================= 
+// GETTERS (export) — úteis para debug por grupo
+// =========================================================
+export getA(ContextoPack ctx) => ctx.A
+export getB(ContextoPack ctx) => ctx.B
+export getC(ContextoPack ctx) => ctx.C
+export getD(ContextoPack ctx) => ctx.D
+export getE(ContextoPack ctx) => ctx.E
+export getF(ContextoPack ctx) => ctx.F
+export getG(ContextoPack ctx) => ctx.G
+export getPChoques(ContextoPack ctx) => ctx.PChoques
+export getPMTF(ContextoPack ctx) => ctx.PMTF
+export getPSessao(ContextoPack ctx) => ctx.PSessao
+export getPRegime(ContextoPack ctx) => ctx.PRegime

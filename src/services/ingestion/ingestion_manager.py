@@ -1,0 +1,180 @@
+import os
+import datetime
+import time
+import h5py
+import numpy as np
+import pandas as pd
+from typing import List, Dict, Any, Optional
+
+from src.models.market import Instrument
+from src.models.market_data import MarketBar
+from src.models.ops import IngestRun, ProviderLog
+from src.services.ingestion.provider_base import MarketDataProvider
+from src.services.ingestion.yfinance_provider import YFinanceProvider
+from src.services.ingestion.stooq_provider import StooqProvider
+from src.utils.logger import base_logger as logger
+
+# Institutional Rule 4: Standard Baseline Window
+# yfinance 1h frequency is limited; 700 days is a safe threshold to avoid JSON decode errors.
+BASELINE_DAYS = 700
+HDF5_HML_PATH = "src/dashboard/data/hml/market_ticks_base_2Y.hdf5"
+
+class IngestionManager:
+    """
+    Orchestrator for the IGTR Sovereign Ingestion (Rule 1, 3, 8).
+    Handles multi-provider fallback and normalization.
+    """
+
+    def __init__(self, providers: Optional[List[MarketDataProvider]] = None):
+        # Rule 3 & 8: Multi-provider resilience strategy
+        self.providers = providers or [
+            YFinanceProvider(),
+            StooqProvider()
+        ]
+        os.makedirs(os.path.dirname(HDF5_HML_PATH), exist_ok=True)
+
+    def run_institutional_sync(self, instruments: List[Instrument], session: Any, environment: str = "hml") -> Dict[str, Any]:
+        """
+        Executes the mandatory baseline sync for the expanded universe (Rule 4).
+        Implements Rule 6, 7 & 11: Logic for Snapshots, Mandatory vs Oportunistic.
+        """
+        # Rule 4: D-1 Mandatory Reality
+        end_date = datetime.datetime.now()
+        start_date = end_date - datetime.timedelta(days=BASELINE_DAYS)
+
+        logger.info(f"[IngestionManager] Institutional Sync Started (94 Asset Target)")
+
+        # 1. Initialize Global Audit Trace (Rule 7)
+        ingest_run = IngestRun(
+            status="running",
+            provider_priority={"primary": self.providers[0].source_name},
+            total_instruments_requested=len(instruments),
+            requested_start_date=start_date,
+            requested_end_date=end_date,
+            started_at=datetime.datetime.now()
+        )
+        session.add(ingest_run)
+        
+        try:
+            session.flush() # Populate run_id (Rule 7)
+            run_id = ingest_run.id
+            if run_id is None:
+                raise ValueError("SQLAlchemy run_id is NULL after flush.")
+            logger.info(f"[IngestionManager] Audit Run Context ID: {run_id}")
+        except Exception as e:
+            logger.error(f"[IngestionManager] ABORT: SQL Handshake Failed: {e}")
+            return {"requested": len(instruments), "captured": 0, "error": str(e)}
+
+        results = {
+            "requested": len(instruments),
+            "captured": 0,
+            "failed_mandatory": 0,
+            "hdf5_path": HDF5_HML_PATH
+        }
+
+        # 2. Sequential Ingestion (Rule 8/11)
+        with h5py.File(HDF5_HML_PATH, 'a') as f:
+            for instrument in instruments:
+                mandatory_success = False
+                bars_to_persist = []
+
+                for provider in self.providers:
+                    start_time = time.time()
+                    try:
+                        bars = provider.fetch_historical_bars(instrument, "1h", start_date, end_date)
+                        
+                        is_fallback = False
+                        if not bars:
+                            logger.warning(f"[{provider.source_name}] No 1h for {instrument.ticker}. Fallback 1d.")
+                            bars = provider.fetch_historical_bars(instrument, "1d", start_date, end_date)
+                            is_fallback = True
+
+                        latency = int((time.time() - start_time) * 1000)
+
+                        # Rule 7: Log EVERY ATTEMPT for Audit Trace
+                        p_log = ProviderLog(
+                            ingest_run_id=run_id,
+                            instrument_id=instrument.id,
+                            provider_id=provider.source_name,
+                            success=True if bars else False,
+                            rows_count=len(bars) if bars else 0,
+                            is_fallback=is_fallback or (provider != self.providers[0]),
+                            latency_ms=latency
+                        )
+                        session.add(p_log)
+
+                        if bars:
+                            mandatory_success = True
+                            bars_to_persist = bars
+                            break 
+                        
+                    except Exception as e:
+                        logger.error(f"[{provider.source_name}] Ingestion Error for {instrument.ticker}: {e}")
+                        continue
+
+                # 3. Quality Gate & HDF5 Persistence (Rule 10/13)
+                if mandatory_success and bars_to_persist:
+                    from src.services.data_quality.reconciliation_service import DataQualityReconciler
+                    if DataQualityReconciler.validate_series_consistency(bars_to_persist):
+                        self._persist_to_hdf5(f, instrument.ticker, bars_to_persist)
+                        results["captured"] += 1
+                    else:
+                        results["failed_mandatory"] += 1
+                else:
+                    results["failed_mandatory"] += 1
+
+                time.sleep(1.0) # Throttling (Rule 8)
+
+        # 4. Final Audit Seal (Rule 7/15)
+        ingest_run.status = "success" if results["failed_mandatory"] == 0 else "partial"
+        ingest_run.finished_at = datetime.datetime.now()
+        ingest_run.total_instruments_captured = results["captured"]
+        
+        try:
+            session.commit()
+            logger.info(f"[IngestionManager] Atomic Audit Trail Persisted. RunID: {run_id}")
+        except Exception as e:
+            logger.error(f"[IngestionManager] AUDIT COMMIT FAILURE: {e}")
+            session.rollback()
+
+        return results
+
+    def _persist_to_hdf5(self, h5_file: h5py.File, ticker: str, bars: List[MarketBar]):
+        """
+        Converts canonical MarketBar objects to structured HDF5 dataset (Rule 12).
+        Aligned with institutional dashboard schema (OHLCV + Bid/Ask).
+        """
+        if ticker in h5_file:
+            del h5_file[ticker]
+
+        # Consolidated institutional schema: OHLCV + Bid/Ask snapshots
+        dt = np.dtype([
+            ('timestamp', 'i8'), 
+            ('open', 'f4'), 
+            ('high', 'f4'), 
+            ('low', 'f4'), 
+            ('close', 'f4'), 
+            ('volume', 'f4'),
+            ('bid', 'f4'),
+            ('ask', 'f4')
+        ])
+        
+        data_arr = np.zeros(len(bars), dtype=dt)
+        
+        for i, bar in enumerate(bars):
+            # In a real sync, bid/ask should come from QuoteSnapshot. 
+            # Here we follow the baseline proxy logic if missing.
+            data_arr[i] = (
+                int(bar.time.timestamp()),
+                float(bar.open or bar.close),
+                float(bar.high or bar.close),
+                float(bar.low or bar.close),
+                float(bar.close),
+                float(bar.volume or 0),
+                float(bar.close * 0.999), # Proxy bid
+                float(bar.close * 1.001)  # Proxy ask
+            )
+
+        h5_file.create_dataset(ticker, data=data_arr, compression="gzip", compression_opts=4)
+        h5_file.attrs['last_sync'] = datetime.datetime.now().isoformat()
+        h5_file.attrs['provider_source'] = bars[0].source if bars else "unknown"

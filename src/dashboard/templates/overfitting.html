@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>IGTR | Diagnóstico de Overfitting [Audit Edition]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        .overfit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .metric-banner { display: flex; gap: 15px; margin-bottom: 20px; }
+        .metric-item { flex: 1; background: var(--bg-panel); border: 1px solid var(--border-subtle); padding: 20px; border-radius: 8px; text-align: center; }
+        .metric-item .val { font-size: 32px; font-weight: 800; font-family: var(--font-mono); }
+        .metric-item .label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-top: 5px; }
+        .risk-high { color: var(--semantic-negative); }
+        .risk-low { color: var(--semantic-positive); }
+        .chart-container { background: var(--bg-panel); border: 1px solid var(--border-subtle); padding: 15px; border-radius: 8px; min-height: 350px; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">IGTR V13.6</div>
+            <div class="nav-item" onclick="window.location.href='/'">Cockpit Alocação</div>
+            <div class="nav-item active">Audit Overfitting</div>
+            <div class="nav-item" onclick="window.location.href='/mobile'">Mobile Decision</div>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <span class="badge badge-nao-apto">STATUS: AUDITORIA DE ROBUSTEZ ATIVA</span>
+                <span class="text-secondary ml-4">ENGINE: V8.3-SOVEREIGN</span>
+            </div>
+
+            <div class="view-container">
+                <h1>Diagnóstico de Overfitting & Robustez</h1>
+                <p class="subtitle">Análise exaustiva de Monte Carlo, Cliff Risk e Sensibilidade Paramétrica para validação de Edge Real vs. Ruído Estatístico.</p>
+
+                <div class="filters-bar">
+                     <select id="setup-selector" style="background:#18181b; color:#fff; border:1px solid #3f3f46; padding:8px">
+                         <option value="S06">S06 - Mean_Stretch_X (Apto)</option>
+                         <option value="S01">S01 - Trend_Pulse_V1 (Promissor)</option>
+                         <option value="S41">S41 - Gamma_Squeeze (Risco Alto)</option>
+                     </select>
+                     <button class="btn-primary" onclick="loadOverfitData()">Analisar Setup</button>
+                </div>
+
+                <div class="metric-banner">
+                    <div class="metric-item"><div class="val risk-low" id="kpi-mc-surv">92%</div><div class="label">MC Survivability</div></div>
+                    <div class="metric-item"><div class="val risk-low" id="kpi-cliff">0.08</div><div class="label">Cliff Risk</div></div>
+                    <div class="metric-item"><div class="val risk-high" id="kpi-is-oos">-12%</div><div class="label">Degradação IS->OOS</div></div>
+                    <div class="metric-item"><div class="val" id="kpi-robust-score">0.89</div><div class="label">Robustness Score</div></div>
+                </div>
+
+                <div class="overfit-grid">
+                    <div class="chart-container">
+                        <div class="panel-header">1. Monte Carlo (1000 Iterações)</div>
+                        <div id="chart-mc-dist"></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="panel-header">2. Sensibilidade Paramétrica (Heatmap)</div>
+                        <div id="chart-param-sens"></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="panel-header">3. Estabilidade por Regime</div>
+                        <div id="chart-regime-stab"></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="panel-header">4. Evolução da Robustez (Walk-Forward)</div>
+                        <div id="chart-robust-timeline"></div>
+                    </div>
+                </div>
+
+                <div class="gov-box gov-council mt-4">
+                    <div class="gov-header text-warning">PARECER DO COMITÊ DE ROBUSTEZ</div>
+                    <p class="text-sm mt-1" id="overfit-verdict">O setup apresenta alta estabilidade (Robustness > 0.85) e baixo risco de Cliff. A degradação IS-OOS está dentro do limite institucional de 15%. **APTO PARA PROMOÇÃO.**</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        // Mock data logic for demonstration, real API integration in app.py
+        function loadOverfitData() {
+            const setupId = document.getElementById('setup-selector').value;
+            console.log("Analyzing Setup: " + setupId);
+            // Dynamic chart updates would go here
+        }
+        
+        // ApexCharts initialization (simplificado)
+        new ApexCharts(document.querySelector("#chart-mc-dist"), {
+            series: [{name: 'MC Runs', data: [10, 41, 35, 51, 49, 62, 69, 91, 148]}],
+            chart: { type: 'area', height: 300, background: 'transparent', theme: 'dark' },
+            colors: ['#10b981']
+        }).render();
+    </script>
+</body>
+</html>

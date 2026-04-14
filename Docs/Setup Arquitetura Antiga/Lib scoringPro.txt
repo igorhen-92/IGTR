@@ -1,0 +1,469 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("ScoringPro", overlay=false)
+
+// =========================================================
+// 📚 LIB: ScoringPro v1.0.0 — GPTrader v1.31 (Institucional)
+// Objetivos:
+// - Calcular scoreBase + scoreFinal + bucket/regime/sessão com auditoria (motivos codificados).
+// - Integrar ContextoPro + EntradaPro + GatesPro + FiltrosPro + TelemetriaPro via inputs do Principal.
+// - Sem ternários. Sem ta.*. Sem globals modificados em função (estado retorna em structs).
+// - Gates CRIT NÃO bloqueiam aqui (AvaliadorPro decide); aqui só sinaliza (critHit) e opcionalmente penaliza soft.
+// - Penalidades com CAP + Escape Runner para não “matar trade bom”.
+// - EV Engine opcional: shrink + LCB + unlock TP2/Trail + premiumCandidate.
+// =========================================================
+
+// =========================================================
+// TIPOS (export)
+// =========================================================
+export type ScoreCfg
+    bool enabled
+    bool useBucketEngine
+    bool useRegimeAdjust
+    bool useSessaoAdjust
+    bool useContextScoreBlend
+    bool useCostAware
+    bool useGatesPenalty
+    bool useFiltrosPenalty
+    bool useTelemetryEV
+    bool useTelemetryShrink
+    bool useTelemetryLCB
+    bool unlockTP2ByEV
+    bool unlockTrailByEV
+    bool premiumByEV
+    bool useEscapeRunner
+    bool useRegimeStability
+    bool useCritPenalty
+    bool useShockPenalty
+    bool useDataPenalty
+    int maxMotivos
+    float clampMin
+    float clampMax
+    float wForca
+    float wAlign
+    float wRegime
+    float wSessao
+    float wQualidade
+    float wContext
+    float bucketRunnerMin
+    float bucketGenMin
+    float bucketFillMin
+    float capPenFiltrosAbs
+    float capPenGatesAbs
+    float capPenTotalAbs
+    float escapeRunnerScoreBaseMin
+    float escapeRunnerReducePct
+    float costRMaxSoft
+    float costPenAbs
+    float regimeInstavelPenAbs
+    float critPenaltyAbs
+    float shockPenaltyAbs
+    float dataPenaltyAbs
+    int evMinN
+    float evZLCB
+    float evShrinkK
+    float evBonusAbs
+    float evPenaltyAbs
+    float evUnlockLCBMin
+    float evPremiumLCBMin
+
+export mkCfg(bool enabled, bool useBucketEngine, bool useRegimeAdjust, bool useSessaoAdjust, bool useContextScoreBlend, bool useCostAware, bool useGatesPenalty, bool useFiltrosPenalty, bool useTelemetryEV, bool useTelemetryShrink, bool useTelemetryLCB, bool unlockTP2ByEV, bool unlockTrailByEV, bool premiumByEV, bool useEscapeRunner, bool useRegimeStability, bool useCritPenalty, bool useShockPenalty, bool useDataPenalty, int maxMotivos, float clampMin, float clampMax, float wForca, float wAlign, float wRegime, float wSessao, float wQualidade, float wContext, float bucketRunnerMin, float bucketGenMin, float bucketFillMin, float capPenFiltrosAbs, float capPenGatesAbs, float capPenTotalAbs, float escapeRunnerScoreBaseMin, float escapeRunnerReducePct, float costRMaxSoft, float costPenAbs, float regimeInstavelPenAbs, float critPenaltyAbs, float shockPenaltyAbs, float dataPenaltyAbs, int evMinN, float evZLCB, float evShrinkK, float evBonusAbs, float evPenaltyAbs, float evUnlockLCBMin, float evPremiumLCBMin) =>
+    ScoreCfg.new(enabled, useBucketEngine, useRegimeAdjust, useSessaoAdjust, useContextScoreBlend, useCostAware, useGatesPenalty, useFiltrosPenalty, useTelemetryEV, useTelemetryShrink, useTelemetryLCB, unlockTP2ByEV, unlockTrailByEV, premiumByEV, useEscapeRunner, useRegimeStability, useCritPenalty, useShockPenalty, useDataPenalty, maxMotivos, clampMin, clampMax, wForca, wAlign, wRegime, wSessao, wQualidade, wContext, bucketRunnerMin, bucketGenMin, bucketFillMin, capPenFiltrosAbs, capPenGatesAbs, capPenTotalAbs, escapeRunnerScoreBaseMin, escapeRunnerReducePct, costRMaxSoft, costPenAbs, regimeInstavelPenAbs, critPenaltyAbs, shockPenaltyAbs, dataPenaltyAbs, evMinN, evZLCB, evShrinkK, evBonusAbs, evPenaltyAbs, evUnlockLCBMin, evPremiumLCBMin)
+
+export type ScoreCtx
+    string metodoId
+    int dir
+    float forcaSinal0a100
+    string regimeIdPro
+    string sessaoPro
+    string regimeHorarioPro
+    bool dadosOk
+    bool shockFlag
+    string tendenciaPrincipal
+    string microTendencia
+    string liquidez
+    float rvol
+    float atrNorm
+    float contextScorePro
+    bool regimeEstavel
+    float costR
+    float qualidadeExec0a100
+
+export mkCtx(string metodoId, int dir, float forcaSinal0a100, string regimeIdPro, string sessaoPro, string regimeHorarioPro, bool dadosOk, bool shockFlag, string tendenciaPrincipal, string microTendencia, string liquidez, float rvol, float atrNorm, float contextScorePro, bool regimeEstavel, float costR, float qualidadeExec0a100) =>
+    ScoreCtx.new(metodoId, dir, forcaSinal0a100, regimeIdPro, sessaoPro, regimeHorarioPro, dadosOk, shockFlag, tendenciaPrincipal, microTendencia, liquidez, rvol, atrNorm, contextScorePro, regimeEstavel, costR, qualidadeExec0a100)
+
+export type GatePack
+    bool critHit
+    int blocksCrit
+    int blocksFlex
+    float penFlexAbs
+    float penInfoAbs
+    string topCodCrit
+    float topValCrit
+    string topCodFlex
+    float topValFlex
+    string topCodInfo
+    float topValInfo
+
+export mkGatePack(bool critHit, int blocksCrit, int blocksFlex, float penFlexAbs, float penInfoAbs, string topCodCrit, float topValCrit, string topCodFlex, float topValFlex, string topCodInfo, float topValInfo) =>
+    GatePack.new(critHit, blocksCrit, blocksFlex, penFlexAbs, penInfoAbs, topCodCrit, topValCrit, topCodFlex, topValFlex, topCodInfo, topValInfo)
+
+export type FiltroPack
+    float deltaScoreAbs
+    int hits
+    string topCod
+    float topVal
+    string topNivel
+
+export mkFiltroPack(float deltaScoreAbs, int hits, string topCod, float topVal, string topNivel) =>
+    FiltroPack.new(deltaScoreAbs, hits, topCod, topVal, topNivel)
+
+export type TelePack
+    int n
+    float meanR
+    float stdevR
+    float lcbR_in
+
+export mkTelePack(int n, float meanR, float stdevR, float lcbR_in) =>
+    TelePack.new(n, meanR, stdevR, lcbR_in)
+
+export type ScoreOut
+    float scoreFinal
+    float scoreBase
+    string bucketId
+    string regimeId
+    string sessaoId
+    bool premiumCandidate
+    bool tp2Unlocked
+    bool trailUnlocked
+    bool critHit
+    float evMeanUsed
+    float evLCB
+    string[] motivosCod
+    float[] motivosVal
+    string[] motivosNivel
+
+// =========================================================
+// HELPERS internos
+// =========================================================
+f_clamp(float x, float lo, float hi) =>
+    float r = x
+    if r < lo
+        r := lo
+    if r > hi
+        r := hi
+    r
+
+f_safeDiv(float a, float b) =>
+    float r = 0.0
+    if b != 0.0
+        r := a / b
+    r
+
+f_absCap(float xAbs, float capAbs) =>
+    float v = math.abs(xAbs)
+    if v > capAbs
+        v := capAbs
+    v
+
+f_addMotivo(ScoreCfg cfg, string[] cods, float[] vals, string[] nivs, string cod, float val, string niv) =>
+    if cod != ""
+        if array.size(cods) < cfg.maxMotivos
+            array.push(cods, cod)
+            array.push(vals, val)
+            array.push(nivs, niv)
+
+f_alignDir(ScoreCtx ctx) =>
+    float a = 0.0
+    if ctx.dir == 1
+        if ctx.tendenciaPrincipal == "alta"
+            a := 1.0
+        else
+            if ctx.tendenciaPrincipal == "baixa"
+                a := -1.0
+            else
+                a := 0.0
+    else
+        if ctx.dir == -1
+            if ctx.tendenciaPrincipal == "baixa"
+                a := 1.0
+            else
+                if ctx.tendenciaPrincipal == "alta"
+                    a := -1.0
+                else
+                    a := 0.0
+        else
+            a := 0.0
+    a
+
+f_regimeAdj(string regimeIdPro) =>
+    float r = 0.0
+    if regimeIdPro == "SHOCK"
+        r := -1.0
+    else
+        if regimeIdPro == "CHOP"
+            r := -0.6
+        else
+            if regimeIdPro == "LOWVOL"
+                r := -0.2
+            else
+                if regimeIdPro == "HIGHVOL"
+                    r := -0.2
+                else
+                    if regimeIdPro == "TREND"
+                        r := 0.5
+                    else
+                        if regimeIdPro == "RANGE"
+                            r := 0.2
+                        else
+                            r := 0.0
+    r
+
+f_sessaoAdj(string regimeHorarioPro) =>
+    float s = 0.0
+    if regimeHorarioPro == "FRACO"
+        s := -0.6
+    else
+        if regimeHorarioPro == "FORTE"
+            s := 0.4
+        else
+            s := 0.0
+    s
+
+f_bucketEngine(ScoreCfg cfg, ScoreCtx ctx, float scoreBasePre) =>
+    string b = "FAIL"
+    bool runnerOk = true
+    if not ctx.dadosOk
+        runnerOk := false
+    if ctx.shockFlag
+        runnerOk := false
+    float al = f_alignDir(ctx)
+    float f0 = f_clamp(ctx.forcaSinal0a100, 0.0, 100.0)
+    if runnerOk
+        if f0 >= cfg.bucketRunnerMin
+            if al >= 0.0
+                if scoreBasePre >= cfg.escapeRunnerScoreBaseMin
+                    b := "RUNNER"
+    if b == "FAIL"
+        if f0 >= cfg.bucketGenMin
+            b := "GEN"
+        else
+            if f0 >= cfg.bucketFillMin
+                b := "FILL"
+            else
+                b := "FAIL"
+    b
+
+f_evShrinkMean(ScoreCfg cfg, TelePack t) =>
+    float m = t.meanR
+    if cfg.useTelemetryShrink
+        float n = t.n * 1.0
+        float k = cfg.evShrinkK
+        float w = 0.0
+        if (n + k) > 0.0
+            w := n / (n + k)
+        m := m * w
+    m
+
+f_evLCB(ScoreCfg cfg, TelePack t) =>
+    float lcb = na
+    if t.n >= cfg.evMinN
+        if not na(t.lcbR_in)
+            lcb := t.lcbR_in
+        else
+            float sd = t.stdevR
+            if na(sd)
+                sd := 0.0
+            float n = t.n * 1.0
+            float se = 0.0
+            if n > 0.0
+                se := sd / math.sqrt(n)
+            lcb := t.meanR - cfg.evZLCB * se
+    lcb
+
+// =========================================================
+// API principal (export)
+// =========================================================
+export scoreCandidate(ScoreCfg cfg, ScoreCtx ctx, GatePack gp, FiltroPack fp, TelePack tp) =>
+    string[] cods = array.new_string()
+    float[] vals = array.new_float()
+    string[] nivs = array.new_string()
+    float scoreBase = 50.0
+    float scoreFinal = 50.0
+    string bucketId = "GEN"
+    string regimeId = ctx.regimeIdPro
+    string sessaoId = ctx.sessaoPro
+    bool premiumCandidate = false
+    bool tp2Unlocked = false
+    bool trailUnlocked = false
+    bool critHit = gp.critHit
+    float evMeanUsed = na
+    float evLCB = na
+    if cfg.enabled
+        float forca = f_clamp(ctx.forcaSinal0a100, 0.0, 100.0)
+        float align = f_alignDir(ctx)
+        float align0a100 = (align + 1.0) * 50.0
+        float regA = 0.0
+        if cfg.useRegimeAdjust
+            regA := f_regimeAdj(ctx.regimeIdPro)
+        float reg0a100 = (regA + 1.0) * 50.0
+        float sesA = 0.0
+        if cfg.useSessaoAdjust
+            sesA := f_sessaoAdj(ctx.regimeHorarioPro)
+        float ses0a100 = (sesA + 1.0) * 50.0
+        float qual0a100 = ctx.qualidadeExec0a100
+        if na(qual0a100)
+            qual0a100 := 50.0
+        qual0a100 := f_clamp(qual0a100, 0.0, 100.0)
+        float ctx0a100 = ctx.contextScorePro
+        if na(ctx0a100)
+            ctx0a100 := 50.0
+        ctx0a100 := f_clamp(ctx0a100, 0.0, 100.0)
+        float baseSum = 0.0
+        float wTot = 0.0
+        baseSum += cfg.wForca * forca
+        wTot += cfg.wForca
+        baseSum += cfg.wAlign * align0a100
+        wTot += cfg.wAlign
+        baseSum += cfg.wRegime * reg0a100
+        wTot += cfg.wRegime
+        baseSum += cfg.wSessao * ses0a100
+        wTot += cfg.wSessao
+        baseSum += cfg.wQualidade * qual0a100
+        wTot += cfg.wQualidade
+        if cfg.useContextScoreBlend
+            baseSum += cfg.wContext * ctx0a100
+            wTot += cfg.wContext
+        if wTot <= 0.0
+            wTot := 1.0
+        scoreBase := baseSum / wTot
+        scoreBase := f_clamp(scoreBase, cfg.clampMin, cfg.clampMax)
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_FORCA", forca, "INFO")
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_ALIGN", align, "INFO")
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_REGIME", regA, "INFO")
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_SESSAO", sesA, "INFO")
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_QUAL", qual0a100, "INFO")
+        if cfg.useContextScoreBlend
+            f_addMotivo(cfg, cods, vals, nivs, "SC_BASE_CTX", ctx0a100, "INFO")
+        if cfg.useBucketEngine
+            bucketId := f_bucketEngine(cfg, ctx, scoreBase)
+        else
+            bucketId := "GEN"
+        float bVal = 0.0
+        if bucketId == "RUNNER"
+            bVal := 1.0
+        else
+            if bucketId == "GEN"
+                bVal := 0.5
+            else
+                if bucketId == "FILL"
+                    bVal := 0.2
+                else
+                    bVal := 0.0
+        f_addMotivo(cfg, cods, vals, nivs, "SC_BUCKET", bVal, "INFO")
+        if not ctx.dadosOk
+            f_addMotivo(cfg, cods, vals, nivs, "SC_DATA_WEAK", 1.0, "CRIT")
+        if ctx.shockFlag
+            f_addMotivo(cfg, cods, vals, nivs, "SC_SHOCK_FLAG", 1.0, "CRIT")
+        if gp.topCodCrit != ""
+            f_addMotivo(cfg, cods, vals, nivs, gp.topCodCrit, gp.topValCrit, "CRIT")
+        if gp.topCodFlex != ""
+            f_addMotivo(cfg, cods, vals, nivs, gp.topCodFlex, gp.topValFlex, "FLEX")
+        if gp.topCodInfo != ""
+            f_addMotivo(cfg, cods, vals, nivs, gp.topCodInfo, gp.topValInfo, "INFO")
+        if fp.topCod != ""
+            string nv = fp.topNivel
+            if nv == ""
+                nv := "INFO"
+            f_addMotivo(cfg, cods, vals, nivs, fp.topCod, fp.topVal, nv)
+        float penG = 0.0
+        float penF = 0.0
+        if cfg.useGatesPenalty
+            penG := f_absCap(gp.penFlexAbs + gp.penInfoAbs, cfg.capPenGatesAbs)
+        if cfg.useFiltrosPenalty
+            penF := f_absCap(fp.deltaScoreAbs, cfg.capPenFiltrosAbs)
+        float penTotal = penG + penF
+        penTotal := f_absCap(penTotal, cfg.capPenTotalAbs)
+        bool applyEscape = false
+        if cfg.useEscapeRunner
+            if bucketId == "RUNNER"
+                if scoreBase >= cfg.escapeRunnerScoreBaseMin
+                    if not ctx.shockFlag
+                        applyEscape := true
+        if applyEscape
+            float reduce = cfg.escapeRunnerReducePct
+            if reduce < 0.0
+                reduce := 0.0
+            if reduce > 1.0
+                reduce := 1.0
+            penTotal := penTotal * (1.0 - reduce)
+            f_addMotivo(cfg, cods, vals, nivs, "SC_ESCAPE_RUNNER", reduce, "INFO")
+        if cfg.useCostAware
+            if not na(ctx.costR)
+                if ctx.costR > cfg.costRMaxSoft
+                    penTotal += math.abs(cfg.costPenAbs)
+                    f_addMotivo(cfg, cods, vals, nivs, "SC_COST_PRESSURE", ctx.costR, "FLEX")
+        if cfg.useRegimeStability
+            if not ctx.regimeEstavel
+                penTotal += math.abs(cfg.regimeInstavelPenAbs)
+                f_addMotivo(cfg, cods, vals, nivs, "SC_REGIME_UNSTABLE", 1.0, "INFO")
+        if cfg.useCritPenalty
+            if gp.critHit
+                penTotal += math.abs(cfg.critPenaltyAbs)
+                f_addMotivo(cfg, cods, vals, nivs, "SC_CRIT_HIT_SOFT", 1.0, "CRIT")
+        if cfg.useShockPenalty
+            if ctx.shockFlag
+                penTotal += math.abs(cfg.shockPenaltyAbs)
+                f_addMotivo(cfg, cods, vals, nivs, "SC_SHOCK_PEN", 1.0, "FLEX")
+        if cfg.useDataPenalty
+            if not ctx.dadosOk
+                penTotal += math.abs(cfg.dataPenaltyAbs)
+                f_addMotivo(cfg, cods, vals, nivs, "SC_DATA_PEN", 1.0, "FLEX")
+        float evBonus = 0.0
+        float evPenalty = 0.0
+        if cfg.useTelemetryEV
+            if tp.n >= cfg.evMinN
+                evMeanUsed := f_evShrinkMean(cfg, tp)
+                if cfg.useTelemetryLCB
+                    evLCB := f_evLCB(cfg, tp)
+                if not na(evLCB)
+                    if evLCB > 0.0
+                        evBonus := math.abs(cfg.evBonusAbs)
+                        f_addMotivo(cfg, cods, vals, nivs, "SC_EV_LCB_POS", evLCB, "INFO")
+                    else
+                        if evLCB < 0.0
+                            evPenalty := math.abs(cfg.evPenaltyAbs)
+                            f_addMotivo(cfg, cods, vals, nivs, "SC_EV_LCB_NEG", evLCB, "FLEX")
+                        else
+                            f_addMotivo(cfg, cods, vals, nivs, "SC_EV_LCB_ZERO", evLCB, "INFO")
+                else
+                    f_addMotivo(cfg, cods, vals, nivs, "SC_EV_MEAN", evMeanUsed, "INFO")
+                if cfg.unlockTP2ByEV
+                    if not na(evLCB)
+                        if evLCB >= cfg.evUnlockLCBMin
+                            tp2Unlocked := true
+                            f_addMotivo(cfg, cods, vals, nivs, "TP2_UNLOCK_EV", evLCB, "INFO")
+                if cfg.unlockTrailByEV
+                    if not na(evLCB)
+                        if evLCB >= cfg.evUnlockLCBMin
+                            trailUnlocked := true
+                            f_addMotivo(cfg, cods, vals, nivs, "TRAIL_UNLOCK_EV", evLCB, "INFO")
+                if cfg.premiumByEV
+                    if not na(evLCB)
+                        if evLCB >= cfg.evPremiumLCBMin
+                            if bucketId == "RUNNER" or bucketId == "GEN"
+                                premiumCandidate := true
+                                f_addMotivo(cfg, cods, vals, nivs, "SC_PREMIUM_EV", evLCB, "INFO")
+        float s = scoreBase
+        s := s - penTotal
+        s := s + evBonus
+        s := s - evPenalty
+        scoreFinal := f_clamp(s, cfg.clampMin, cfg.clampMax)
+        f_addMotivo(cfg, cods, vals, nivs, "SC_PEN_TOTAL", penTotal, "INFO")
+        f_addMotivo(cfg, cods, vals, nivs, "SC_FINAL", scoreFinal, "INFO")
+    ScoreOut.new(scoreFinal, scoreBase, bucketId, regimeId, sessaoId, premiumCandidate, tp2Unlocked, trailUnlocked, critHit, evMeanUsed, evLCB, cods, vals, nivs)

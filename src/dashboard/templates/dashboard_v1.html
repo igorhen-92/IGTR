@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR | Sovereign Control Plane</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div style="font-size: 1.5rem; font-weight: 800; margin-bottom: 40px;">
+                IGTR<span style="color: var(--accent-blue);">PRO</span>
+            </div>
+            <nav>
+                <div style="color: var(--text-secondary); font-size: 0.7rem; margin-bottom: 15px; font-weight: 800; text-transform: uppercase;">Overview</div>
+                <div style="margin-bottom: 10px; font-weight: 600;">Executive Dashboard</div>
+                <div style="margin-bottom: 10px; color: var(--text-secondary);">Market Monitor</div>
+                <div style="margin-bottom: 10px; color: var(--text-secondary);">Setup Factory</div>
+                <div style="margin-bottom: 40px; color: var(--text-secondary);">Risk Engine</div>
+            </nav>
+            <div class="glass-card" style="padding: 15px; font-size: 0.8rem;">
+                <div style="color: var(--accent-green); font-weight: 800;">● SYSTEM OPTIMAL</div>
+                <div style="color: var(--text-secondary);">Latency: 12ms</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <header style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;">
+                <div>
+                    <h1 style="margin: 0; font-size: 2rem;">Institutional Overview</h1>
+                    <p style="color: var(--text-secondary); margin: 5px 0 0;">Monitoring Top 50 B3 Assets | Swing Trade Horizon</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">Last Update: 21 Mar 2026 02:48</div>
+                    <div style="font-weight: 600; color: var(--accent-blue);">SOVEREIGN_MODE: FAIL-CLOSED</div>
+                </div>
+            </header>
+
+            <!-- KPI Dashboard (Top 50 Metrics Synthesis) -->
+            <div class="kpi-grid">
+                <div class="glass-card">
+                    <div class="metric-label">Global PnL (MTD)</div>
+                    <div class="metric-val glow-text-green">+14.2%</div>
+                    <div style="font-size: 0.75rem; color: var(--accent-green);">↑ 2.4% vs Daily Target</div>
+                </div>
+                <div class="glass-card">
+                    <div class="metric-label">Avg Sharpe Ratio</div>
+                    <div class="metric-val">2.84</div>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Vol-Adjusted Edge</div>
+                </div>
+                <div class="glass-card">
+                    <div class="metric-label">Risk Exposure</div>
+                    <div class="metric-val" style="color: var(--accent-gold);">42.8%</div>
+                    <div style="font-size: 0.75rem; color: var(--accent-gold);">Caution: Limit 50%</div>
+                </div>
+                <div class="glass-card">
+                    <div class="metric-label">Edge Quality</div>
+                    <div class="metric-val">A+</div>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Institutional Grade</div>
+                </div>
+            </div>
+
+            <!-- Content Grid -->
+            <div class="setup-tracker-grid">
+                <!-- B3 Ranking Panel -->
+                <div class="glass-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                        <h3 style="margin: 0;">Top Swing Opportunities (B3)</h3>
+                        <span style="color: var(--accent-blue); font-size: 0.8rem; cursor: pointer;">View All 50</span>
+                    </div>
+                    <table class="b3-ranking-table">
+                        <thead>
+                            <tr>
+                                <th>ASSET</th>
+                                <th>ALIGNMENT</th>
+                                <th>SCORE</th>
+                                <th>REGIME</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="font-weight: 800;">PETR4</td>
+                                <td style="color: var(--accent-green);">98% Bullish</td>
+                                <td>0.94</td>
+                                <td>Bull Trend</td>
+                                <td><span class="status-badge badge-live">LIVE</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 800;">VALE3</td>
+                                <td style="color: var(--accent-green);">84% Bullish</td>
+                                <td>0.88</td>
+                                <td>Mean Reversion</td>
+                                <td><span class="status-badge badge-shadow">SHADOW</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 800;">ITUB4</td>
+                                <td style="color: var(--accent-blue);">Pullback Zone</td>
+                                <td>0.82</td>
+                                <td>Sideways High</td>
+                                <td><span class="status-badge badge-shadow">SHADOW</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Factory Progress -->
+                <div class="glass-card">
+                    <h3 style="margin: 0 0 20px;">Setup Factory Flow</h3>
+                    <div style="margin-bottom: 20px;">
+                        <div class="metric-label" style="display: flex; justify-content: space-between;">
+                            Momentum <span>14/50</span>
+                        </div>
+                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-top: 5px;">
+                            <div style="width: 28%; height: 100%; background: var(--accent-blue); border-radius: 3px; box-shadow: var(--glow-blue);"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div class="metric-label" style="display: flex; justify-content: space-between;">
+                            Pullback <span>22/50</span>
+                        </div>
+                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-top: 5px;">
+                            <div style="width: 44%; height: 100%; background: var(--accent-green); border-radius: 3px; box-shadow: var(--glow-green);"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div class="metric-label" style="display: flex; justify-content: space-between;">
+                            Reversal <span>8/50</span>
+                        </div>
+                        <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-top: 5px;">
+                            <div style="width: 16%; height: 100%; background: var(--text-secondary); border-radius: 3px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,262 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("GatesPro", overlay=false)
+
+// =========================================================
+// 📚 LIB: GatesPro v1.0.0 — GPTrader v1.31 (Fase 1)
+// - Sem ternários (robustez/consistência).
+// - Sem estado global em funções export (TradingView constraint).
+// - Contadores e resumos via arrays fornecidos pelo Principal.
+// - Saída padrão por gate: (passou, penalidade, codMotivo, nivel)
+//   nivel: "CRIT" | "FLEX" | "INFO"
+// =========================================================
+
+// =========================================================
+// TIPOS (export)
+// =========================================================
+export type GateResult
+    bool passou
+    float penalidade
+    string codMotivo
+    string nivel
+
+// =========================================================
+// HELPERS INTERNOS
+// =========================================================
+f_mkResult(bool passou, float penalidade, string codMotivo, string nivel) =>
+    GateResult.new(passou, penalidade, codMotivo, nivel)
+
+f_emptyResult() =>
+    f_mkResult(true, 0.0, "", "INFO")
+
+f_findKeyIndex(string[] keys, string k) =>
+    int idx = -1
+    int n = array.size(keys)
+    if n > 0
+        for j = 0 to n - 1
+            if array.get(keys, j) == k
+                idx := j
+    idx
+
+// =========================================================
+// API BASE (export) — padrão institucional
+// =========================================================
+export avaliar(bool enabled, bool cond, string codMotivo, string nivel, float penalidade) =>
+    GateResult r = f_emptyResult()
+    if enabled
+        if cond
+            r := f_emptyResult()
+        else
+            r := f_mkResult(false, penalidade, codMotivo, nivel)
+    r
+
+// =========================================================
+// CONTADORES (export) — SEM estado global (passa arrays do Principal)
+// Uso no Principal (exemplo):
+// var string[] gateKeys = array.new_string()
+// var int[] gateVals = array.new_int()
+// r = GatesPro.gateDadosOk(...)
+// if not r.passou
+//     GatesPro.registrarBloqueio(r.codMotivo, gateKeys, gateVals)
+// =========================================================
+export registrarBloqueio(string codMotivo, string[] keys, int[] vals) =>
+    int novo = 0
+    int ok = str.length(codMotivo)
+    if ok == 0
+        novo := 0
+    else
+        int idx = f_findKeyIndex(keys, codMotivo)
+        if idx == -1
+            array.push(keys, codMotivo)
+            array.push(vals, 1)
+            novo := 1
+        else
+            int v = array.get(vals, idx)
+            int nv = v + 1
+            array.set(vals, idx, nv)
+            novo := nv
+    novo
+
+export resetContadores(string[] keys, int[] vals) =>
+    array.clear(keys)
+    array.clear(vals)
+    true
+
+export resumoBloqueios(string[] keys, int[] vals, int maxItens) =>
+    string txt = ""
+    int n = array.size(keys)
+    int lim = math.min(maxItens, n)
+    if lim <= 0
+        txt := ""
+    else
+        for j = 0 to lim - 1
+            string k = array.get(keys, j)
+            int v = array.get(vals, j)
+            string linha = k + ":" + str.tostring(v)
+            if str.length(txt) == 0
+                txt := linha
+            else
+                txt := txt + " | " + linha
+    txt
+
+// =========================================================
+// GATES PRO (export) — todos com toggle "enabled"
+// Observação: o Principal decide bypass Premium (FLEX) e telemetria.
+// =========================================================
+
+// G01 — Dados OK (CRIT)
+export gateDadosOk(bool enabled, bool dadosOk, float penalidade) =>
+    bool cond = dadosOk
+    avaliar(enabled, cond, "BLK_DATA_MISSING", "CRIT", penalidade)
+
+// G02 — Stop válido (CRIT)
+export gateStopValido(bool enabled, bool okStop, float penalidade) =>
+    bool cond = okStop
+    avaliar(enabled, cond, "BLK_STOP_INVALIDO", "CRIT", penalidade)
+
+// G03 — Score mínimo (CRIT por padrão; se quiser FLEX, passe nivel no Principal com outro gate)
+export gateScoreMin(bool enabled, float scoreFinal, float scoreMin, float penalidade) =>
+    bool cond = scoreFinal >= scoreMin
+    avaliar(enabled, cond, "BLK_SCORE_MIN", "CRIT", penalidade)
+
+// G04 — ShockFlag (FLEX por padrão)
+export gateShockFlag(bool enabled, bool shockFlag, float penalidade) =>
+    bool cond = not shockFlag
+    avaliar(enabled, cond, "BLK_SHOCK_LIQ", "FLEX", penalidade)
+
+// G05 — Shock + Liquidez baixa (CRIT)
+export gateShockLiq(bool enabled, bool shockFlag, string liquidez, float penalidade) =>
+    bool liqBaixa = false
+    if liquidez == "baixa"
+        liqBaixa := true
+    bool cond = not (shockFlag and liqBaixa)
+    avaliar(enabled, cond, "BLK_SHOCK_LIQ", "CRIT", penalidade)
+
+// G06 — Regime bloqueado (FLEX/CRIT dependendo da sua política; aqui FLEX)
+export gateRegimeBlock(bool enabled, string regimeId, string regimeBloqueado, float penalidade) =>
+    bool cond = true
+    if str.length(regimeBloqueado) > 0
+        if regimeId == regimeBloqueado
+            cond := false
+    avaliar(enabled, cond, "BLK_REGIME_BLOCK", "FLEX", penalidade)
+
+// G07 — CHOP (FLEX)
+export gateChop(bool enabled, string regimeId, float penalidade) =>
+    bool cond = true
+    if regimeId == "CHOP"
+        cond := false
+    avaliar(enabled, cond, "G_CHOP", "FLEX", penalidade)
+
+// G08 — HIGHVOL (FLEX)
+export gateHighVol(bool enabled, string regimeId, float penalidade) =>
+    bool cond = true
+    if regimeId == "HIGHVOL"
+        cond := false
+    avaliar(enabled, cond, "G_HIGHVOL", "FLEX", penalidade)
+
+// G09 — LOWVOL (FLEX)
+export gateLowVol(bool enabled, string regimeId, float penalidade) =>
+    bool cond = true
+    if regimeId == "LOWVOL"
+        cond := false
+    avaliar(enabled, cond, "G_LOWVOL", "FLEX", penalidade)
+
+// G10 — Sessão fraca (FLEX)
+export gateSessaoFraca(bool enabled, string regimeHorarioPro, float penalidade) =>
+    bool fraco = false
+    if regimeHorarioPro == "FRACO"
+        fraco := true
+    bool cond = not fraco
+    avaliar(enabled, cond, "G_SESSAO_FRACA", "FLEX", penalidade)
+
+// G11 — ADX mínimo (FLEX)
+export gateADXMin(bool enabled, float adx14, float minADX, float penalidade) =>
+    bool cond = adx14 >= minADX
+    avaliar(enabled, cond, "G_ADX_MIN", "FLEX", penalidade)
+
+// G12 — ATRNorm máximo (FLEX)
+export gateATRNormMax(bool enabled, float atrNorm, float maxAtrNorm, float penalidade) =>
+    bool cond = atrNorm <= maxAtrNorm
+    avaliar(enabled, cond, "G_ATRN_MAX", "FLEX", penalidade)
+
+// G13 — ATRNorm mínimo (FLEX)
+export gateATRNormMin(bool enabled, float atrNorm, float minAtrNorm, float penalidade) =>
+    bool cond = atrNorm >= minAtrNorm
+    avaliar(enabled, cond, "G_ATRN_MIN", "FLEX", penalidade)
+
+// G14 — RVOL mínimo (FLEX)
+export gateRVOLMin(bool enabled, float rvol, float minRVOL, float penalidade) =>
+    bool cond = rvol >= minRVOL
+    avaliar(enabled, cond, "G_RVOL_MIN", "FLEX", penalidade)
+
+// G15 — Liquidez mínima (FLEX) — por string (alta/media/baixa)
+export gateLiquidezMin(bool enabled, string liquidez, string minLiquidez, float penalidade) =>
+    int rank = 0
+    int rankMin = 0
+    if liquidez == "baixa"
+        rank := 1
+    if liquidez == "media"
+        rank := 2
+    if liquidez == "alta"
+        rank := 3
+    if minLiquidez == "baixa"
+        rankMin := 1
+    if minLiquidez == "media"
+        rankMin := 2
+    if minLiquidez == "alta"
+        rankMin := 3
+    bool cond = rank >= rankMin
+    avaliar(enabled, cond, "G_LIQ_MIN", "FLEX", penalidade)
+
+// G16 — Alinhamento tendência local (FLEX)
+export gateTrendLocal(bool enabled, string tendenciaPrincipal, string req, float penalidade) =>
+    bool cond = true
+    if str.length(req) > 0
+        if tendenciaPrincipal != req
+            cond := false
+    avaliar(enabled, cond, "G_TREND_LOCAL", "FLEX", penalidade)
+
+// G17 — Alinhamento tendência âncora MTF (FLEX)
+export gateTrendMTF(bool enabled, bool usarMTF, string tendenciaAncora, string req, float penalidade) =>
+    bool cond = true
+    if usarMTF
+        if str.length(req) > 0
+            if tendenciaAncora != req
+                cond := false
+    avaliar(enabled, cond, "G_TREND_MTF", "FLEX", penalidade)
+
+// G18 — Vol âncora não “alta” (FLEX)
+export gateVolAncoraMax(bool enabled, bool usarMTF, string volAncora, string maxVol, float penalidade) =>
+    bool cond = true
+    if usarMTF
+        if maxVol == "baixa"
+            if volAncora != "baixa"
+                cond := false
+        if maxVol == "media"
+            if volAncora == "alta"
+                cond := false
+    avaliar(enabled, cond, "G_VOLANC_MAX", "FLEX", penalidade)
+
+// G19 — Candle “corpo mínimo” (FLEX) — minBodyRatio = corpo/(high-low)
+export gateCandleBodyMin(bool enabled, float minBodyRatio, float penalidade) =>
+    float total = high - low
+    float corpo = math.abs(close - open)
+    float ratio = 0.0
+    if total > 0.0
+        ratio := corpo / total
+    bool cond = ratio >= minBodyRatio
+    avaliar(enabled, cond, "G_CANDLE_BODY", "FLEX", penalidade)
+
+// G20 — Gap máximo relativo ao ATR (FLEX)
+export gateGapMaxATR(bool enabled, float atr14, float maxGapAtr, float penalidade) =>
+    float gapAbs = math.abs(open - close[1])
+    float ratio = 0.0
+    if atr14 > 0.0
+        ratio := gapAbs / atr14
+    bool cond = ratio <= maxGapAtr
+    avaliar(enabled, cond, "G_GAP_MAX", "FLEX", penalidade)

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR V14.7-REC3 — Institutional Cockpit</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css?v=14.7-REC3">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        .chart-container { width: 100%; min-height: 300px; background: var(--bg-panel); border-radius: 4px; padding: 16px; margin-top: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .apexcharts-tooltip { background: #18181b !important; border: 1px solid #3f3f46 !important; color: #f4f4f5 !important; }
+        .apexcharts-tooltip-title { background: #27272a !important; border-bottom: 1px solid #3f3f46 !important; }
+        .gov-box { background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+        .gov-header { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 8px; text-transform: uppercase; }
+        .gov-positive { border-left: 3px solid var(--semantic-positive); }
+        .gov-negative { border-left: 3px solid var(--semantic-negative); }
+        .gov-council { border-left: 3px solid var(--semantic-warning); background: rgba(234, 179, 8, 0.05); }
+        /* V11.1 Additions */
+        .context-banner { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 12px 16px; background: rgba(67, 56, 202, 0.08); border: 1px solid rgba(67, 56, 202, 0.25); border-radius: 4px; margin-bottom: 16px; }
+        .context-banner .ctx-item { text-align: center; }
+        .context-banner .ctx-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 600; }
+        .context-banner .ctx-val { font-size: 14px; font-weight: 700; color: var(--text-primary); font-family: var(--font-mono); margin-top: 2px; }
+        .exec-block { display: flex; gap: 12px; margin-bottom: 20px; padding: 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 6px; }
+        .exec-kpi { flex: 1; text-align: center; padding: 12px; border-radius: 4px; }
+        .exec-kpi .exec-val { font-size: 28px; font-weight: 800; font-family: var(--font-mono); }
+        .exec-kpi .exec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-top: 4px; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; font-family: var(--font-mono); }
+        .badge-apto { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+        .badge-revisar { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-nao-apto { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .badge-class { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; font-family: var(--font-mono); background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); margin-left: 6px; }
+        .semaphore-green { border: 2px solid #10b981; background: rgba(16, 185, 129, 0.05); }
+        .semaphore-yellow { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.05); }
+        .semaphore-red { border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.05); }
+        /* V14: PnL Decomposition pills */
+        .kpi-box-inline { display:inline-flex; flex-direction:column; align-items:center; padding:4px 10px; background:rgba(0,0,0,0.3); border:1px solid var(--border-subtle); border-radius:4px; margin-right:4px; transition: all 0.2s; }
+        .kpi-val-sm { font-size:13px; font-weight:700; font-family:var(--font-mono); }
+        
+        /* Interatividade e Feedback Visual */
+        .interactable { cursor: pointer; }
+        .interactable:hover { background: rgba(16, 185, 129, 0.15) !important; border-color: rgba(16, 185, 129, 0.4) !important; transform: translateY(-1px); }
+        .data-table tbody tr { cursor: pointer; transition: background 0.2s; }
+        .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.05) !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">IGTR V14.7-REC3</div>
+            <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Diagnóstico Elite</div>
+            <div class="nav-item active" id="nav-ranking">Comitê de Alocação</div>
+            <div class="nav-item" id="nav-health">Monitoramento de Risco</div>
+            <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
+            <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <div class="top-meta text-xs">
+                    <span id="pipeline-status" class="gov-box gov-positive" style="padding: 4px 8px; font-size: 10px;">GATEWAY: V14.7-REC3</span>
+                    <span id="data-sovereignty" class="gov-box" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca;">ORIGIN: PNR_HDF5_SYNC</span>
+                    <span class="ml-4 text-secondary">MODO: <span class="text-info">INSTITUTIONAL_RECOVERY (REC3)</span></span>
+                </div>
+                <div style="display:flex; align-items:center; gap: 8px;">
+                    <div style="width:10px; height:10px; border-radius:50%; background: var(--semantic-positive); box-shadow: 0 0 10px var(--semantic-positive);"></div>
+                    <span style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Acesso Elite Autenticado</span>
+                </div>
+            </div>
+
+            <!-- VIEW: SETUP RANKING -->
+            <div id="view-ranking" class="view-content view-container">
+                <h1 class="text-xl font-bold font-mono">IGTR_SYSTEM <span class="text-xs text-muted">V14.7-REC3</span></h1>
+                <div class="subtitle">Reconciliação navegável: Total → Ativo → TF → Família → Setup. Filtros são REAIS e cruzados.</div>
+                
+                <!-- PNL DECOMPOSITION (ORDEM 3) -->
+                <div id="pnl-decomposition" style="padding:16px; background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.2); border-radius:6px; margin-bottom:16px;"></div>
+                
+                <div id="best-setup-info" style="padding:12px; background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3); border-radius:6px; margin-bottom:16px; font-weight:700; color:var(--semantic-info);">🏆 BEST SOVEREIGN PICK: AGUARDANDO CALIBRAGEM...</div>
+
+                <!-- FILTER BAR (ORDEM 2) -->
+                <div class="filters-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-bottom:16px; padding:12px; background:rgba(0,0,0,0.3); border-radius:6px; border:1px solid var(--border-subtle);">
+                    <div class="filter-group"><span class="filter-label">Buscar ID</span><input type="text" id="filter-search" placeholder="S01, S25..." oninput="applyFilters()" style="padding:4px 8px; background:var(--bg-panel); border:1px solid var(--border-subtle); color:#fff; border-radius:4px; width:100px; font-family:var(--font-mono); font-size:12px"></div>
+                    <div class="filter-group"><span class="filter-label">Ativo</span><select id="filter-asset" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Timeframe</span><select id="filter-tf" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Família</span><select id="filter-family" onchange="applyFilters()"><option value="ALL">Todas</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Classificação</span><select id="filter-class" onchange="applyFilters()"><option value="ALL">Todas</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Decisão</span><select id="filter-verdict" onchange="applyFilters()"><option value="ALL">Veredito: Todos</option><option value="APTO">APTO</option><option value="REVISAR">REVISAR</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Onda</span><select id="filter-wave" onchange="applyFilters()"><option value="ALL">Todas</option><option value="0">Onda 0 (Fundação)</option><option value="1">Onda 1</option><option value="2">Onda 2</option><option value="3">Onda 3</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Ambiente</span><select id="filter-status" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <button class="btn btn-primary" onclick="resetFilters()">Reset</button>
+                    <button onclick="document.querySelectorAll('.filters-bar select').forEach(s=>s.value='ALL'); document.getElementById('filter-search').value=''; applyFilters();" style="padding:4px 12px; background:transparent; border:1px solid var(--border-subtle); color:var(--text-muted); cursor:pointer; border-radius:4px; font-size:11px">Limpar</button>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Setup ID</th>
+                            <th>Ativo / TF</th>
+                            <th>Net Profit</th>
+                            <th>$/Trade</th>
+                            <th>Proj. 12M</th>
+                            <th>Consist. OOS</th>
+                            <th>Winrate</th>
+                            <th>P.Factor</th>
+                            <th>Max DD %</th>
+                            <th>Sharpe</th>
+                            <th>Expect.</th>
+                            <th>Robust.</th>
+                            <th class="text-purple">Multi-Score</th>
+                            <th class="text-info">Profit Mensal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-tbody"></tbody>
+                </table>
+                <div id="pagination-controls"></div>
+            </div>
+
+            <!-- VIEW: SETUP DETAIL -->
+            <div id="view-setup-detail" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 id="detail-title">Carregando...</h1>
+                        <div id="detail-subtitle" class="subtitle">...</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button onclick="copyContractJSON()" class="btn" style="background:rgba(139, 92, 246, 0.1); border:1px solid #8b5cf6; color:#a78bfa; font-size:11px; padding:4px 10px;">📋 COPIAR JSON</button>
+                        <button onclick="exportTradesCSV()" class="btn" style="background:rgba(16, 185, 129, 0.1); border:1px solid #10b981; color:#10b981; font-size:11px; padding:4px 10px;">📊 EXPORTAR CSV</button>
+                        <button onclick="window.navigateTo('view-ranking')" style="background:transparent; border:1px solid var(--semantic-info); color:var(--semantic-info); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600;">Retornar ao Ranking</button>
+                    </div>
+                </div>
+
+                <!-- CONTEXT BANNER (V13.7 OPERATIONAL) -->
+                <div class="context-banner" id="ctx-banner" style="background: rgba(15, 23, 42, 0.4); border-color: var(--border-subtle); grid-template-columns: repeat(8, 1fr);">
+                    <div class="ctx-item"><div class="ctx-label">Trades (HML/PROD)</div><div class="ctx-val" id="ctx-trades">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">PnL Consolidado</div><div class="ctx-val text-positive" id="ctx-pnl">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Ambiente</div><div class="ctx-val text-warning" id="ctx-env">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Backtest</div><div class="ctx-val" id="ctx-bt-period">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Janela</div><div class="ctx-val" id="ctx-timeframes">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Robustez</div><div class="ctx-val text-purple" id="ctx-robust">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Overfitting</div><div class="ctx-val text-negative" id="ctx-overfit">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Integridade</div><div class="ctx-val text-positive" id="ctx-sync">SOBERANA</div></div>
+                </div>
+
+                <!-- V14: REGIME ANALYSIS + SIGNAL PERFORMANCE -->
+                <div id="regime-analysis-panel"></div>
+                <div id="signal-performance-panel"></div>
+                <div id="evolutionary-metadata"></div>
+
+                <!-- LAYER 1: COCKPIT DE DECISÃO ELITE (BANNER SUPERIOR) -->
+                <div class="panel mb-4 p-4" style="border-top: 4px solid var(--semantic-info); background: linear-gradient(180deg, rgba(59, 130, 246, 0.05) 0%, rgba(0,0,0,0) 100%);">
+                    <div class="grid-5">
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Gatilho & Alvos</div>
+                            <div class="mono text-lg font-bold" style="color:var(--text-primary)">L: <span id="cockpit-entry" class="text-info">--</span></div>
+                            <div class="mono text-xs text-muted">SL: <span id="cockpit-stop" class="text-negative">--</span> | TP: <span id="cockpit-target" class="text-positive">--</span></div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Risco por Trade</div>
+                            <div class="exec-val text-warning" id="cockpit-risk">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Unitário (BRL)</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Regime Dominante</div>
+                            <div class="exec-val text-info" id="cockpit-regime">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Sizing Dinâmico</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Score Multi-Métrica</div>
+                            <div class="exec-val text-purple" id="cockpit-score">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Institutional Qual</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Projeção 12 Meses</div>
+                            <div class="exec-val text-positive" id="proj-12m-profit" style="font-size:20px">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Consistência: <span id="proj-12m-cons">--</span></div>
+                        </div>
+                        <div class="exec-kpi" id="sem-verdict">
+                            <div class="ctx-label" style="margin-bottom:8px">Veredito Final</div>
+                            <div class="exec-val" id="k1-verdict-big">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Comitê de Risco</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-scroller mb-4" id="v11-4-tabs">
+                    <div class="tab-btn active" data-tab="tab-perf">📈 DESEMPENHO</div>
+                    <div class="tab-btn" data-tab="tab-regime">🔍 CONTEXTO</div>
+                    <div class="tab-btn" data-tab="tab-exec">⚙️ EXECUÇÃO</div>
+                    <div class="tab-btn" data-tab="tab-liquid">💧 LIQUIDEZ</div>
+                    <div class="tab-btn" data-tab="tab-overfit">🛡️ OVERFITTING</div>
+                    <div class="tab-btn" data-tab="tab-dna">🧬 DNA</div>
+                    <div class="tab-btn" data-tab="tab-gov">⚖️ GOVERNANÇA</div>
+                </div>
+
+                <!-- TAB 1: PERFORMANCE & EDGE -->
+                <div id="tab-perf" class="tab-content active">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">DESEMPENHO & ROBUSTEZ (DIAGNÓSTICO QUANTITATIVO)</div>
+                    <div id="diag-perf" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Lucro Líquido</div><div id="k1-profit" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Retorno %</div><div id="k1-ret" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Índice Sharpe</div><div id="k1-sharpe" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Índice Sortino</div><div id="k1-sortino" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Fator de Lucro</div><div id="k1-pf" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Expectativa/Trade</div><div id="k1-exp" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Taxa de Acerto</div><div id="k1-win" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Relação Ganho/Perda</div><div id="k1-pay" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Fator Recuperação</div><div id="k1-rec" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Perda Máxima (BRL)</div><div id="k1-dd-brl" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Perda Máxima %</div><div id="k1-dd-pct" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Score Robustez</div><div id="k1-rob" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Total de Trades</div><div id="k1-trd" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Dias Backtest</div><div id="k1-bt-days" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Data Inicial</div><div id="k1-start-date" class="val" style="font-size:11px">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Data Final</div><div id="k1-end-date" class="val" style="font-size:11px">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                         <div class="kpi-card"><div class="label">Taxa CAGR (Anual)</div><div id="k1-cagr" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Volatilidade (Anual)</div><div id="k1-vol" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Skewness</div><div id="k1-skew" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Kurtosis</div><div id="k1-kurt" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">OOS Consistency</div><div id="k1-oos-cons" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Médio</div><div id="k1-avg-trade" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Mediano</div><div id="k1-med-trade" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Profit Mensal Méd.</div><div id="k1-monthly-avg" class="val text-info">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Profit Mensal Med.</div><div id="k1-monthly-med" class="val text-info">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Volatilidade Mensal</div><div id="k1-monthly-vol" class="val text-warning">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                    </div>
+
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">1. Equity Curve OOS (Timeline Real)</div><div id="chart-equity-curve" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Underwater Drawdown (Timeline Real)</div><div id="chart-drawdown" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-3 mt-4">
+                        <div class="panel"><div class="panel-header">3. Distribuição PnL/Trade</div><div id="chart-pnl-hist" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">4. Retornos Mensais</div><div id="chart-monthly-heatmap" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Contribuição Result.</div><div id="chart-pnl-waterfall" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: REGIME & CONTEXTO -->
+                <div id="tab-regime" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-positive); padding-left: 8px;">FATOR DE RESILIÊNCIA POR CONTEXTO (20 KPI: 5x4)</div>
+                    <div class="grid-4 mb-4">
+                        <div class="gov-box"><div class="gov-header text-positive">BULL REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-bu-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-bu-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-bu-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-bu-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-bu-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box"><div class="gov-header text-negative">BEAR REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-be-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-be-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-be-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-be-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-be-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box"><div class="gov-header text-warning">LATERAL REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-la-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-la-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-la-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-la-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-la-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box" style="border-left: 3px solid var(--semantic-purple);"><div class="gov-header" style="color:var(--semantic-purple)">HIGH VOL REGIME</div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-hv-pr" class="text-positive float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-hv-sh" class="text-info float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-hv-dd" class="text-negative float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-hv-wi" class="float-right">--</span></div>
+                             <div class="text-sm">Expectancy: <span id="reg-hv-ex" class="text-positive float-right">--</span></div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Radar por Regime (Alpha)</div><div id="chart-regime-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Lucro por Regime (Comparativo)</div><div id="chart-regime-bar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Boxplot PnL por Regime</div><div id="chart-pnl-boxplot" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Heatmap Winrate x Sharpe</div><div id="chart-regime-heatmap" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Equity Segmentada (Regimes)</div><div id="chart-segmented-equity" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: EXECUÇÃO, ENTRADAS E SAÍDAS -->
+                <div id="tab-exec" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-warning); padding-left: 8px;">EFICIÊNCIA OPERACIONAL & EXECUÇÃO (DIAGNÓSTICO)</div>
+                    <div id="diag-exec" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Gatilho Entrada</div><div id="ex-trigger" class="val text-info" style="font-size:14px">--</div></div>
+                        <div class="kpi-card"><div class="label">Sinais Ativos</div><div id="ex-signals" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Stop Loss Base</div><div id="ex-sl" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Take Profit Base</div><div id="ex-tp" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Regra Break-Even</div><div id="ex-be-rule" class="val text-muted" style="font-size:11px">--</div></div>
+                        <div class="kpi-card"><div class="label">Regra Trailing</div><div id="ex-trail-rule" class="val text-muted" style="font-size:11px">--</div></div>
+                        <div class="kpi-card"><div class="label">Relação TP/SL</div><div id="ex-tpsl-ratio" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Média MAE (Adversa)</div><div id="ex-mae" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Média MFE (Favorável)</div><div id="ex-mfe" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Tempo Médio Trade</div><div id="ex-time" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Stop %</div><div id="ex-hit-sl" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Target %</div><div id="ex-hit-tp" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência BE %</div><div id="ex-hit-be" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Trail %</div><div id="ex-hit-trail" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Amostra p/ Entrada</div><div id="ex-count-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Médio Entrada</div><div id="ex-pnl-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Winrate Entrada</div><div id="ex-wr-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Amostra p/ Saída</div><div id="ex-count-exit" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">PnL Médio Saída</div><div id="ex-pnl-exit" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Grau de Execução</div><div id="ex-class-final" class="val text-purple" style="font-size:14px">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Dispersão MAE/MFE</div><div id="chart-scatter-mae-mfe" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Eficiência de Saída (Radar)</div><div id="chart-exit-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Duração do Trade (Histograma)</div><div id="chart-duration-hist" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Lucro Médio por Entrada</div><div id="chart-entry-pnl-bar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Impacto no PnL por Saída</div><div id="chart-exit-impact-bar" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: LIQUIDEZ, CUSTO E ESCALA -->
+                <div id="tab-liquid" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">LIQUIDEZ INSTITUCIONAL & CAPACITY (DIAGNÓSTICO)</div>
+                    <div id="diag-liquid" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Spread Médio (bps)</div><div id="liq-spread" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Slippage Médio</div><div id="liq-slip" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Impacto No Mercado</div><div id="liq-impact" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Volume Médio (Dia)</div><div id="liq-vol" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Score Profundidade</div><div id="liq-depth" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Tick Size Relativo</div><div id="liq-tick" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Custos Operacionais</div><div id="liq-costs" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade No-Friction</div><div id="liq-cap-zero" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Ótima</div><div id="liq-cap-opt" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Máxima</div><div id="liq-cap-max" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Seguro (BRL)</div><div id="liq-safe-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Alerta (BRL)</div><div id="liq-warn-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Crítico (BRL)</div><div id="liq-break-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Score de Escala</div><div id="liq-scale-score" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Custo por Escala</div><div id="liq-scale-cost" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Retenção de Edge %</div><div id="liq-edge-ret" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Sensib. ao Spread</div><div id="liq-sens-spread" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Sensib. ao Volume</div><div id="liq-sens-vol" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Real</div><div id="liq-safe-cap" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Grau Institucional</div><div id="liq-inst-grade" class="val text-purple">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Curva de Retenção de Edge</div><div id="chart-scaling-line" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Custo de Escala (Bps)</div><div id="chart-scaling-cost" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Limites de Alocação</div><div id="chart-liq-limits" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Degradação via Slippage</div><div id="chart-slippage-area" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Mapa Térmico de Liquidez</div><div id="chart-liq-heatmap" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB OVERFITTING -->
+                <div id="tab-overfit" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-negative); padding-left: 8px;">AUDITORIA DE SOBREVIVÊNCIA & OVERFITTING (MONTE CARLO)</div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">MC Surv (95%)</div><div id="ov-mc-surv" class="val">--</div><div class="ctx-label text-xs">Sobrevivência</div></div>
+                        <div class="kpi-card"><div class="label">Cliff Offset</div><div id="ov-cliff" class="val">--</div><div class="ctx-label text-xs">Degradação</div></div>
+                        <div class="kpi-card"><div class="label">IS/OOS Variance</div><div id="ov-is-oos" class="val">--</div><div class="ctx-label text-xs">Estabilidade</div></div>
+                        <div class="kpi-card"><div class="label">Robustness Score</div><div id="ov-robust" class="val text-purple">--</div><div class="ctx-label text-xs">Consolidado</div></div>
+                        <div class="kpi-card"><div class="label">Veredito Robustez</div><div id="ov-verdict" class="val">--</div><div class="ctx-label text-xs">Audit Unit</div></div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header">Curva de Sensibilidade OOS</div>
+                        <div id="chart-overfit-sensitivity" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: DNA DO SETUP -->
+                <div id="tab-dna" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-purple); padding-left: 8px;">DNA DO SETUP & ATRIBUIÇÃO DE SINAL (20 KPI)</div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Sinais Ativos #</div><div id="dna-signals-count" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Biblioteca Dominante</div><div id="dna-lib-dom" class="val text-info">--</div></div>
+                        <div class="kpi-card"><div class="label">Complexidade Lógica</div><div id="dna-complexity" class="val text-warning">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Sinal 1</div><div id="dna-w-s1" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Sinal 2</div><div id="dna-w-s2" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Sinal 3</div><div id="dna-w-s3" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Risco</div><div id="dna-w-risk" class="val text-negative">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Regime</div><div id="dna-w-reg" class="val text-info">--</div></div>
+                        <div class="kpi-card"><div class="label">Peso Execução</div><div id="dna-w-exec" class="val text-warning">--</div></div>
+                        <div class="kpi-card"><div class="label">Alpha Score (Raw)</div><div id="dna-alpha-raw" class="val text-positive">--</div></div>
+                        <div class="kpi-card"><div class="label">Risk Grade (Audit)</div><div id="dna-risk-audit" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Vol. Protection</div><div id="dna-vol-prot" class="val text-positive">--</div></div>
+                        <div class="kpi-card"><div class="label">Tipo de Setup</div><div id="dna-type" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Família Setup</div><div id="dna-family" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Gatilho Primário</div><div id="dna-trig-pri" class="val text-info">--</div></div>
+                        <div class="kpi-card"><div class="label">Filtro Primário</div><div id="dna-filt-pri" class="val text-warning">--</div></div>
+                        <div class="kpi-card"><div class="label">Filtro Secundário</div><div id="dna-filt-sec" class="val text-muted">--</div></div>
+                        <div class="kpi-card"><div class="label">Key Entry Param</div><div id="dna-param-in" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Key Exit Param</div><div id="dna-param-out" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">DNA Version</div><div id="dna-hash" class="val text-muted" style="font-size:10px">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Breakdown Saídas (Donut)</div><div id="chart-exit-donut" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Contribuição Libraries</div><div id="chart-library-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Pesos dos Sinais</div><div id="chart-signal-weights" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Decision Flow (Sankey)</div><div id="chart-decision-flow" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Parâmetros OOS Grid</div><div id="chart-params-grid" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 6: GOVERNANÇA & BOARD -->
+                <div id="tab-gov" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">BOARD DE GOVERNANÇA & DASHBOARD DE AUDITORIA (20 KPI)</div>
+                    
+                    <div class="grid-2 mb-4">
+                        <div class="gov-box gov-council" style="margin:0; padding:24px">
+                            <div class="gov-header text-warning" style="font-size:14px">Veredito do Comitê de Alocação</div>
+                            <div id="gov-final-badge" class="mt-2">--</div>
+                            <p class="text-sm mt-3" style="color:var(--text-secondary)">Aprovação baseada em convergência de 12 diretorias independentes. O setup deve manter estabilidade OOS para permanecer em produção.</p>
+                        </div>
+                        <div class="grid-3">
+                            <div class="kpi-card"><div class="label">Engine Version</div><div id="gov-engine" class="val">V14.7-REC3</div></div>
+                            <div class="kpi-card"><div class="label">Institutional Score</div><div id="gov-comp-score" class="val text-purple">--</div></div>
+                            <div class="kpi-card"><div class="label">Veredito</div><div id="gov-verdict-text" class="val">--</div></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-4 mb-4" id="gov-metrics-grid">
+                        <!-- Directorate scores will be injected here (12 metrics) -->
+                    </div>
+
+                    <div class="grid-5 mb-4">
+                         <div class="kpi-card"><div class="label">Data Geração</div><div id="gov-gen-date" class="val text-muted">--</div></div>
+                         <div class="kpi-card"><div class="label">Último Review</div><div id="gov-last-rev" class="val text-muted">--</div></div>
+                         <div class="kpi-card"><div class="label">Próximo Review</div><div id="gov-next-rev" class="val text-info">--</div></div>
+                         <div class="kpi-card"><div class="label">Ressalvas #</div><div id="gov-res-count" class="val text-warning">--</div></div>
+                         <div class="kpi-card"><div class="label">Vetos #</div><div id="gov-veto-count" class="val text-negative">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Score Institucional (Comp.)</div><div id="chart-gov-donut" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Heatmap das 12 Diretorias</div><div id="chart-gov-heatmap" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Timeline de Auditoria</div><div id="chart-gov-timeline" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel" style="background:rgba(239, 68, 68, 0.05)"><div class="panel-header">4. Matriz de Conflitos</div><div id="chart-gov-conflicts" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Forças vs Fraquezas (Executive)</div>
+                            <div id="gov-swot-container" class="grid-2" style="margin-top:20px">
+                                <div class="gov-box gov-positive"><div class="gov-header text-positive">STRENGTHS</div><ul id="gov-strengths" class="text-xs list-none p-0 mt-2 leading-relaxed"></ul></div>
+                                <div class="gov-box gov-negative"><div class="gov-header text-negative">WEAKNESSES</div><ul id="gov-weaknesses" class="text-xs list-none p-0 mt-2 leading-relaxed"></ul></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW: SYSTEM HEALTH -->
+            <div id="view-health" class="view-content view-container hidden">
+                 <h1 class="mb-2">Monitoramento de Risco & Saúde Sistêmica</h1>
+                 <div class="subtitle mb-4">
+                     <div class="text-xs font-mono text-muted mr-4" id="pipeline-status">STREAMS_HEALTHY | V14.7-REC3</div>
+                 </div>
+                 
+                 <div class="grid-2">
+                     <div class="panel"><div class="panel-header">Setup Health Trend (Global)</div><div id="chart-health-global" class="chart-container"></div></div>
+                     <div class="panel"><div class="panel-header">Incidentes de Governança</div><div id="vetoed-container" class="mt-2"></div></div>
+                 </div>
+            </div>
+        </main>
+    </div>
+    <script src="/static/js/app_v7.js?v=14.7-REC3"></script>
+</body>
+</html>

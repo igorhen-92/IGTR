@@ -1,0 +1,457 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("EntradaPro", overlay=true)
+
+// =========================================================
+// 📌 EntradaPro v1.0.0 — GPTrader v1.31 (Fase 1)
+// - 19 setups (cand_*) padronizados em CandidatoEntrada
+// - Correção dos warnings: ta.lowest/ta.highest fora de ternários + f_forcaBase chamada sempre
+// - Sem dependência de Contexto (por design de Fase 1); contexto entra em Gates/Filtros/Avaliador
+// =========================================================
+
+// =========================================================
+// TIPOS (export) — padrão de saída por método
+// =========================================================
+export type PlanoPreco
+    string tipo
+    float preco
+
+export type CandidatoEntrada
+    string metodoId
+    int dir
+    bool sinal
+    PlanoPreco entryPlan
+    PlanoPreco stopPlan
+    float forcaSinal0a100
+    string flags
+
+// =========================================================
+// HELPERS (internos)
+// =========================================================
+f_safeDiv(float a, float b) => b == 0.0 ? 0.0 : a / b
+f_clamp(float x, float lo, float hi) => x < lo ? lo : x > hi ? hi : x
+f_abs(float x) => math.abs(x)
+
+f_mkPlano(string tipo, float preco) => PlanoPreco.new(tipo, preco)
+
+f_mkCand(string metodoId, int dir, bool sinal, string entryTipo, float entryPreco, string stopTipo, float stopPreco, float forca, string flags) =>
+    PlanoPreco ep = f_mkPlano(entryTipo, entryPreco)
+    PlanoPreco sp = f_mkPlano(stopTipo, stopPreco)
+    CandidatoEntrada.new(metodoId, dir, sinal, ep, sp, forca, flags)
+
+f_candleValido(float minBodyRatio) =>
+    float corpo = math.abs(close - open)
+    float amplitude = high - low
+    bool valido = amplitude > 0.0 and (corpo / amplitude) >= minBodyRatio
+    valido
+
+f_stopValido(int dir, float entry, float stop, int atrLen, int minStopTicks, float maxStopAtr) =>
+    float dist = math.abs(entry - stop)
+    float atr = ta.atr(atrLen)
+    float minDist = syminfo.mintick * minStopTicks
+    bool okDir = dir == 1 ? stop < entry : stop > entry
+    bool okMin = dist >= minDist
+    bool okMax = atr > 0.0 ? dist <= atr * maxStopAtr : true
+    bool ok = okDir and okMin and okMax
+    ok
+
+f_forcaBase(int dir, float entry, float stop, int atrLen) =>
+    float dist = math.abs(entry - stop)
+    float atr = ta.atr(atrLen)
+    float rr = dist > 0.0 ? atr / dist : 0.0
+    float score = 50.0 + (rr * 20.0)
+    f_clamp(score, 0.0, 100.0)
+
+// =========================================================
+// API BASE (export) — helpers reutilizáveis pelo Principal
+// =========================================================
+export candleValido(float minBodyRatio) => f_candleValido(minBodyRatio)
+export stopValido(int dir, float entry, float stop, int atrLen, int minStopTicks, float maxStopAtr) => f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+export forcaBase(int dir, float entry, float stop, int atrLen) =>
+    float _use = dir * 0.0
+    f_forcaBase(dir, entry, stop, atrLen) + _use
+
+// =========================================================
+// MÉTODO 01 — Inside Bar Breakout (IBREAK)
+// =========================================================
+export cand_ibreak(bool enabled, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool insidePrev = high[1] < high[2] and low[1] > low[2]
+    bool longSig = enabled and insidePrev and high > high[1] and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and insidePrev and low < low[1] and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low[1] : high[1]
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_IBREAK" : sinal ? "SIG_IBREAK|BAD_STOP" : ""
+    f_mkCand("IBREAK", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 02 — Engulfing (EENGULF)
+// =========================================================
+export cand_eengulf(bool enabled, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool bull = close > open and close[1] < open[1] and close > open[1] and open < close[1]
+    bool bear = close < open and close[1] > open[1] and close < open[1] and open > close[1]
+    bool longSig = enabled and bull and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and bear and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low : high
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_EENGULF" : sinal ? "SIG_EENGULF|BAD_STOP" : ""
+    f_mkCand("EENGULF", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 03 — Double Inside (IDOUBLE)
+// =========================================================
+export cand_idouble(bool enabled, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool inner1 = high[1] < high[2] and low[1] > low[2]
+    bool inner2 = high[2] < high[3] and low[2] > low[3]
+    bool longSig = enabled and inner1 and inner2 and high > high[1] and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and inner1 and inner2 and low < low[1] and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low[1] : high[1]
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_IDOUBLE" : sinal ? "SIG_IDOUBLE|BAD_STOP" : ""
+    f_mkCand("IDOUBLE", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 04 — Donchian Breakout (DONCH)
+// =========================================================
+export cand_donch(bool enabled, int len, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float donHigh = ta.highest(high, len)
+    float donLow = ta.lowest(low, len)
+    bool longSig = enabled and high > donHigh[1] and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and low < donLow[1] and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? donLow[1] : donHigh[1]
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_DONCH" : sinal ? "SIG_DONCH|BAD_STOP" : ""
+    f_mkCand("DONCH", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 05 — OR Break (ORBRK)
+// =========================================================
+export cand_orBreak(bool enabled, float orHigh, float orLow, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool longSig = enabled and not na(orHigh) and high > orHigh and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and not na(orLow) and low < orLow and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? (na(orLow) ? low : orLow) : (na(orHigh) ? high : orHigh)
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_ORBRK" : sinal ? "SIG_ORBRK|BAD_STOP" : ""
+    f_mkCand("ORBRK", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 06 — OR Fade (ORFAD)
+// =========================================================
+export cand_orFade(bool enabled, float orHigh, float orLow, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool inside = not na(orHigh) and not na(orLow) and high < orHigh and low > orLow
+    bool longSig = enabled and inside and close > open and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and inside and close < open and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? orLow : orHigh
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_ORFAD" : sinal ? "SIG_ORFAD|BAD_STOP" : ""
+    f_mkCand("ORFAD", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 07 — Reteste (RETEST)
+// =========================================================
+export cand_retest(bool enabled, float nivel, float toleranciaAbs, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float dist = na(nivel) ? 10e10 : math.abs(close - nivel)
+    bool longSig = enabled and not na(nivel) and dist <= toleranciaAbs and close > open and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and not na(nivel) and dist <= toleranciaAbs and close < open and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? (nivel - toleranciaAbs) : (nivel + toleranciaAbs)
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_RETEST" : sinal ? "SIG_RETEST|BAD_STOP" : ""
+    f_mkCand("RETEST", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 08 — VWAP Track (VTRACK)
+// =========================================================
+export cand_vtrack(bool enabled, float toleranciaPct, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float vwapVal = ta.vwap
+    float distPct = vwapVal == 0.0 ? 1e6 : math.abs(close - vwapVal) / vwapVal
+    bool longSig = enabled and distPct <= toleranciaPct and close > vwapVal and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and distPct <= toleranciaPct and close < vwapVal and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = vwapVal
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_VTRACK" : sinal ? "SIG_VTRACK|BAD_STOP" : ""
+    f_mkCand("VTRACK", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 09 — BoPB (BOPB)
+// =========================================================
+export cand_bopb(bool enabled, float nivelBreak, float toleranciaPB, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool longCond = not na(nivelBreak) and high > nivelBreak and low <= nivelBreak * (1.0 + toleranciaPB) and close > nivelBreak
+    bool shortCond = not na(nivelBreak) and low < nivelBreak and high >= nivelBreak * (1.0 - toleranciaPB) and close < nivelBreak
+    bool longSig = enabled and longCond and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and shortCond and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = nivelBreak
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_BOPB" : sinal ? "SIG_BOPB|BAD_STOP" : ""
+    f_mkCand("BOPB", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 10 — BOS Continuation (BOSCONT)
+// =========================================================
+export cand_bosCont(bool enabled, float estrutura, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool longSig = enabled and not na(estrutura) and high > estrutura and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and not na(estrutura) and low < estrutura and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = estrutura
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_BOSCONT" : sinal ? "SIG_BOSCONT|BAD_STOP" : ""
+    f_mkCand("BOSCONT", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 11 — Larry Williams Bars (LWBARS)
+// =========================================================
+export cand_lwbars(bool enabled, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    bool longCond = close > open and close[1] > open[1] and close[2] < open[2]
+    bool shortCond = close < open and close[1] < open[1] and close[2] > open[2]
+    bool longSig = enabled and longCond and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and shortCond and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low : high
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_LWBARS" : sinal ? "SIG_LWBARS|BAD_STOP" : ""
+    f_mkCand("LWBARS", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 12 — NR7 Breakout (NR7)
+// =========================================================
+export cand_nr7(bool enabled, int lookback, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float rng = high - low
+    float minRng = ta.lowest(high - low, lookback)
+    bool isNr = rng <= minRng + syminfo.mintick
+    bool longSig = enabled and isNr[1] and high > high[1] and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and isNr[1] and low < low[1] and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low[1] : high[1]
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_NR7" : sinal ? "SIG_NR7|BAD_STOP" : ""
+    f_mkCand("NR7", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 13 — Trend Pullback EMA (EMAPB)
+// (corrigido: ta.lowest/ta.highest fora de ternário)
+// =========================================================
+export cand_emaPullback(bool enabled, int atrLen, int emaFast, int emaSlow, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float ef = ta.ema(close, emaFast)
+    float es = ta.ema(close, emaSlow)
+    bool trendUp = ef > es
+    bool trendDn = ef < es
+    bool pullToFastL = trendUp and low <= ef
+    bool pullToFastS = trendDn and high >= ef
+    bool longSig = enabled and pullToFastL and close > open and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and pullToFastS and close < open and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopLow5 = ta.lowest(low, 5)
+    float stopHigh5 = ta.highest(high, 5)
+    float stopBase = dir == 1 ? stopLow5 : stopHigh5
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_EMAPB" : sinal ? "SIG_EMAPB|BAD_STOP" : ""
+    f_mkCand("EMAPB", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 14 — EMA Cross (EMAX)
+// (corrigido: ta.lowest/ta.highest fora de ternário)
+// =========================================================
+export cand_emaCross(bool enabled, int atrLen, int emaFast, int emaSlow, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float ef = ta.ema(close, emaFast)
+    float es = ta.ema(close, emaSlow)
+    bool longSig = enabled and ta.crossover(ef, es) and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and ta.crossunder(ef, es) and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopLow5 = ta.lowest(low, 5)
+    float stopHigh5 = ta.highest(high, 5)
+    float stopBase = dir == 1 ? stopLow5 : stopHigh5
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_EMAX" : sinal ? "SIG_EMAX|BAD_STOP" : ""
+    f_mkCand("EMAX", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 15 — RSI Pullback (RSIPB)
+// =========================================================
+export cand_rsiPullback(bool enabled, int atrLen, int rsiLen, float rsiPullLong, float rsiPullShort, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float r = ta.rsi(close, rsiLen)
+    bool longSig = enabled and r < rsiPullLong and close > open and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and r > rsiPullShort and close < open and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low : high
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_RSIPB" : sinal ? "SIG_RSIPB|BAD_STOP" : ""
+    f_mkCand("RSIPB", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 16 — Bollinger Squeeze Break (BBSQ)
+// =========================================================
+export cand_bbSqueeze(bool enabled, int atrLen, int bbLen, float bbMult, int squeezeLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float basis = ta.sma(close, bbLen)
+    float dev = ta.stdev(close, bbLen) * bbMult
+    float upper = basis + dev
+    float lower = basis - dev
+    float bbw = (upper - lower) / (basis == 0.0 ? 1.0 : basis)
+    float bbwMin = ta.lowest(bbw, squeezeLen)
+    bool squeeze = bbw <= bbwMin + 0.0000001
+    bool longSig = enabled and squeeze[1] and close > upper and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and squeeze[1] and close < lower and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? lower : upper
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_BBSQ" : sinal ? "SIG_BBSQ|BAD_STOP" : ""
+    f_mkCand("BBSQ", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 17 — Trendline Proxy Break (TLBRK)
+// =========================================================
+export cand_tlBreak(bool enabled, int atrLen, int pivotLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float ph = ta.pivothigh(high, pivotLen, pivotLen)
+    float pl = ta.pivotlow(low, pivotLen, pivotLen)
+    float lastPH = ta.valuewhen(not na(ph), ph, 0)
+    float lastPL = ta.valuewhen(not na(pl), pl, 0)
+    bool longSig = enabled and not na(lastPH) and close > lastPH and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and not na(lastPL) and close < lastPL and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? lastPL : lastPH
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_TLBRK" : sinal ? "SIG_TLBRK|BAD_STOP" : ""
+    f_mkCand("TLBRK", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 18 — Turtle Soup (TURTLESOUP)
+// (falha de rompimento Donchian: rompe e volta para dentro)
+// =========================================================
+export cand_turtleSoup(bool enabled, int len, int atrLen, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float donHigh = ta.highest(high, len)
+    float donLow = ta.lowest(low, len)
+    bool failLong = high > donHigh[1] and close < donHigh[1]
+    bool failShort = low < donLow[1] and close > donLow[1]
+    bool longSig = enabled and failShort and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and failLong and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low : high
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_TURTLESOUP" : sinal ? "SIG_TURTLESOUP|BAD_STOP" : ""
+    f_mkCand("TURTLESOUP", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)
+
+// =========================================================
+// MÉTODO 19 — Three Bar Play (3BP)
+// (corrigido: f_forcaBase fora de ternário, já vinha do seu ajuste)
+// =========================================================
+export cand_threeBarPlay(bool enabled, int atrLen, float minCorpoExp, float maxCorpoPB, float minBodyRatio, int minStopTicks, float maxStopAtr) =>
+    float c1 = math.abs(close[2] - open[2])
+    float a1 = high[2] - low[2]
+    float c2 = math.abs(close[1] - open[1])
+    float a2 = high[1] - low[1]
+    bool bullExp = close[2] > open[2] and a1 > 0.0 and c1 / a1 >= minCorpoExp
+    bool bearExp = close[2] < open[2] and a1 > 0.0 and c1 / a1 >= minCorpoExp
+    bool smallPB = a2 > 0.0 and c2 / a2 <= maxCorpoPB
+    bool longSig = enabled and bullExp and smallPB and close > high[2] and f_candleValido(minBodyRatio)
+    bool shortSig = enabled and bearExp and smallPB and close < low[2] and f_candleValido(minBodyRatio)
+    int dir = longSig ? 1 : shortSig ? -1 : 0
+    bool sinal = dir != 0
+    float entry = sinal ? close : na
+    float stopBase = dir == 1 ? low[1] : high[1]
+    float stop = sinal ? (dir == 1 ? (stopBase - syminfo.mintick) : (stopBase + syminfo.mintick)) : na
+    bool okStop = sinal and f_stopValido(dir, entry, stop, atrLen, minStopTicks, maxStopAtr)
+    float forcaCalc = f_forcaBase(dir, entry, stop, atrLen)
+    float forca = okStop ? forcaCalc : 0.0
+    string flags = okStop ? "SIG_3BP" : sinal ? "SIG_3BP|BAD_STOP" : ""
+    f_mkCand("3BP", dir, okStop, "MKT", entry, "STOP", stop, forca, flags)

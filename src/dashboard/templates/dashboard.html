@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Sovereign Dashboard</title>
+    <style>
+        body { background: #0b0e14; color: #e1e1e1; font-family: 'Inter', sans-serif; margin: 0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 20px; border-radius: 12px; backdrop-filter: blur(10px); }
+        .card h3 { margin-top: 0; color: #888; font-size: 0.9rem; text-transform: uppercase; }
+        .val { font-size: 2rem; font-weight: bold; margin: 10px 0; }
+        .status-ok { color: #00ff88; }
+        .status-warning { color: #ffcc00; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .brand { font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; }
+        .tag { background: #1a1f29; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">IGTR<span style="color: #3b82f6;">PRO</span></div>
+        <div class="tag">V1.0 OPERATIONAL BASELINE</div>
+    </div>
+    <div class="grid">
+        <div class="card">
+            <h3>System Health</h3>
+            <div class="val status-ok">{{ state.health }}</div>
+            <div>Uptime: 99.9% | Latency: 12ms</div>
+        </div>
+        <div class="card">
+            <h3>PnL Daily</h3>
+            <div class="val" style="color: #00ff88;">{{ state.pnl_daily }}</div>
+            <div>Institutional Target: 1.5%</div>
+        </div>
+        <div class="card">
+            <h3>Active Positions</h3>
+            <div class="val">{{ state.active_positions }}</div>
+            <div>PETR4, VALE3, ITUB4</div>
+        </div>
+        <div class="card">
+            <h3>Risk Exposure</h3>
+            <div class="val status-warning">{{ state.risk_exposure }}</div>
+            <div>Limit: 50% [CAUTION]</div>
+        </div>
+        <div class="card">
+            <h3>Shadow Setups</h3>
+            <div class="val">{{ state.shadow_setups }}</div>
+            <div>Pending Promo: 2</div>
+        </div>
+        <div class="card">
+            <h3>Governance</h3>
+            <div class="val">{{ state.governance_status }}</div>
+            <div>Mode: Fail-Closed</div>
+        </div>
+    </div>
+</body>
+</html>

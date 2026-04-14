@@ -1,0 +1,50 @@
+:root {
+    --bg-main: #05070a;
+    --bg-panel: #0d1117;
+    --border-dim: #21262d;
+    --text-bright: #f0f6fc;
+    --text-muted: #8b949e;
+    --market-up: #3fb950;
+    --market-down: #f85149;
+    --accent-blue: #58a6ff;
+    --glow-intensity: rgba(88, 166, 255, 0.2);
+}
+
+body {
+    background: var(--bg-main);
+    color: var(--text-bright);
+    font-family: 'Inter', 'Roboto Mono', monospace;
+    margin: 0;
+    overflow: hidden;
+}
+
+.command-center {
+    display: grid;
+    grid-template-areas: 
+        "header header header"
+        "nav metrics signals"
+        "nav factory signals";
+    grid-template-columns: 240px 1fr 400px;
+    grid-template-rows: 60px 200px 1fr;
+    height: 100vh;
+}
+
+.header { grid-area: header; border-bottom: 1px solid var(--border-dim); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+.nav { grid-area: nav; border-right: 1px solid var(--border-dim); padding: 20px; }
+.metrics { grid-area: metrics; padding: 20px; border-bottom: 1px solid var(--border-dim); display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+.factory { grid-area: factory; padding: 20px; overflow-y: auto; }
+.signals { grid-area: signals; border-left: 1px solid var(--border-dim); padding: 20px; background: #010409; }
+
+.panel { background: var(--bg-panel); border: 1px solid var(--border-dim); border-radius: 4px; padding: 15px; }
+.kpi-title { color: var(--text-muted); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; margin-bottom: 5px; }
+.kpi-value { font-size: 1.8rem; font-weight: 700; font-family: 'Inter'; letter-spacing: -1px; }
+
+.signal-card { border-left: 3px solid var(--accent-blue); background: rgba(88, 166, 255, 0.05); margin-bottom: 15px; padding: 15px; }
+.signal-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+
+.progress-bar-container { height: 4px; background: #30363d; border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.progress-fill { height: 100%; transition: width 0.5s ease; }
+
+.director-badge { font-size: 0.65rem; padding: 2px 6px; border-radius: 2px; border: 1px solid var(--border-dim); margin-right: 5px; background: #161b22; }
+
+.entry-point { color: var(--market-up); font-weight: 800; font-family: 'Roboto Mono'; }

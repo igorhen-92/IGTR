@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Institutional BI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">IGTR Institutional</div>
+            <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Business Intelligence</div>
+            <div class="nav-item active" id="nav-ranking">Setup Validation Universe</div>
+            <div class="nav-item" id="nav-health">System Health & Risk</div>
+        </aside>
+
+        <!-- MAIN APP -->
+        <main class="main-content">
+            <div class="topbar">
+                <div class="mono" style="color: var(--text-secondary);">ENV: PROD_SOVEREIGN</div>
+                <div style="display:flex; align-items:center; gap: 8px;">
+                    <div style="width:8px; height:8px; border-radius:50%; background: var(--semantic-positive);"></div>
+                    <span style="font-size: 12px; font-weight: 500;">Gateway Synced</span>
+                </div>
+            </div>
+
+            <!-- VIEW: SETUP RANKING -->
+            <div id="view-ranking" class="view-content view-container">
+                <h1>Setup Validation Universe</h1>
+                <div class="subtitle">Ranking of institutional setups discovered and validated by the Engine. Trades are logical consequences of valid setups.</div>
+                
+                <!-- Global Filters -->
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <span class="filter-label">Asset</span>
+                        <select><option>ALL B3-50</option><option>PETR4</option><option>VALE3</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">Regime</span>
+                        <select><option>ANY</option><option>Bull Trend</option><option>Mean Reversion</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">Period</span>
+                        <select><option>D1 / H4</option><option>H1 / M15</option></select>
+                    </div>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Setup ID</th>
+                            <th>Description</th>
+                            <th>Type</th>
+                            <th>Sharpe</th>
+                            <th>Expectancy</th>
+                            <th>Max DD</th>
+                            <th>Classification</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: SETUP DETAIL (8 TABS) -->
+            <div id="view-setup-detail" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 id="detail-title">Loading...</h1>
+                        <div id="detail-subtitle" class="subtitle">...</div>
+                    </div>
+                    <button onclick="navigateTo('view-ranking')" style="background:transparent; border:1px solid var(--border-strong); color:var(--text-primary); padding: 6px 16px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans);">Back to Universe</button>
+                </div>
+
+                <!-- AgentAnalytics Curation -->
+                <div id="analytics-curation" class="panel mb-4" style="border-color: var(--semantic-info);">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- 8 Tabs Strategy -->
+                <div class="tabs-header">
+                    <div class="tab-btn active" data-tab="tab-1">Overview</div>
+                    <div class="tab-btn" data-tab="tab-2">Performance</div>
+                    <div class="tab-btn" data-tab="tab-3">Asset Breakdown</div>
+                    <div class="tab-btn" data-tab="tab-4">Regime Analysis</div>
+                    <div class="tab-btn" data-tab="tab-5">Execution Quality</div>
+                    <div class="tab-btn" data-tab="tab-6">Risk Protocol</div>
+                    <div class="tab-btn" data-tab="tab-7">Robustness & Edge</div>
+                    <div class="tab-btn" data-tab="tab-8">Governance View</div>
+                </div>
+
+                <!-- Tab 1: Overview -->
+                <div id="tab-1" class="tab-content active">
+                    <div class="grid-3">
+                        <div class="panel">
+                            <div class="panel-header">Overall Edge Score</div>
+                            <div class="kpi-value mono" id="tab1-score">-</div>
+                            <div class="score-bar"><div class="score-fill" style="width: 92%; background: var(--semantic-info);"></div></div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-header">Simulated Sharpe</div>
+                            <div class="kpi-value mono" id="tab1-sharpe">-</div>
+                            <div class="kpi-sub">Risk-adjusted return vs B3 baseline</div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-header">Historical Win Rate</div>
+                            <div class="kpi-value mono" id="tab1-winrate">-</div>
+                            <div class="kpi-sub">Over 500 validated occurrences</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2 to 8 skeletons to prove architecture -->
+                <div id="tab-2" class="tab-content">
+                    <div class="panel"><div class="panel-header">Performance Curve & PnL</div><div class="text-muted">Data visualization matrix renders here.</div></div>
+                </div>
+                <div id="tab-3" class="tab-content">
+                    <div class="panel"><div class="panel-header">Asset Dispersion Heatmap</div><div class="text-muted">Multi-asset correlation renders here.</div></div>
+                </div>
+                <div id="tab-4" class="tab-content">
+                    <div class="panel"><div class="panel-header">Market Regime Resilience</div><div class="text-muted">Bull/Bear/Sideways performance split.</div></div>
+                </div>
+                <div id="tab-5" class="tab-content">
+                    <div class="panel"><div class="panel-header">MAE / MFE (Execution Quality)</div><div class="text-muted">Maximum Adverse/Favorable Excursion analysis.</div></div>
+                </div>
+                <div id="tab-6" class="tab-content">
+                    <div class="panel"><div class="panel-header">Drawdown & Recovery Dynamics</div><div class="text-muted">Risk of ruin simulations.</div></div>
+                </div>
+                <div id="tab-7" class="tab-content">
+                    <div class="panel"><div class="panel-header">Walk-Forward IS/OS Gap</div><div class="text-muted">Overfit penalization score.</div></div>
+                </div>
+                <div id="tab-8" class="tab-content">
+                    <div class="panel" style="border-color: var(--semantic-warning);">
+                        <div class="panel-header">Council & Directorate Deliberation</div>
+                        <div class="mono text-warning bg-black p-2 mt-4" style="padding: 12px; background: #000; border-radius: 4px;">
+                            [RISK_DIRECTOR]: Approved. Volatility within limits.<br>
+                            [ALPHA_DIRECTOR]: Approved. Edge is persistent across sectors.<br>
+                            [COUNCIL_VERDICT]: SIZING_LIMITED pending out-of-sample forward test.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW: SYSTEM HEALTH -->
+            <div id="view-health" class="view-content view-container hidden">
+                <h1>System Health & Global Risk</h1>
+                <div class="subtitle">Real-time architectural state and physical exposure.</div>
+                
+                <div class="grid-3 mt-4">
+                    <div class="panel">
+                        <div class="panel-header">Global Risk Vault</div>
+                        <div class="kpi-value mono text-negative" id="health-risk">-</div>
+                        <div class="kpi-sub">Total capital at risk</div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header">Gross Exposure</div>
+                        <div class="kpi-value mono" id="health-exposure">-</div>
+                        <div class="kpi-sub">Market capacity utilized</div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header">Control Plane Protocol</div>
+                        <div class="kpi-value mono text-positive" id="health-status">-</div>
+                        <div class="kpi-sub">Lock status</div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/static/js/app_v4.js"></script>
+</body>
+</html>

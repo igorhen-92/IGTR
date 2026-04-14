@@ -1,0 +1,36 @@
+=== IGTR DASHBOARD RESPONSE - 2026-04-02 01:38 ===
+
+[ENDPOINT] GET http://127.0.0.1:8000/api/health
+[STATUS]   200 OK
+[CONTENT]
+{
+  "status": "DATA_PIPELINE_OK",
+  "count": 70,
+  "metadata": {
+    "source": "SOVEREIGN_HDF5",
+    "window": "24 Months (Sovereign)",
+    "last_sync": "Sovereign Runtime",
+    "age_hours": 43.82,
+    "quality_score": 1.0,
+    "engine_version": "V14.7-REC3-Sovereign",
+    "sync_status": "STREAMS_HEALTHY"
+  },
+  "global_risk": 4.2,
+  "gross_exposure": 42.8,
+  "reconciliation": "✅ SSUCESSO",
+  "latency": "43.82h ago"
+}
+
+---
+
+[ENDPOINT] GET http://127.0.0.1:8000/api/v14/setups
+[STATUS]   200 OK
+[SETUP COUNT] 70 setups retornados
+
+---
+
+[CLASSIFICAÇÃO]
+✅ Dashboard:   OK
+✅ HTTP 200:    OK
+✅ Setups:      70 carregados
+✅ Health:      STREAMS_HEALTHY

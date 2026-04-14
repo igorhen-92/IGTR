@@ -1,0 +1,29 @@
+=== IGTR ENV CHECK - 2026-04-02 01:38 ===
+
+[PYTHON]
+Python 3.12.x (via .venv)
+
+[UVICORN]         0.42.0   ✅
+[FASTAPI]         0.135.1  ✅
+[H5PY]            3.16.0   ✅
+[JINJA2]          3.1.6    ✅
+
+[PYTHONPATH]      .
+[PYTHONIOENCODING] utf-8
+[PYTHONUTF8]      1
+
+[DATA_PATH]
+C:\Users\igorh\OneDrive\Documentos\IGTR\src\dashboard\data\hml
+
+[DATA_PATH exists] True
+[setups_prod.json] PRESENTE (791,206 bytes)
+
+[PORT 8000 Status] OPEN — LISTENING
+[API /api/health]  200 OK
+[API /api/v14/setups] 200 OK — 70 setups
+
+[CONTRACTS]
+SovereignSetupList  ✅ (adicionada em contracts.py)
+TickIngestionManager ❌ (import removido de app.py — módulo inexistente)
+
+[STATUS FINAL] ✅ AMBIENTE VÁLIDO — DASHBOARD OPERACIONAL

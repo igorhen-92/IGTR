@@ -1,0 +1,129 @@
+import os
+import uuid
+from datetime import datetime
+from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey
+from sqlalchemy.orm import sessionmaker, declarative_base, relationship
+
+Base = declarative_base()
+
+class EvolutionJob(Base):
+    __tablename__ = 'evolution_jobs'
+    
+    job_id = Column(String, primary_key=True)
+    setup_id = Column(String, nullable=False)
+    asset = Column(String, nullable=False)
+    current_phase = Column(Integer, default=1)
+    current_wave = Column(Integer, default=1)
+    status = Column(String, default='PENDING') # PENDING, RUNNING, COMPLETED, FAILED
+    started_at = Column(DateTime, default=datetime.utcnow)
+    finished_at = Column(DateTime)
+    retry_count = Column(Integer, default=0)
+    error_log = Column(Text)
+
+class EvolutionWaveResult(Base):
+    __tablename__ = 'evolution_wave_results'
+    
+    wave_id = Column(String, primary_key=True)
+    job_id = Column(String, ForeignKey('evolution_jobs.job_id'))
+    phase = Column(Integer)
+    wave_num = Column(Integer)
+    metrics = Column(JSON)
+    gpt_m1_evaluation = Column(Text)
+    gpt_m2_suggestion = Column(Text)
+    parecer_diretoria = Column(Text)
+    best_variant_name = Column(String)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+class DailyOperationalDecision(Base):
+    __tablename__ = 'daily_operational_decisions'
+    
+    decision_id = Column(String, primary_key=True)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+    assets_count = Column(Integer)
+    shortlist_assets = Column(JSON) # List of top 3
+    full_report_json = Column(JSON) # All 66 assets
+    delivery_status = Column(JSON) # Telegram/Make results
+
+class FeedbackResult(Base):
+    __tablename__ = 'feedback_results'
+    
+    feedback_id = Column(String, primary_key=True)
+    decision_id = Column(String, ForeignKey('daily_operational_decisions.decision_id'))
+    asset = Column(String)
+    real_pnl = Column(Float)
+    real_outcome = Column(String) # GAIN, LOSS, BREAKEVEN
+    robustness_delta = Column(Float)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+class SovereignDatabaseManager:
+    """
+    W4.INST.1: Gerenciador de Banco de Dados Institucional pronto para Cloud.
+    Suporta SQLite local ou Postgres/Supabase via DATABASE_URL.
+    """
+    def __init__(self):
+        # Fallback para SQLite se DATABASE_URL não estiver presente
+        self.db_url = os.getenv("DATABASE_URL") or "sqlite:///igtr_sovereign.db"
+        self.engine = create_engine(self.db_url)
+        self.Session = sessionmaker(bind=self.engine)
+        
+        # Garantir criação de tabelas
+        Base.metadata.create_all(self.engine)
+
+    def get_session(self):
+        return self.Session()
+
+    def create_evolution_job(self, setup_id, asset):
+        session = self.get_session()
+        job_id = f"JOB-{uuid.uuid4().hex[:8].upper()}"
+        job = EvolutionJob(job_id=job_id, setup_id=setup_id, asset=asset)
+        session.add(job)
+        session.commit()
+        session.close()
+        return job_id
+
+    def update_job_status(self, job_id, status, error=None):
+        session = self.get_session()
+        job = session.query(EvolutionJob).filter_by(job_id=job_id).first()
+        if job:
+            job.status = status
+            if error: job.error_log = error
+            if status == 'COMPLETED' or status == 'FAILED':
+                job.finished_at = datetime.utcnow()
+            session.commit()
+        session.close()
+
+    def record_wave_result(self, job_id, phase, wave_num, data):
+        session = self.get_session()
+        res_id = f"WAVE-{uuid.uuid4().hex[:8].upper()}"
+        result = EvolutionWaveResult(
+            wave_id=res_id,
+            job_id=job_id,
+            phase=phase,
+            wave_num=wave_num,
+            metrics=data.get('best_variant', {}).get('metrics'),
+            gpt_m1_evaluation=data.get('gpt_post_evaluation'),
+            gpt_m2_suggestion=data.get('gpt_pre_suggestion'),
+            parecer_diretoria=data.get('parecer_diretoria'),
+            best_variant_name=data.get('best_variant', {}).get('name')
+        )
+        session.add(result)
+        session.commit()
+        session.close()
+
+    def record_decision(self, decision_id, shortlist, full_report, delivery):
+        session = self.get_session()
+        decision = DailyOperationalDecision(
+            decision_id=decision_id,
+            assets_count=len(full_report),
+            shortlist_assets=shortlist,
+            full_report_json=full_report,
+            delivery_status=delivery
+        )
+        session.add(decision)
+        session.commit()
+        session.close()
+
+if __name__ == "__main__":
+    # Teste de Inicialização
+    mgr = SovereignDatabaseManager()
+    print("✅ SovereignDatabaseManager Inicializado e Tabelas Criadas.")

@@ -1,0 +1,34 @@
+# IGTR — TEMPLATE INSTITUCIONAL DE MENSAGEM TELEGRAM (v1.0)
+
+Este template define a estrutura de dados enviada via Webhook (JSON) que deve ser mapeada no Make.com para o Telegram Bot API.
+
+## 🏛️ CABEÇALHO
+- **Data**: {{meta.date}}
+- **Ambiente**: {{market_context.environment}} ({{market_context.avg_market_change}}%)
+- **Regime**: {{market_context.environment}}
+- **Contexto IBOV**: FFORTE | NEUTRO | FRACO
+
+## 🚀 TOP TRADES (Carteira R$ 15.000)
+{{#each trades}}
+### {{asset}} ({{direction}})
+- **Setup**: {{setup_name}} (v{{setup_id}})
+- **Score**: {{composite_score}}
+- **Entrada**: R$ {{entry}} (Zona: {{entry_zone.min}} - {{entry_zone.max}})
+- **Stop**: R$ {{stop}}
+- **Target**: R$ {{target}} ({{target_pct}}%)
+- **Relação R:R**: {{rr_ratio}}
+
+---
+{{/each}}
+
+## 🧠 PLAYBOOK COMPORTAMENTAL
+- **Timing**: Melhores janelas 10:30-11:30 / 14:00-15:30.
+- **Disciplina**: Entrar apenas se estiver dentro da Zona de Entrada.
+- **Risco**: R$ {{portfolio_metrics.total_risk_brl}} ({{portfolio_metrics.total_risk_pct}}%)
+
+## 📡 NOTAS OPERACIONAIS
+- Verificar gap na abertura (>2% reavaliar).
+- Manter stop rígido e não remover Ordens de Venda de stop.
+- Fim do pregao: reavaliar posições abertas.
+
+🔗 Relatório completo: {{meta.report_url}}

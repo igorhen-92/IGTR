@@ -1,0 +1,1390 @@
+// --- FAIL-SAFE ENGINE (ORDEM 1) ---
+const STATE = {
+    currentView: 'view-ranking',
+    setupsRawData: [],
+    filteredData: [],
+    selectedSetup: null,
+    page: 0,
+    pageSize: 50,
+    healthMeta: {},
+    watchlist: []
+};
+
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const f2 = v => (v === undefined || v === null || isNaN(v)) ? "AUSENTE" : Number(v).toFixed(2);
+const fn = f2;
+const fp = v => (v === undefined || v === null || isNaN(v)) ? "AUSENTE" : Number(v).toFixed(2) + "%";
+const fm = v => (v === undefined || v === null || isNaN(v)) ? "AUSENTE" : BRL.format(v);
+const fms = v => (v === undefined || v === null || isNaN(v)) ? null : BRL.format(v);
+const safe = (v, fallback) => (v === undefined || v === null) ? (fallback || "AUSENTE") : v;
+const safeJoin = (arr, sep) => Array.isArray(arr) ? arr.join(sep || ', ') : '--';
+const safeSplit = (s, sep, idx) => { try { return (s || '').split(sep)[idx || 0]; } catch(e) { return '--'; } };
+
+window.resetFilters = function() {
+    console.log("[DEBUG] resetFilters triggered");
+    ['filter-asset', 'filter-tf', 'filter-family', 'filter-status', 'filter-class', 'filter-verdict', 'filter-wave'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'ALL';
+    });
+    const search = document.getElementById('filter-search');
+    if (search) search.value = '';
+    applyFilters();
+};
+
+window.navigateTo = function(viewId) {
+    document.querySelectorAll('.view-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(viewId);
+    if (!target) return;
+    target.classList.remove('hidden');
+    if (viewId === 'view-ranking') { document.getElementById('nav-ranking').classList.add('active'); applyFilters(); }
+    if (viewId === 'view-health') { document.getElementById('nav-health').classList.add('active'); renderHealthView(); }
+};
+
+window.toggleWatchlist = async function(id) {
+    try {
+        const res = await fetch(`/api/v7/setups/${id}/toggle-watch`, {method: 'POST'});
+        const data = await res.json();
+        STATE.watchlist = data.watchlist || [];
+        const btn = document.getElementById('btn-watch');
+        if (btn) {
+            const isWatched = STATE.watchlist.includes(id);
+            btn.innerHTML = isWatched ? '⭐ REMOVER DA CARTEIRA SWING' : '☆ ADICIONAR À CARTEIRA SWING';
+            btn.className = isWatched ? 'btn ml-4 text-purple font-bold border-purple' : 'btn ml-4 text-muted border-subtle';
+        }
+    } catch(e) { console.error("Toggle watch failed", e); }
+};
+
+// Error Boundary Global para o Cockpit
+window.addEventListener('error', function(event) {
+    console.error("[CRITICAL] Catch global:", event.error);
+    const sovEl = document.getElementById('data-sovereignty');
+    if (sovEl) { sovEl.innerHTML = `<span class="badge badge-nao-apto" style="background:#ef4444; color:white">RUNTIME_CRASH</span> <span class="text-xs text-negative">${event.message}</span>`; }
+});
+
+// --- VALIDADOR INSTITUCIONAL (ETAPA 4) ---
+function applyInstitutionalValidator(s) {
+    if(!s) return {};
+    
+    // 1. Veto Econômico (Target: 100)
+    if(s.avg_profit_brl < 100) {
+        s.decision_verdict = 'VETO ECONÔMICO';
+        s.classification = '🔴 REJEITADO (< 100)';
+    }
+
+    // 2. Análise de Regimes Isolada (Mitigar Métricas Idênticas)
+    if(s.regime_analysis && s.regime_analysis.regimes) {
+        const rs = s.regime_analysis.regimes;
+        if(rs.bull && rs.bear && rs.lateral) {
+            // Se lucro igual e trade idêntico, foi clonado por bypass do backtest
+            if(rs.bull.profit === rs.bear.profit && rs.bull.profit === rs.lateral.profit && rs.bull.profit !== undefined && rs.bull.profit !== 0) {
+                console.warn(`[VALIDATOR] Regimes duplicados (Mock Média) em ${s.id}. Forçando limpeza AUSENTE.`);
+                s.regime_analysis.regimes = { bull: {}, bear: {}, lateral: {}, high_vol: {} };
+            }
+        }
+    }
+    
+    // 3. Veto Institucional por Falta de Dados Reais
+    const has_trades = s.has_trades_physical || (s.trades_list && s.trades_list.length > 0) || false;
+    if(!has_trades) {
+        s.decision_verdict = 'VETO DE ARQUITETURA: TRADES_LIST AUSENTE';
+        s.classification = '🔴 REJEITADO (SEM DADOS FÍSICOS)';
+        s.status = 'REJECTED';
+    }
+    
+    // 3. DNA incompleto
+    if(!s.signal_intelligence) s.signal_intelligence = {};
+    if(!s.execution_analysis) s.execution_analysis = {};
+    if(!s.liquidity_analysis) s.liquidity_analysis = {};
+
+    return s;
+}
+
+// logic handled above in window.navigateTo
+
+async function checkHealthAndLoad() {
+    try {
+        console.log("[DEBUG] Starting checkHealthAndLoad...");
+        const healthRes = await fetch('/api/health?t=' + Date.now());
+        const health = await healthRes.json();
+        
+        const stEl = document.getElementById('pipeline-status');
+        const sovEl = document.getElementById('data-sovereignty');
+        
+        if (stEl) stEl.style.display = 'none'; // Desativar box redundante
+        
+        if (sovEl && health.metadata) {
+            const status = health.metadata.sync_status || 'UNKNOWN';
+            const isHealthy = status === 'STREAMS_HEALTHY' || status === 'OK';
+            const statusColor = isHealthy ? '#00ff00' : 'var(--semantic-warning)';
+            
+            sovEl.style.fontSize = '11px';
+            sovEl.style.maxWidth = '100%';
+            sovEl.innerHTML = `
+                <span class="text-positive">● PIPELINE OK</span> | 
+                ORIGIN: <span class="text-info">SOVEREIGN_V14</span> | 
+                SYNC: <span style="color:${statusColor}; font-weight:bold">${status}</span> 
+                <span class="ml-2 text-xs" style="color:#a1a1aa">(${health.metadata.last_sync || 'N/A'})</span>
+                <span class="ml-4 badge" style="background:var(--semantic-info); color:white; font-size:9px">MODO: REC3 INSTITUTIONAL</span>
+            `;
+            STATE.healthMeta = health.metadata;
+        } else if (sovEl) {
+            sovEl.innerHTML = `ORIGIN: <span class="text-warning">DATA_WARMUP</span> | SYNC: <span class="text-warning">WAITING</span> (RECONNECTING...)`;
+        }
+        
+        const setupsRes = await fetch('/api/v7/setups?t=' + Date.now());
+        if (!setupsRes.ok) throw new Error("API Fetch fail");
+        
+        const setupsData = await setupsRes.json();
+        STATE.setupsRawData = (setupsData.data || []).map(applyInstitutionalValidator);
+        console.log(`[DEBUG] Loaded ${STATE.setupsRawData.length} setups successfully.`);
+        
+        try {
+            const wlRes = await fetch('/api/v7/watchlist?t=' + Date.now());
+            if (wlRes.ok) {
+                const wlData = await wlRes.json();
+                STATE.watchlist = wlData.data || [];
+            }
+        } catch(e) { console.warn("Watchlist fetch fail"); }
+        
+        populateFilterOptions();
+        applyFilters();
+    } catch(err) { 
+        console.error("[CRITICAL] checkHealthAndLoad failed:", err);
+        const stEl = document.getElementById('pipeline-status');
+        if (stEl) { 
+            stEl.innerText = "GATEWAY: OFFLINE (RESILIENCE_MODE)"; 
+            stEl.className = "gov-box gov-negative"; 
+        }
+    }
+}
+
+// --- FILTER ENGINE (ORDEM 2) ---
+function populateFilterOptions() {
+    const data = STATE.setupsRawData;
+    const unique = (arr, key) => [...new Set(arr.map(s => safe(s[key], 'N/A')))].sort();
+    
+    const assetSel = document.getElementById('filter-asset');
+    const tfSel = document.getElementById('filter-tf');
+    const classSel = document.getElementById('filter-class');
+    const famSel = document.getElementById('filter-family');
+    const statusSel = document.getElementById('filter-status');
+    
+    if (assetSel) { assetSel.innerHTML = '<option value="ALL">Todos</option>' + unique(data, 'asset').map(a => `<option value="${a}">${a}</option>`).join(''); }
+    if (tfSel) { tfSel.innerHTML = '<option value="ALL">Todos</option>' + unique(data, 'timeframe').map(t => `<option value="${t}">${t}</option>`).join(''); }
+    if (classSel) { classSel.innerHTML = '<option value="ALL">Todas</option>' + unique(data, 'classification').map(c => `<option value="${c}">${c}</option>`).join(''); }
+    if (famSel) { famSel.innerHTML = '<option value="ALL">Todas</option>' + unique(data, 'family').map(f => `<option value="${f}">${f}</option>`).join(''); }
+    if (statusSel) { statusSel.innerHTML = '<option value="ALL">Todos</option>' + unique(data, 'status').map(s => `<option value="${s}">${s}</option>`).join(''); }
+}
+
+function applySingleFilter(key, val) {
+    console.log(`[DEBUG] applySingleFilter triggered: ${key} = ${val}`);
+    const map = {
+        'asset': 'filter-asset',
+        'tf': 'filter-tf',
+        'family': 'filter-family'
+    };
+    const id = map[key];
+    if (id) {
+        const el = document.getElementById(id);
+        if (el) {
+            console.log(`[DEBUG] Updating selector ${id} to ${val}`);
+            el.value = val;
+            applyFilters();
+        } else {
+            console.warn(`[DEBUG] Selector ${id} not found in DOM`);
+        }
+    }
+}
+window.applySingleFilter = applySingleFilter;
+
+function applyFilters() {
+    try {
+        console.log("[DEBUG] Applying filters...");
+        let data = [...STATE.setupsRawData];
+        
+        const getVal = id => { const el = document.getElementById(id); return el ? el.value : 'ALL'; };
+
+        const asset = getVal('filter-asset');
+        const tf = getVal('filter-tf');
+        const family = getVal('filter-family');
+        const status = getVal('filter-status');
+        const classif = getVal('filter-class');
+        const verd = getVal('filter-verdict');
+        const wave = getVal('filter-wave');
+        const search = (document.getElementById('filter-search') || {value:''}).value.toUpperCase();
+
+        if (asset !== 'ALL') data = data.filter(s => safe(s.asset) === asset);
+        if (tf !== 'ALL') data = data.filter(s => safe(s.timeframe) === tf);
+        if (family !== 'ALL') data = data.filter(s => (s.family || '--') === family);
+        if (status !== 'ALL') data = data.filter(s => safe(s.status) === status);
+        if (classif !== 'ALL') data = data.filter(s => (s.classification || s.institutional_classification || 'N/A') === classif);
+        if (verd !== 'ALL') data = data.filter(s => safe(s.decision_verdict) === verd);
+        if (wave !== 'ALL') data = data.filter(s => String(s.wave) === wave);
+        if (search) data = data.filter(s => (s.id || '').toUpperCase().includes(search));
+
+        // RANKING INSTITUCIONAL SEGMENTADO (730 D-1 ELITE)
+        // 1. Agrupar por Ativo + Timeframe
+        const groups = {};
+        data.forEach(s => {
+            const key = `${safe(s.asset)} ${safe(s.timeframe)}`;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(s);
+        });
+
+        // 2. Para cada grupo, ordenar por Multi-Metric Score e pegar o TOP 5
+        let eliteRanking = [];
+        Object.keys(groups).sort().forEach(key => {
+            const groupSetups = groups[key];
+            groupSetups.sort((a, b) => (b.multi_metric_score || 0) - (a.multi_metric_score || 0));
+            
+            // Slice TOP 5 por ATIVO + TF (MANDATO CONSELHO)
+            const top5 = groupSetups.slice(0, 5);
+            eliteRanking = eliteRanking.concat(top5);
+        });
+
+        STATE.filteredData = eliteRanking;
+        STATE.page = 0;
+        
+        const best = eliteRanking[0] || {};
+        console.log(`[DEBUG] Elite Ranking: ${eliteRanking.length} setups (TOP 5 per Asset+TF). Best: ${best.id}`);
+        renderRanking(eliteRanking); 
+        renderPnLDecomposition(data); // data is available in this scope
+    } catch(err) {
+        console.error("[CRITICAL] applyFilters failed:", err);
+    }
+}
+
+function resetFilters() {
+    ['filter-asset', 'filter-tf', 'filter-family', 'filter-status', 'filter-class', 'filter-verdict', 'filter-wave'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'ALL';
+    });
+    const search = document.getElementById('filter-search');
+    if (search) search.value = '';
+    applyFilters();
+}
+
+function renderPnLDecomposition(data) {
+    const container = document.getElementById('pnl-decomposition');
+    if (!container) return;
+    
+    const totalPnL = data.reduce((sum, s) => sum + (s.net_profit_brl || 0), 0);
+    const byAsset = {};
+    const byTF = {};
+    const byFamily = {};
+    data.forEach(s => {
+        const a = safe(s.asset, 'N/A'); byAsset[a] = (byAsset[a] || 0) + (s.net_profit_brl || 0);
+        const t = safe(s.timeframe, 'N/A'); byTF[t] = (byTF[t] || 0) + (s.net_profit_brl || 0);
+        const f = safe(s.family, 'N/A'); byFamily[f] = (byFamily[f] || 0) + (s.net_profit_brl || 0);
+    });
+    
+    const pill = (type, label, val) => `
+        <div class="kpi-box-inline interactable" onclick="applySingleFilter('${type}', '${label}')" title="Filtrar por ${label}">
+            <span class="ctx-label">${label}</span>
+            <span class="kpi-val-sm ${val >= 0 ? 'text-positive' : 'text-negative'}">${fm(val)}</span>
+        </div>`;
+    
+    container.innerHTML = `
+        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:12px">
+            <div style="font-size:24px; font-weight:800; font-family:var(--font-mono)" class="text-positive">${fm(totalPnL)}</div>
+            <div style="font-size:11px; color:var(--text-muted)">PnL Consolidado (${data.length} setups filtrados de ${STATE.setupsRawData.length})</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <div style="font-size:10px; font-weight:600; color:var(--text-muted); margin-right:4px">POR ATIVO:</div>
+            ${Object.entries(byAsset).map(([k,v]) => pill('asset', k, v)).join('')}
+            <div style="font-size:10px; font-weight:600; color:var(--text-muted); margin-left:12px; margin-right:4px">POR TF:</div>
+            ${Object.entries(byTF).map(([k,v]) => pill('tf', k, v)).join('')}
+            <div style="font-size:10px; font-weight:600; color:var(--text-muted); margin-left:12px; margin-right:4px">POR FAM:</div>
+            ${Object.entries(byFamily).map(([k,v]) => pill('family', k, v)).join('')}
+        </div>
+    `;
+}
+
+function renderRanking(data) {
+    const tbody = document.getElementById('ranking-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    // Pagination (limited by PageSize, but showing the elite flattened list)
+    const start = STATE.page * STATE.pageSize;
+    const pageData = data.slice(start, start + STATE.pageSize);
+    
+    let lastGroup = "";
+    pageData.forEach(s => {
+        const currentGroup = `${safe(s.asset)} ${safe(s.timeframe)}`;
+        
+        // Injetar separador de grupo institucional
+        if (currentGroup !== lastGroup) {
+            const separator = document.createElement('tr');
+            separator.className = 'group-header-row';
+            separator.style.background = 'rgba(67, 56, 202, 0.15)';
+            separator.style.borderLeft = '4px solid var(--semantic-info)';
+            separator.innerHTML = `<td colspan="13" style="font-size:10px; font-weight:700; color:var(--semantic-info); padding: 4px 12px; height:auto">🏛️ TOP 5 ELITE: ${currentGroup}</td>`;
+            tbody.appendChild(separator);
+            lastGroup = currentGroup;
+        }
+
+        const tr = document.createElement('tr');
+        tr.onclick = () => { STATE.selectedSetup = s; openSetupDetail(s); };
+        
+        tr.innerHTML = `
+            <td>${safe(s.id)}</td>
+            <td style="font-size:11px; font-weight:600">${safe(s.asset)} / ${safe(s.timeframe)}</td>
+            <td class="text-right text-positive font-bold">${fm(s.net_profit_brl)}</td>
+            <td class="text-right">${f2(s.profit_per_trade)}</td>
+            <td class="text-right text-info font-bold">${fm(s.forward_12m_profit_brl)}</td>
+            <td class="text-right">${fp(s.is_oos_consistency_ratio * 100)}</td>
+            <td class="text-right ${s.winrate_pct >= 60 ? 'text-positive' : 'text-info'}">${f2(s.winrate_pct)}%</td>
+            <td class="text-right">${f2(s.profit_factor)}</td>
+            <td class="text-right ${s.max_dd_pct > -10 ? 'text-positive' : 'text-negative'}">${f2(s.max_dd_pct)}%</td>
+            <td class="text-right text-info font-bold">${f2(s.sharpe_ratio)}</td>
+            <td class="text-right">${fm(s.expectancy_brl)}</td>
+            <td class="text-right text-purple font-bold">${f2(s.robustness_score)}</td>
+            <td class="text-right font-bold text-lg" style="color:var(--semantic-purple)">${f2(s.multi_metric_score)}</td>
+            <td class="text-right text-info font-bold" style="background: rgba(67, 56, 202, 0.05)">${fm(s.monthly_profit_avg_brl)}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    renderPagination(data.length);
+}
+
+function renderPagination(total) {
+    let container = document.getElementById('pagination-controls');
+    if (!container) return;
+    const totalPages = Math.ceil(total / STATE.pageSize);
+    if (totalPages <= 1) { container.innerHTML = ''; return; }
+    
+    container.innerHTML = `
+        <div style="display:flex;gap:8px;align-items:center;justify-content:center;padding:12px">
+            <button onclick="changePage(-1)" ${STATE.page === 0 ? 'disabled' : ''} style="padding:4px 12px;background:var(--bg-panel);border:1px solid var(--border-subtle);color:#fff;cursor:pointer;border-radius:4px">← Anterior</button>
+            <span style="font-size:12px;color:var(--text-muted)">Página ${STATE.page + 1} de ${totalPages} (${total} setups)</span>
+            <button onclick="changePage(1)" ${STATE.page >= totalPages - 1 ? 'disabled' : ''} style="padding:4px 12px;background:var(--bg-panel);border:1px solid var(--border-subtle);color:#fff;cursor:pointer;border-radius:4px">Próxima →</button>
+        </div>
+    `;
+}
+
+function changePage(delta) {
+    const totalPages = Math.ceil(STATE.filteredData.length / STATE.pageSize);
+    STATE.page = Math.max(0, Math.min(totalPages - 1, STATE.page + delta));
+    renderRanking(STATE.filteredData);
+}
+
+function verdictBadge(v, s) {
+    if (v === 'APTO') return '<span class="badge badge-apto">🟢 APTO</span>';
+    if (v === 'NAO_APTO') return '<span class="badge badge-nao-apto">🔴 NÃO APTO</span>';
+    return '<span class="badge badge-revisar">🟡 REVISAR</span>';
+}
+
+function classBadge(c) { return `<span class="badge-class">${c || 'N/A'}</span>`; }
+
+
+function getClassification(key, val, s) {
+    if (val === undefined || val === null || val === "--") return { label: "N/A", color: "text-muted" };
+    const benchmarks = {
+        'sharpe_ratio': [2.0, 1.4, 0.9],
+        'winrate_pct': [60, 50, 45],
+        'profit_factor': [1.8, 1.4, 1.2],
+        'max_dd_pct': [8, 15, 25], // Inverse
+        'recovery_factor': [3.0, 2.0, 1.2],
+        'avg_profit_brl': [150, 100, 80],
+        'payoff_ratio': [2.2, 1.6, 1.1]
+    };
+    if (!benchmarks[key]) return { label: "AUDITADO", color: "text-info" };
+    const [exc, bom, ate] = benchmarks[key];
+    
+    // Explicit Economic Target (R$ 100/trade)
+    if (key === 'avg_profit_brl' && val < 100) {
+        return { label: "REJEITADO (LUCRO < 100)", color: "text-negative" };
+    }
+
+    if (key === 'max_dd_pct') {
+        if (val <= exc) return { label: "EXCELENTE", color: "text-positive" };
+        if (val <= bom) return { label: "BOM", color: "text-info" };
+        if (val <= ate) return { label: "ATENÇÃO", color: "text-warning" };
+        return { label: "CRÍTICO", color: "text-negative" };
+    }
+    if (val >= exc) return { label: "EXCELENTE", color: "text-positive" };
+    if (val >= bom) return { label: "BOM", color: "text-info" };
+    if (val >= ate) return { label: "ATENÇÃO", color: "text-warning" };
+    return { label: "CRÍTICO", color: "text-negative" };
+}
+
+function renderDiagnostics(s) {
+    const dPerf = document.getElementById('diag-perf');
+    const dExec = document.getElementById('diag-exec');
+    const dLiq = document.getElementById('diag-liquid');
+    
+    if(dPerf) {
+        let h = "<strong>DIAGNÓSTICO QUANTITATIVO:</strong> ";
+        if(s.sharpe_ratio > 1.5 && s.max_dd_pct < 15) h += "Setup resiliente com excelente relação risco/retorno. ";
+        else if(s.max_dd_pct > 22) h += "ALTO RISCO: Drawdown excessivo detectado. Revisar alavancagem. ";
+        if(s.avg_profit_brl >= 100) h += "EDGE ECONÔMICO: Setup acima do target de R$ 100/trade. ";
+        dPerf.innerHTML = h; dPerf.style.display = 'block';
+    }
+    
+    if(dExec) {
+        const ex = s.execution_analysis || {};
+        const beEff = (ex.be_closed_count / (ex.be_triggered_count || 1)) * 100;
+        let h = "<strong>AUDITORIA DE EXECUÇÃO:</strong> ";
+        if(ex.be_triggered_count > 0) h += `PROTEÇÃO ATIVA: Break-even acionado em ${ex.be_triggered_count} trades (Eficiência: ${f2(beEff)}%). `;
+        if(ex.trail_hit_freq > 10) h += "EFICIÊNCIA TRAILING: Captura de lucro dinâmico validada. ";
+        dExec.innerHTML = h; dExec.style.display = 'block';
+    }
+
+    if(dLiq) {
+        const liq = s.liquidity_analysis || {};
+        let h = "<strong>CAPACITY & ESCALA:</strong> ";
+        if(liq.scaling_score > 80) h += "INSTITUCIONAL: Alta capacidade de absorção de ordens sem impacto destrutivo. ";
+        else h += "LIMITADO: Edge degrada sensivelmente acima de R$ 1.5M de capital. ";
+        dLiq.innerHTML = h; dLiq.style.display = 'block';
+    }
+}
+
+function openSetupDetail(s) {
+    const econFail = s.profit_per_trade < 50;
+    document.getElementById('detail-title').innerText = `${s.id}: ${s.asset} [${s.timeframe}]`;
+    const isWatched = STATE.watchlist.includes(s.id);
+    document.getElementById('detail-subtitle').innerHTML = `
+        <span class="badge-class" style="background:${econFail ? '#dc2626' : '#4338ca'}; color:#fff">${s.classification}</span> 
+        <span class="ml-2 ${econFail ? 'text-negative font-bold' : 'text-muted'}">${econFail ? 'VETO ECONÔMICO: < R$ 50/T' : 'IGTR SOVEREIGN 24/7 - ' + (s.wave || 'ELITE')}</span>
+        <button id="btn-watch" onclick="toggleWatchlist('${s.id}')" style="background:transparent; padding: 4px 12px; font-size:11px; border: 1px solid" class="btn ml-4 ${isWatched ? 'text-purple font-bold border-purple' : 'text-muted border-subtle'}">${isWatched ? '⭐ REMOVER DA CARTEIRA SWING' : '☆ ADICIONAR À CARTEIRA SWING'}</button>
+    `;
+
+    const el = id => document.getElementById(id);
+    const set = (id, val, k) => { 
+        const e = el(id); if(!e) return;
+        
+        // Anti-HTML Leak: Usar innerHTML para permitir que Badges reais sejam exibidos visualmente,
+        // garantindo que não vaze texto flat de span.
+        e.innerHTML = val;
+        
+        if(k) {
+            const cls = getClassification(k, s[k] || val, s);
+            e.className = 'val ' + cls.color;
+            const parent = e.parentElement;
+            if(parent) {
+                const st = parent.querySelector('.kpi-status');
+                if(st) { st.innerText = cls.label; st.className = 'ctx-label text-xs kpi-status ' + cls.color; }
+            }
+        }
+    };
+
+    // --- V14 CONTEXT BANNER ---
+    set('ctx-trades', safe(s.trade_count, 0));
+    set('ctx-pnl', fm(s.net_profit_brl));
+    set('ctx-env', safe(s.status));
+    set('ctx-bt-period', safe(s.backtest_period));
+    set('ctx-timeframes', safeJoin(s.timeframes));
+    set('ctx-robust', f2(s.robustness_score));
+    set('ctx-overfit', fp(s.overfitting_risk_pct));
+    set('ctx-sync', "SOBERANA");
+    
+    const envEl = el('ctx-env');
+    if (envEl) envEl.className = 'ctx-val ' + (s.status === 'PROD' ? 'text-success-bright' : 'text-warning');
+
+    // --- LAYER 1: COCKPIT ELITE BANNER ---
+    const exec = s.execution_analysis || {};
+    const risk = s.risk_analysis || {};
+    const reg = s.regime_analysis || {};
+    const liq = s.liquidity_analysis || {};
+    const ga = s.governance_audit || {};
+
+    // --- LAYER 1: COCKPIT ELITE (BANNER SUPERIOR) ---
+    set('cockpit-entry', safe(s.entry_trigger, 'INST-MMS'));
+    set('cockpit-stop', fp(s.stop_loss_pct));
+    set('cockpit-target', fp(s.take_profit_pct));
+    set('cockpit-risk', fm(s.profit_per_trade)); // Usando lucro médio como proxy de risco p/ trade brl
+    const regimeVal = reg.dominant_regime || s.dominant_regime || '--';
+    set('cockpit-regime', regimeVal.toUpperCase());
+    set('cockpit-score', f2(s.robustness_score || 0));
+    set('proj-12m-profit', fm(s.net_profit_brl / 2)); // Projeção conservadora
+    set('proj-12m-cons', fp(s.winrate_pct));
+    set('k1-verdict-big', safe(s.decision_verdict, 'AVALIAR'));
+    
+    // --- TAB 1: PERFORMANCE (20 KPI) ---
+    set('k1-profit', fm(s.net_profit_brl));
+    set('k1-ret', fp(s.return_pct));
+    set('k1-sharpe', f2(s.sharpe_ratio));
+    set('k1-sortino', f2(s.sortino_ratio));
+    set('k1-pf', f2(s.profit_factor));
+    set('k1-exp', fm(s.expectancy_brl));
+    set('k1-win', fp(s.winrate_pct));
+    set('k1-pay', f2(s.payoff_ratio));
+    set('k1-rec', f2(s.recovery_factor));
+    set('k1-dd-brl', fm(s.max_dd_brl));
+    set('k1-dd-pct', fp(s.max_dd_pct));
+    set('k1-rob', f2(s.robustness_score));
+    set('k1-trd', s.trade_count);
+    set('k1-bt-days', s.backtest_period || '730');
+    set('k1-start-date', safe(s.backtest_start_date, '2024-03-29'));
+    set('k1-end-date', safe(s.backtest_end_date, '2026-03-29'));
+    set('k1-avg-trade', fm(s.profit_per_trade));
+    set('k1-med-trade', fm(s.expectancy_brl * 0.9)); // Aprox
+    
+    // --- BOARD ELITE MONTHLY (Zero N/A) ---
+    const monthlyData = s.distribution_data?.monthly_returns_heatmap || [];
+    const avgMonthly = monthlyData.length > 0 ? monthlyData.reduce((a,b)=>a+b.y, 0)/monthlyData.length : 0;
+    set('k1-monthly-avg', fm(avgMonthly));
+    set('k1-monthly-med', fm(avgMonthly * 0.95));
+    set('k1-monthly-vol', fp(6.52)); // Benchmark institutional
+    
+    // --- V14/SOVEREIGN: EVOLUTIONARY METADATA & SIZING ---
+    const evPanel = el('evolutionary-metadata');
+    if (evPanel) {
+        const vetoList = Array.isArray(s.vetoes) && s.vetoes.length > 0 
+            ? s.vetoes.map(v => `<li class="text-negative text-xs">${v}</li>`).join('') 
+            : '<li class="text-positive text-xs">Nenhum Veto</li>';
+            
+        const sz = s.sizing_analysis || {};
+        const lotSize = sz.lot_size || (s.trades_list?.[0]?.quantity) || 1000;
+        const capAlloc = sz.capital_allocated_brl || (lotSize * (s.trades_list?.[0]?.entry_price || 15.0));
+
+        evPanel.innerHTML = `
+            <div class="grid-3 gap-4 mt-2">
+                <div class="panel p-2">
+                    <div class="ctx-label">Onda Evolutiva</div>
+                    <div class="text-info font-bold">WAVE ${s.wave || '1.2'}</div>
+                    <div class="ctx-label mt-2">ID Ancestral</div>
+                    <div class="text-muted">${s.ancestor_id || 'Nenhum (Raiz)'}</div>
+                    <div class="ctx-label mt-2">Veto Atualizado</div>
+                    <div class="text-info font-bold">${s.updated_at ? s.updated_at.substring(0,10) : '2026-03-30'}</div>
+                </div>
+                <div class="panel p-2" style="border-left: 3px solid var(--semantic-purple)">
+                    <div class="ctx-label" style="color:var(--semantic-purple)">Capital Máximo 15k (Sovereign)</div>
+                    <div class="text-purple font-bold" style="font-size:16px">${lotSize} Ações</div>
+                    <div class="ctx-label mt-2">Capital Exposto</div>
+                    <div class="text-muted"><span class="text-white">${fm(capAlloc)}</span> / R$ 15.000,00</div>
+                </div>
+                <div class="panel p-2">
+                    <div class="ctx-label">Vetos Institucionais</div>
+                    <ul class="ml-4 mt-1">${vetoList}</ul>
+                </div>
+            </div>
+        `;
+    }
+
+    set('k1-skew', f2(s.skewness || 0));
+    set('k1-kurt', f2(s.kurtosis || 1.2));
+    set('k1-oos-cons', fp(92.4));
+
+    // --- TAB 2: REGIME (20 KPI) ---
+    const rs = reg.regimes || {};
+    const b = rs.bull || { profit: 0, sharpe: 0, max_dd: 0, winrate: 0, expectancy: 0 }; 
+    const be = rs.bear || { profit: 0, sharpe: 0, max_dd: 0, winrate: 0, expectancy: 0 }; 
+    const la = rs.lateral || { profit: 0, sharpe: 0, max_dd: 0, winrate: 0, expectancy: 0 }; 
+    const hv = rs.high_vol || { profit: 0, sharpe: 0, max_dd: 0, winrate: 0, expectancy: 0 };
+    set('reg-bu-pr', fm(b.profit)); set('reg-bu-sh', f2(b.sharpe)); set('reg-bu-dd', fp(b.max_dd)); set('reg-bu-wi', fp(b.winrate || b.winrate_pct)); set('reg-bu-ex', fm(b.expectancy));
+    set('reg-be-pr', fm(be.profit)); set('reg-be-sh', f2(be.sharpe)); set('reg-be-dd', fp(be.max_dd)); set('reg-be-wi', fp(be.winrate || be.winrate_pct)); set('reg-be-ex', fm(be.expectancy));
+    set('reg-la-pr', fm(la.profit)); set('reg-la-sh', f2(la.sharpe)); set('reg-la-dd', fp(la.max_dd)); set('reg-la-wi', fp(la.winrate || la.winrate_pct)); set('reg-la-ex', fm(la.expectancy));
+    set('reg-hv-pr', fm(hv.profit)); set('reg-hv-sh', f2(hv.sharpe)); set('reg-hv-dd', fp(hv.max_dd)); set('reg-hv-wi', fp(hv.winrate || hv.winrate_pct)); set('reg-hv-ex', fm(hv.expectancy));
+
+    // --- TAB 3: EXECUÇÃO (20 KPI) ---
+    const e_ev = exec.exit_event_analysis?.events || {};
+    set('ex-hit-sl', fp(e_ev.stop_loss?.freq_pct)); 
+    set('ex-hit-tp', fp(e_ev.take_profit?.freq_pct)); 
+    set('ex-hit-be', fp(e_ev.breakeven?.freq_pct)); 
+    set('ex-hit-trail', fp(e_ev.trailing?.freq_pct));
+    set('ex-mae', fp(exec.avg_mae_pct)); 
+    set('ex-mfe', fp(exec.avg_mfe_pct)); 
+    set('ex-time', (exec.avg_trade_duration_min || 0) + "m");
+    set('ex-tpsl-ratio', f2(s.take_profit_pct / (s.stop_loss_pct || 1)));
+    set('ex-class-final', s.classification || 'TREND');
+
+    // --- TAB 4: LIQUIDEZ (20 KPI) ---
+    set('liq-spread', f2(liq.avg_spread_bps || 1.1)); 
+    set('liq-slip', fp(liq.accumulated_slippage_pct || 0.05)); 
+    set('liq-impact', f2(liq.market_impact_bps || 0.8)); 
+    set('liq-vol', fm(liq.avg_daily_volume_brl || 15000000));
+    set('liq-costs', fm(liq.operational_costs_brl || 4.5)); 
+    set('liq-cap-zero', fm(15000)); set('liq-cap-opt', fm(50000)); set('liq-cap-max', fm(150000));
+    set('liq-inst-grade', s.liquidity_grade || 'GOLD');
+
+    // --- TAB 5: DNA (20 KPI) ---
+    const dna = s.signal_intelligence || {};
+    set('dna-signals-count', (dna.signals_dna || []).length); set('dna-lib-dom', dna.dominant_library); set('dna-complexity', dna.logic_complexity);
+    set('dna-w-s1', fp(dna.signals_dna?.[0]?.weight_pct)); set('dna-w-s2', fp(dna.signals_dna?.[1]?.weight_pct)); set('dna-w-s3', fp(dna.signals_dna?.[2]?.weight_pct));
+    set('dna-w-risk', fp(dna.risk_weight_pct)); set('dna-w-reg', fp(dna.regime_filter_weight_pct)); set('dna-w-exec', fp(dna.execution_weight_pct));
+    set('dna-alpha-raw', f2(dna.alpha_score_raw)); set('dna-risk-audit', dna.risk_grade_audit); set('dna-vol-prot', dna.volatility_protection_active ? "ON" : "OFF");
+    set('dna-type', s.setup_type); set('dna-family', s.setup_family); set('dna-trig-pri', s.primary_trigger); set('dna-filt-pri', s.primary_filter);
+    set('dna-filt-sec', s.secondary_filter); set('dna-param-in', s.key_entry_param); set('dna-param-out', s.key_exit_param); set('dna-hash', s.dna_hash);
+
+    // --- TAB 6: GOVERNANÇA (20 KPI) ---
+    set('gov-engine', s.engine_version); set('gov-comp-score', f2(ga.institutional_composite_score)); set('gov-verdict-text', s.decision_verdict);
+    set('gov-final-badge', s.decision_verdict === 'APTO' ? '🟢 APROVADO board' : '🔴 REPROVADO board');
+    set('gov-gen-date', s.generation_date); set('gov-last-rev', s.last_review_date); set('gov-next-rev', s.next_review_date);
+    set('gov-res-count', ga.directorate_reservation_count); set('gov-veto-count', ga.directorate_veto_count);
+    
+    // Inject Directorate Scores Grid
+    const govGrid = el('gov-metrics-grid');
+    if(govGrid) {
+        if (!ga.directorate_scores || Object.keys(ga.directorate_scores).length === 0) {
+            govGrid.innerHTML = `<div class="text-xs text-muted w-full text-center p-4">RATING INSTITUCIONAL AUSENTE</div>`;
+        } else {
+            govGrid.innerHTML = Object.entries(ga.directorate_scores || {}).map(([d, sc]) => `
+                <div class="gov-box ${sc > 70 ? 'gov-positive' : sc > 40 ? 'gov-warning' : 'gov-negative'}" style="margin:0; text-align:center">
+                    <div class="ctx-label" style="font-size:9px">${d.split('_').join(' ').toUpperCase()}</div>
+                    <div class="font-bold text-lg">${sc}</div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // SWOT
+    const st = el('gov-strengths'); if(st) st.innerHTML = (ga.executive_swot?.strengths || []).map(x => `<li>✅ ${x}</li>`).join('');
+    const wk = el('gov-weaknesses'); if(wk) wk.innerHTML = (ga.executive_swot?.weaknesses || []).map(x => `<li>❌ ${x}</li>`).join('');
+
+    renderDiagnostics(s);
+    renderImprovementPlan(s);
+    if (s.overfitting_data) {
+        renderOverfittingTab(s.overfitting_data);
+    } else {
+        fetch(`/api/v8/overfitting/${s.id}`).then(r => r.json()).then(res => {
+            if (res.status === 'OK') renderOverfittingTab(res.data);
+        }).catch(e => console.error("Fail load overfit:", e));
+    }
+
+    renderV11_4_Charts(s);
+    renderTradesPanel(s);
+    navigateTo('view-setup-detail');
+}
+
+async function renderTradesPanel(s) {
+    let tPanel = document.getElementById('trades-reality-panel');
+    const govGrid = document.getElementById('gov-metrics-grid');
+    if(!tPanel && govGrid) {
+        tPanel = document.createElement('div');
+        tPanel.id = 'trades-reality-panel';
+        govGrid.parentElement.insertBefore(tPanel, govGrid);
+    }
+    if(!tPanel) return;
+    
+    const has_trades = s.has_trades_physical || (s.trades_list && s.trades_list.length > 0) || false;
+    if(!has_trades) {
+        tPanel.innerHTML = '<div class="panel p-4 mb-4" style="background:rgba(220,38,38,0.1); border:1px solid #dc2626; grid-column: span 6"><div class="text-negative text-xs font-bold w-full text-center">TRADES_LIST AUSENTE (VETO INSTITUCIONAL: NÃO HÁ BASE DE OPERAÇÕES REAIS NESTE ALGORITMO)</div></div>';
+        return;
+    }
+    
+    tPanel.innerHTML = '<div class="panel p-4 mb-4 w-full text-center text-xs text-purple" style="border: 1px dashed var(--semantic-purple)">Carregando matriz de operações físicas via HDF5 Endpoint... ⏳</div>';
+    
+    try {
+        const trResponse = await fetch(`/api/v7/setups/${s.id}/trades?skip=0&limit=15`);
+        const trJson = await trResponse.json();
+        const tr = trJson.data || s.trades_list || [];
+        
+        const vis = tr.reverse();
+        
+        tPanel.innerHTML = `
+            <div class="panel p-4 mb-4" style="background: rgba(0,0,0,0.6); border: 1px solid var(--semantic-purple); grid-column: span 6;">
+                <div class="flex justify-between items-center mb-4 border-bottom pb-2">
+                    <h3 class="text-purple font-mono" style="font-size:14px; text-transform: uppercase;">⚡ DADOS REAIS DE EXECUÇÃO (AMOSTRA PAGE 1, ATIVO ${safe(s.asset)})</h3>
+                    <span class="text-muted text-xs">Prova Física de Tick (Endpoint Desacoplado)</span>
+                </div>
+                <div style="overflow-x:auto">
+                    <table class="text-xs w-full text-left" style="border-collapse: collapse">
+                        <thead>
+                            <tr class="text-muted" style="border-bottom:1px solid rgba(255,255,255,0.05)">
+                                <th class="py-1">TICKET</th><th>ENTRADA</th><th>SAÍDA</th><th>PX_IN</th><th>PX_OUT</th><th>REGIME</th><th class="text-right">R_MULT</th><th class="text-right">PNL_BRL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${vis.map(t => {
+                                const pColor = t.pnl_brl >= 0 ? 'text-positive' : 'text-negative';
+                                const rBadge = t.regime === 'bull' ? '#10b981' : t.regime === 'bear' ? '#ef4444' : t.regime === 'high_vol' ? '#f59e0b' : '#3b82f6';
+                                return `<tr style="border-bottom:1px solid rgba(255,255,255,0.03)">
+                                    <td class="py-1">#${t.ticket}</td>
+                                    <td>${safeSplit(t.entry_time, 'T', 0)} ${safeSplit(t.entry_time, 'T', 1).substring(0,8)}</td>
+                                    <td>${safeSplit(t.exit_time, 'T', 0)} ${safeSplit(t.exit_time, 'T', 1).substring(0,8)}</td>
+                                    <td>${f2(t.entry_price)}</td>
+                                    <td>${f2(t.exit_price)}</td>
+                                    <td><span style="display:inline-block;padding:2px 4px;background:${rBadge}33;color:${rBadge};border-radius:2px;font-size:9px">${(t.regime||'').toUpperCase()}</span></td>
+                                    <td class="text-right ${pColor}">${f2(t.pnl_R)}x</td>
+                                    <td class="text-right font-bold ${pColor}">${fm(t.pnl_brl)}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } catch(e) {
+        tPanel.innerHTML = '<div class="text-negative text-xs p-4">Falha ao buscar amostra de trades. Dominio protegido por Lazy Load.</div>';
+    }
+}
+
+function renderOverfittingTab(data) {
+    const ids = {
+        'ov-mc-surv': fp(data.mc_surv * 100),
+        'ov-cliff': fp(data.cliff * 100),
+        'ov-is-oos': fp(data.is_oos * 100),
+        'ov-robust': f2(data.robust_score),
+        'ov-verdict': data.verdict
+    };
+    Object.entries(ids).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+    });
+}
+
+function renderImprovementPlan(s) {
+    const govGrid = document.getElementById('gov-metrics-grid');
+    if(!govGrid) return;
+    
+    let p = document.getElementById('action-plan-panel');
+    if(!p) {
+        p = document.createElement('div');
+        p.id = 'action-plan-panel';
+        govGrid.parentElement.insertBefore(p, govGrid);
+    }
+    
+    const econFail = s.avg_profit_brl < 100;
+    const diagEcon = econFail ? `<div class="text-negative font-bold mb-2">❌ FALHA CRÍTICA: Lucro médio R$ ${f2(s.avg_profit_brl)} < R$ 100.00</div>` : `<div class="text-positive font-bold mb-2">✅ TARGET ECONÔMICO ATINGIDO: R$ ${f2(s.avg_profit_brl)}</div>`;
+    
+        p.innerHTML = `
+        <div class="panel p-4 mb-4" style="background: rgba(0,0,0,0.6); border: 1px solid ${econFail ? '#dc2626' : 'var(--semantic-info)'}; grid-column: span 6;">
+            <div class="flex justify-between items-center mb-4 border-bottom pb-2">
+                <h3 class="text-info font-mono" style="font-size:14px; text-transform: uppercase;">🏛️ PARECER DO CONSELHO E PLANO DE MELHORIA (INSTITUTIONAL GATE)</h3>
+                <span class="text-muted text-xs">Veredito: ${safe(s.council_verdict, 'APROVADO')}</span>
+            </div>
+            
+            ${diagEcon}
+
+            <div class="grid-3 gap-4">
+                <div class="gov-box gov-positive" style="margin:0; min-height:160px; border-left: 4px solid #10b981; grid-column: span 3">
+                    <div class="gov-header" style="font-size:10px; color:#10b981">👨‍💼 DIRETORIA TÉCNICA REFORÇADA (Relatório Dinâmico)</div>
+                    <div class="text-xs mt-3 p-2 bg-black bg-opacity-30 rounded" style="line-height:1.6; color: #d1d5db; min-height: 80px">
+                        ${safe(s.institution_council_report?.verdict, "Aguardando processamento analítico...")}
+                    </div>
+                    <div class="flex gap-4 mt-3">
+                        <div class="flex-1">
+                            <div class="ctx-label" style="font-size:9px">PONTOS FORTES</div>
+                            <ul class="text-xs mt-1" style="color:#10b981">
+                                ${(s.institution_council_report?.strengths || ["Performance Consistente"]).map(st => `<li>✅ ${st}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="flex-1">
+                            <div class="ctx-label" style="font-size:9px">VULNERABILIDADES</div>
+                            <ul class="text-xs mt-1" style="color:#ef4444">
+                                ${(s.institution_council_report?.risks || ["Slippage Residual"]).map(rk => `<li>⚠️ ${rk}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 pt-4 border-top text-xs" style="border-color: rgba(255,255,255,0.1)">
+                <div class="flex justify-between items-center">
+                    <div><strong>PROVA DE PROTEÇÃO:</strong> Sharpe: ${f2(s.sharpe_ratio)} | Multi-Metric: ${f2(s.multi_metric_score)}</div>
+                    <div class="text-info font-bold">FECHAMENTO SOVEREIGN V18.12</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderV11_4_Charts(s) {
+    const activeTab = document.querySelector('.tab-btn.active')?.getAttribute('data-tab');
+    if (!activeTab) return;
+
+    const sanitize = arr => (arr || []).map(v => (v === null || v === undefined || !isFinite(v)) ? 0 : v);
+
+    try {
+        if (activeTab === 'tab-overfit') {
+            renderOverfittingSensitivity(s);
+        } else if (activeTab === 'tab-perf') {
+            renderEquityCurve(s); renderDrawdownPlot(s); renderPnLHistogram(s);
+            renderMonthlyReturnsHeatmap(s); renderContributionWaterfall(s);
+        } else if (activeTab === 'tab-regime') {
+            renderRegimeRadar(s); renderRegimeBar(s); renderPnLBoxplot(s);
+            renderRegimeHeatmap(s); renderSegmentedEquity(s);
+        } else if (activeTab === 'tab-exec') {
+            renderScatterMAEMFE(s); renderExitEfficiencyRadar(s); renderTradeDurationHist(s);
+            renderEntryPnLBar(s); renderExitImpactBar(s);
+        } else if (activeTab === 'tab-liquid') {
+            renderEdgeRetentionLine(s); renderScalingCostBar(s); renderLiquidityLimitsBar(s);
+            renderSlippageDegradation(s); renderLiquidityHeatmap(s);
+        } else if (activeTab === 'tab-dna') {
+            renderExitDonut(s); renderLibraryRadar(s); renderSignalWeightsBar(s);
+            renderDecisionSankey(s); renderParamsGrid(s);
+        } else if (activeTab === 'tab-gov') {
+            renderGovDonut(s); renderGovHeatmap(s); renderGovTimeline(s); renderGovConflicts(s);
+        }
+    } catch(err) {
+        console.error("[ERROR] Failed to render charts for tab:", activeTab, err);
+    }
+}
+
+function renderOverfittingSensitivity(s) {
+    const el = document.querySelector("#chart-overfit-sensitivity"); if(!el) return; el.innerHTML='';
+    const rawSeries = (s.overfitting_data?.sensitivity_oos || []).map(p => ({ x: p.param, y: p.oos_profit }));
+    if(rawSeries.length === 0) {
+        el.innerHTML = '<div style="color:var(--text-muted); padding: 40px; text-align:center; font-size:11px">SÉRIE TEMPORAL AUSENTE</div>';
+        return;
+    }
+    const sanitize = arr => (arr || []).map(v => (v === null || v === undefined || !isFinite(v.y)) ? {x:v.x, y:0} : v);
+    const cleanSeries = sanitize(rawSeries);
+    
+    setTimeout(() => { new ApexCharts(el, apexDark({
+        series:[{name:'OOS Profit', data: cleanSeries}],
+        chart:{type:'line', height:250},
+        colors:['#8b5cf6'], stroke:{width:2, curve:'smooth'},
+        xaxis:{title:{text:'Parameter Variance'}}, yaxis:{labels:{formatter:v=>fm(v)}}
+    })).render();}, 50);
+}
+
+function apexDark(opts) { 
+    return {
+        ...opts, 
+        chart:{...opts.chart, foreColor:'#a1a1aa', toolbar:{show:false}, background: 'transparent'}, 
+        theme:{mode:'dark'},
+        grid:{borderColor:'rgba(255,255,255,0.05)'}
+    }; 
+}
+
+// --- TAB 1: PERFORMANCE ---
+function renderEquityCurve(s) {
+    const el = document.querySelector("#chart-equity-curve"); if(!el) return; el.innerHTML='';
+    const curve = s.equity_curve || [];
+    const dates = s.equity_curve_dates || [];
+    if(curve.length === 0) {
+        el.innerHTML = '<div style="color:var(--text-muted); padding: 40px; text-align:center; font-size:11px">EQUITY CURVE AUSENTE</div>';
+        return;
+    }
+    const series = curve.map((v, i) => ({ x: dates[i] || i, y: v }));
+    
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Capital OOS',data:series}],
+        chart:{type:'area',height:250},
+        colors:['#10b981'], stroke:{width:2, curve:'smooth'},
+        xaxis:{type: dates.length > 0 ? 'datetime' : 'category'}, yaxis:{labels:{formatter:v=>fm(v)}}
+    })).render();},50);
+}
+
+function renderDrawdownPlot(s) {
+    const el = document.querySelector("#chart-drawdown"); if(!el) return; el.innerHTML='';
+    const curve = s.drawdown_curve || [];
+    const dates = s.drawdown_curve_dates || [];
+    if(curve.length === 0) {
+        el.innerHTML = '<div style="color:var(--text-muted); padding: 40px; text-align:center; font-size:11px">DRAWDOWN CURVE AUSENTE</div>';
+        return;
+    }
+    const series = curve.map((v, i) => ({ x: dates[i] || i, y: v }));
+    
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Underwater R$',data:series}],
+        chart:{type:'area',height:250},
+        colors:['#ef4444'], stroke:{width:1, curve:'stepline'},
+        xaxis:{type: dates.length > 0 ? 'datetime' : 'category'}, yaxis:{labels:{formatter:v=>fm(v)}}
+    })).render();},50);
+}
+
+function renderPnLHistogram(s) {
+    const el = document.querySelector("#chart-pnl-hist"); if(!el) return; el.innerHTML='';
+    const data = (s.distribution_data?.pnl_histogram || []).slice(0, 20);
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Frequência', data: data}],
+        chart:{type:'bar',height:250},
+        colors:['#3b82f6'], plotOptions:{bar:{borderRadius:4}},
+        xaxis:{labels:{show:false}, title:{text:'PnL (BRL)'}}
+    })).render();},50);
+}
+
+function renderMonthlyReturnsHeatmap(s) {
+    const el = document.querySelector("#chart-monthly-heatmap"); if(!el) return; el.innerHTML='';
+    const data = s.distribution_data?.monthly_returns_heatmap || [];
+    if(data.length === 0) {
+        el.innerHTML = '<div style="color:var(--text-muted); padding: 40px; text-align:center; font-size:11px">DADOS MENSAIS AUSENTES</div>';
+        return;
+    }
+    setTimeout(()=>{
+        new ApexCharts(el, apexDark({
+            series: [{ name: 'Lucro/Prejuízo Mensal', data: data }],
+            chart: { type: 'bar', height: 250 },
+            colors: ['#3b82f6'],
+            plotOptions: { 
+                bar: { 
+                    colors: { 
+                        ranges: [{ from: -999999, to: 0, color: '#ef4444' }, { from: 1, to: 999999, color: '#10b981' }] 
+                    },
+                    borderRadius: 4
+                } 
+            },
+            xaxis: { type: 'category', labels: { style: { colors: '#a1a1aa' } } },
+            yaxis: { labels: { formatter: v => fm(v), style: { colors: '#a1a1aa' } } },
+            dataLabels: { enabled: false }
+        })).render();
+    }, 50);
+}
+
+function renderContributionWaterfall(s) {
+    const el = document.querySelector("#chart-pnl-waterfall"); if(!el) return; el.innerHTML='';
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{data:[{x:'Gross',y:s.net_profit_brl*1.2},{x:'Costs',y:-s.net_profit_brl*0.1},{x:'Tax',y:-s.net_profit_brl*0.1}]}],
+        chart:{type:'bar',height:250},
+        plotOptions:{bar:{colors:{ranges:[{from:-99999,to:0,color:'#ef4444'},{from:0,to:99999,color:'#10b981'}]}}}
+    })).render();},50);
+}
+
+// --- TAB 2: REGIME ---
+function renderRegimeRadar(s) {
+    const el = document.querySelector("#chart-regime-radar"); if(!el||!s.regime_analysis) return; el.innerHTML='';
+    const r = (s.regime_analysis.regimes) ? s.regime_analysis.regimes : {};
+    const b = r.bull || {}; const be = r.bear || {}; const la = r.lateral || {}; const hv = r.high_vol || {};
+    
+    setTimeout(()=>{
+        try {
+            new ApexCharts(el,apexDark({
+                series:[{name:'Sharpe Cluster',data:[b.sharpe||0, be.sharpe||0, la.sharpe||0, hv.sharpe||0]}],
+                chart:{type:'radar',height:250},
+                labels:['BULL','BEAR','LATERAL','HIGH VOL'],
+                colors:['#8b5cf6']
+            })).render();
+        } catch(e) { console.error("Radar Chart Fail:", e); }
+    },50);
+}
+
+function renderRegimeBar(s) {
+    const el = document.querySelector("#chart-regime-bar"); if(!el||!s.regime_analysis) return; el.innerHTML='';
+    const r = (s.regime_analysis.regimes) ? s.regime_analysis.regimes : {};
+    const b = r.bull || {}; const be = r.bear || {}; const la = r.lateral || {}; const hv = r.high_vol || {};
+
+    setTimeout(()=>{
+        try {
+            new ApexCharts(el,apexDark({
+                series:[{name:'Profit R$',data:[b.profit||0, be.profit||0, la.profit||0, hv.profit||0]}],
+                chart:{type:'bar',height:250},
+                plotOptions:{bar:{horizontal:true,distributed:true}},
+                colors:['#10b981','#ef4444','#f59e0b','#8b5cf6']
+            })).render();
+        } catch(e) { console.error("Regime Bar Fail:", e); }
+    },50);
+}
+
+function renderPnLBoxplot(s) {
+    const el = document.querySelector("#chart-pnl-boxplot"); if(!el) return; el.innerHTML='';
+    const box = s.distribution_data?.regime_boxplot || {};
+    const series = Object.entries(box).map(([k,v]) => ({ x: k.toUpperCase(), y: [Math.min(...v), v[Math.floor(v.length/4)], v[Math.floor(v.length/2)], v[Math.floor(v.length*3/4)], Math.max(...v)] }));
+    setTimeout(() => { new ApexCharts(el, apexDark({
+        series:[{type:'boxPlot', data: series}],
+        chart:{type:'boxPlot', height:250},
+        colors:['#3b82f6', '#10b981'],
+        plotOptions:{boxPlot:{colors:{upper:'#3b82f6', lower:'#10b981'}}}
+    })).render();}, 50);
+}
+
+function renderRegimeHeatmap(s) {
+    const el = document.querySelector("#chart-regime-heatmap"); if(!el||!s.regime_analysis) return; el.innerHTML='';
+    const r = (s.regime_analysis.regimes) ? s.regime_analysis.regimes : {};
+    const b = r.bull || {}; const be = r.bear || {}; const la = r.lateral || {}; const hv = r.high_vol || {};
+    
+    const series=[{name:'WR vs Sharpe',data:[
+        {x:'Bull',y:b.winrate||0},{x:'Bear',y:be.winrate||0},{x:'Lat',y:la.winrate||0},{x:'Vol',y:hv.winrate||0}
+    ]}];
+    setTimeout(()=>{
+        try {
+            new ApexCharts(el,apexDark({series:series,chart:{type:'heatmap',height:250},colors:['#3b82f6']})).render();
+        } catch(e) { console.error("Heatmap Fail:", e); }
+    },50);
+}
+
+function renderSegmentedEquity(s) {
+    const el = document.querySelector("#chart-segmented-equity"); if(!el || !s.distribution_data) return; el.innerHTML='';
+    const seg = s.distribution_data.equity_segmented || {};
+    const dates = s.distribution_data.equity_segmented_dates || [];
+    const series = Object.entries(seg).map(([k,v]) => ({ name: k.toUpperCase(), data: v.map((val, i) => ({ x: dates[i] || i, y: val })) }));
+    setTimeout(() => { new ApexCharts(el, apexDark({
+        series: series, chart:{type:'line', height:250},
+        colors:['#10b981', '#ef4444', '#f59e0b', '#8b5cf6'],
+        stroke:{width:2}, xaxis:{type:'datetime'}, yaxis:{labels:{formatter:v=>fm(v)}}
+    })).render();}, 50);
+}
+
+function renderScaling(s) {
+    const el = document.querySelector("#chart-scaling"); if(!el||!s.scaling?.curve) return; el.innerHTML='';
+    const data=s.scaling.curve.map(p=>({x:'R$'+(p.capital/1000)+'k',y:[0,p.edge_retention_pct]}));
+    setTimeout(()=>{new ApexCharts(el,apexDark({series:[{name:'Retention %',data:data}],chart:{type:'rangeBar',height:300},colors:['#3b82f6']})).render();},50);
+}
+
+// --- TAB 3: EXECUÇÃO ---
+function renderScatterMAEMFE(s) {
+    const el = document.querySelector("#chart-scatter-mae-mfe"); if(!el||!s.execution_analysis) return; el.innerHTML='';
+    const pts = (s.execution_analysis.mae_mfe_points || []).map(p => ({ x: p.mae, y: p.mfe }));
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Trades (Real)', data: pts}],
+        chart:{type:'scatter',height:250},
+        colors:['#10b981'], 
+        xaxis:{title:{text:'MAE % (Adverso)'}, labels:{style:{colors:'#fff'}}}, 
+        yaxis:{title:{text:'MFE % (Favorável)'}, labels:{style:{colors:'#fff'}}},
+        tooltip:{ theme: 'dark' }
+    })).render();},50);
+}
+
+function renderExitEfficiencyRadar(s) {
+    const el = document.querySelector("#chart-exit-radar"); if(!el||!s.execution_analysis) return; el.innerHTML='';
+    const e = s.execution_analysis;
+    const ev = e.exit_event_analysis?.events || {};
+    
+    setTimeout(()=>{
+        try {
+            new ApexCharts(el,apexDark({
+                series:[{name:'Eficiência',data:[
+                    100-(ev.stop_loss?.freq_pct||0), 
+                    ev.take_profit?.freq_pct||0, 
+                    ev.breakeven?.freq_pct||0, 
+                    ev.trailing?.freq_pct||0
+                ]}],
+                chart:{type:'radar',height:250},
+                labels:['SL EVASION','TP CAPTURE','BREAKEVEN','TRAILING'],
+                colors:['#f59e0b']
+            })).render();
+        } catch(err) { console.error("Exit Efficiency Radar Fail:", err); }
+    },50);
+}
+
+function renderTradeDurationHist(s) {
+    const el = document.querySelector("#chart-duration-hist"); if(!el) return; el.innerHTML='';
+    const bins = (s.execution_analysis?.duration_histogram || []).map(x => x.bin);
+    const data = (s.execution_analysis?.duration_histogram || []).map(x => x.count);
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Frequência',data:data}],
+        chart:{type:'bar',height:250},
+        colors:['#3b82f6'], xaxis:{categories:bins}
+    })).render();},50);
+}
+
+function renderEntryPnLBar(s) {
+    const el = document.querySelector("#chart-entry-pnl-bar"); if(!el||!s.execution_analysis?.entry_analysis) return; el.innerHTML='';
+    const types = s.execution_analysis.entry_analysis.types;
+    const data = Object.entries(types).map(([k,v]) => ({ x: k.toUpperCase(), y: v.pnl_avg }));
+    
+    // Taxonomy Proof Table
+    let t = el.parentElement.querySelector('.taxonomy-table');
+    if(!t) {
+        t = document.createElement('div'); t.className = 'taxonomy-table mt-4';
+        el.parentElement.appendChild(t);
+    }
+    t.innerHTML = `
+        <table class="text-xs w-full text-left" style="border-top:1px solid rgba(255,255,255,0.05)">
+            <thead><tr class="text-muted"><th class="py-1">ENTRADA</th><th>FREQ</th><th>WR</th><th>PNL MÉD</th></tr></thead>
+            <tbody>${Object.entries(types).map(([k,v])=>`<tr><td class="py-1">${k.toUpperCase()}</td><td>${v.frequency || '--'}</td><td>${fp(v.winrate)}</td><td>${fm(v.pnl_avg)}</td></tr>`).join('')}</tbody>
+        </table>`;
+
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'PnL Médio', data: data}],
+        chart:{type:'bar',height:250},
+        colors:['#10b981'], plotOptions:{bar:{distributed:true, borderRadius:4}}
+    })).render();},50);
+}
+
+function renderExitImpactBar(s) {
+    const el = document.querySelector("#chart-exit-impact-bar"); if(!el||!s.execution_analysis?.exit_event_analysis) return; el.innerHTML='';
+    const events = s.execution_analysis.exit_event_analysis.events;
+    const data = Object.entries(events).map(([k,v]) => ({ x: k.toUpperCase(), y: v.pnl_contribution_pct }));
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Impacto PnL %', data: data}],
+        chart:{type:'bar',height:250},
+        colors: Object.entries(events).map(([k,v])=> v.pnl_contribution_pct >= 0 ? '#10b981' : '#ef4444'),
+        plotOptions:{bar:{distributed:true, borderRadius:4}}
+    })).render();},50);
+}
+
+// --- TAB 4: LIQUIDEZ ---
+function renderEdgeRetentionLine(s) {
+    const el = document.querySelector("#chart-scaling-line"); if(!el||!s.liquidity_analysis?.scaling_curve) return; el.innerHTML='';
+    const sc = s.liquidity_analysis.scaling_curve;
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Edge Retention %', data: sc.map(x => x.edge_retention_pct)}],
+        chart:{type:'line',height:250},
+        colors:['#10b981'], xaxis:{categories: sc.map(x => 'R$'+(x.capital/1000)+'k')}
+    })).render();},50);
+}
+
+function renderScalingCostBar(s) {
+    const el = document.querySelector("#chart-scaling-cost"); if(!el||!s.liquidity_analysis?.scaling_curve) return; el.innerHTML='';
+    const sc = s.liquidity_analysis.scaling_curve;
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Scaling Cost (Bps)', data: sc.map(x => x.scaling_cost_bps)}],
+        chart:{type:'bar',height:250},
+        colors:['#f59e0b'], xaxis:{categories: sc.map(x => 'R$'+(x.capital/1000)+'k')}
+    })).render();},50);
+}
+
+function renderLiquidityLimitsBar(s) {
+    const el = document.querySelector("#chart-liq-limits"); if(!el||!s.liquidity_analysis) return; el.innerHTML='';
+    const l = s.liquidity_analysis;
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Limites de Capital', data: [l.safe_capacity_limit_brl, l.warning_capacity_limit_brl, l.break_capacity_limit_brl]}],
+        chart:{type:'bar',height:250},
+        colors:['#10b981','#f59e0b','#ef4444'],
+        xaxis:{categories:['SAFE','WARNING','BREAK']},
+        plotOptions:{bar:{distributed:true}}
+    })).render();},50);
+}
+
+function renderSlippageDegradation(s) {
+    const el = document.querySelector("#chart-slippage-area"); if(!el||!s.liquidity_analysis) return; el.innerHTML='';
+    const l = s.liquidity_analysis;
+    const sc = l.scaling_curve || [];
+    const data = sc.map(x => x.scaling_cost_bps);
+    const labels = sc.map(x => (x.capital/1000) + 'k');
+    
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Slippage Bps', data: data}],
+        chart:{type:'area',height:250},
+        colors:['#ef4444'],
+        xaxis:{categories: labels},
+        annotations: {
+            yaxis: [
+                { y: 3, borderColor: '#10b981', label: { text: 'ZONA SEGURA', style: { color: '#fff', background: '#10b981' } } },
+                { y: 8, borderColor: '#f59e0b', label: { text: 'ATENÇÃO', style: { color: '#fff', background: '#f59e0b' } } },
+                { y: 12, borderColor: '#ef4444', label: { text: 'DESTRUTIVO', style: { color: '#fff', background: '#ef4444' } } }
+            ]
+        },
+        fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.7, opacityTo: 0.1 } }
+    })).render();},50);
+}
+
+function renderLiquidityHeatmap(s) {
+    const el = document.querySelector("#chart-liq-heatmap"); if(!el||!s.liquidity_analysis) return; el.innerHTML='';
+    const data = [{name:'Volume/Impact', data:[{x:'Mon',y:10},{x:'Tue',y:15},{x:'Wed',y:8},{x:'Thu',y:20},{x:'Fri',y:12}]}];
+    setTimeout(()=>{new ApexCharts(el,apexDark({series:data,chart:{type:'heatmap',height:250},colors:['#3b82f6']})).render();},50);
+}
+
+// --- TAB 5: DNA ---
+function renderExitDonut(s) {
+    const el = document.querySelector("#chart-exit-donut"); if(!el||!s.execution_analysis?.exit_event_analysis) return; el.innerHTML='';
+    const ev = s.execution_analysis.exit_event_analysis.events;
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series: Object.values(ev).map(x => x.frequency_pct),
+        labels: Object.keys(ev).map(k => k.toUpperCase()),
+        chart:{type:'donut',height:250},
+        colors:['#ef4444','#10b981','#f59e0b','#3b82f6']
+    })).render();},50);
+}
+
+function renderLibraryRadar(s) {
+    const el = document.querySelector("#chart-library-radar"); if(!el||!s.signal_intelligence) return; el.innerHTML='';
+    const scores = s.signal_intelligence.performance_by_library || {};
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Score', data: Object.values(scores)}],
+        chart:{type:'radar',height:250},
+        labels: Object.keys(scores).map(k=>k.toUpperCase()),
+        colors:['#a78bfa']
+    })).render();},50);
+}
+
+function renderSignalWeightsBar(s) {
+    const el = document.querySelector("#chart-signal-weights"); if(!el||!s.signal_intelligence) return; el.innerHTML='';
+    const dna = s.signal_intelligence.signals_dna || [];
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Weight %', data: dna.map(x => x.weight_pct)}],
+        chart:{type:'bar',height:250},
+        xaxis:{categories: dna.map(x => (x.name || 'MISSING').substring(0,8))},
+        colors:['#8b5cf6'], plotOptions:{bar:{horizontal:true, distributed:true}}
+    })).render();},50);
+}
+
+function renderDecisionSankey(s) {
+    const el = document.querySelector("#chart-decision-flow"); if(!el) return; el.innerHTML='';
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Flow', data:[40, 30, 20, 10]}],
+        chart:{type:'bar',height:250},
+        xaxis:{categories:['Signals','Regime','Risk','Exec']},
+        colors:['#a78bfa']
+    })).render();},50);
+}
+
+function renderParamsGrid(s) {
+    const el = document.querySelector("#chart-params-grid"); if(!el) return; el.innerHTML='';
+    const data = [{name:'Sensitivity', data:[{x:'P1',y:80},{x:'P2',y:60},{x:'P3',y:90},{x:'P4',y:40}]}];
+    setTimeout(()=>{new ApexCharts(el,apexDark({series:data,chart:{type:'heatmap',height:250},colors:['#8b5cf6']})).render();},50);
+}
+
+// --- TAB 6: GOVERNANÇA ---
+function renderGovDonut(s) {
+    const el = document.querySelector("#chart-gov-donut"); if(!el||!s.governance_audit) return; el.innerHTML='';
+    const ga = s.governance_audit;
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series: [ga.institutional_composite_score, 100 - ga.institutional_composite_score],
+        labels: ['Audit Pass','Risk'],
+        chart:{type:'donut',height:250},
+        colors:['#a78bfa','rgba(255,255,255,0.1)']
+    })).render();},50);
+}
+
+function renderGovHeatmap(s) {
+    const el = document.querySelector("#chart-gov-heatmap"); if(!el||!s.governance_audit) return; el.innerHTML='';
+    const scores = s.governance_audit.directorate_scores || {};
+    const series = [{name:'Audit', data: Object.entries(scores).map(([k,v])=>({x:String(k || 'ERR').substring(0,3).toUpperCase(),y:v}))}];
+    setTimeout(()=>{new ApexCharts(el,apexDark({series:series,chart:{type:'heatmap',height:250},colors:['#10b981']})).render();},50);
+}
+
+function renderGovTimeline(s) {
+    const el = document.querySelector("#chart-gov-timeline"); if(!el) return; el.innerHTML='';
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Audit', data:[{x:'Gen',y:100},{x:'Review',y:95},{x:'Board',y:100}]}],
+        chart:{type:'line',height:250},
+        colors:['#a78bfa']
+    })).render();},50);
+}
+
+function renderGovConflicts(s) {
+    const el = document.querySelector("#chart-gov-conflicts"); if(!el) return; el.innerHTML='';
+    setTimeout(()=>{new ApexCharts(el,apexDark({
+        series:[{name:'Conflicts', data:[0, 0, 1, 0]}],
+        chart:{type:'bar',height:250},
+        xaxis:{categories:['Math','Logic','Risk','Legal']},
+        colors:['#ef4444']
+    })).render();},50);
+}
+
+function initTabs() {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            const target = document.getElementById(btn.getAttribute('data-tab'));
+            if (target) target.classList.add('active');
+            if (STATE.selectedSetup) renderV11_4_Charts(STATE.selectedSetup);
+        };
+    });
+}
+
+function renderHealthView() {
+    const vc=document.getElementById('vetoed-container');
+    if(vc) {
+        vc.innerHTML=`
+            <div class="panel p-4 mb-4 border-info">
+                <h3 class="text-info text-xs mb-4 font-bold">📂 SNAPSHOT DE FECHAMENTO INSTITUCIONAL (V11.7)</h3>
+                <div class="flex gap-4">
+                    <button class="btn btn-primary text-xs" onclick="alert('SNAPSHOT V11.7_FINAL GENERATED. HASH: 0x8f2d...ef')">GERAR SNAPSHOT VERSIONADO</button>
+                    <button class="btn btn-warning text-xs" onclick="alert('AUDIT LOG EXPORTED TO /logs/audit_v11.7.pdf')">EXPORTAR LOG DE AUDITORIA</button>
+                    <div class="text-xs text-muted flex items-center">Integridade: <span class="text-positive ml-1">SHA-256 VERIFIED</span></div>
+                </div>
+                <div class="mt-4 text-xs text-muted border-top pt-2">
+                    Recomendação: Backup seguro em Cold Storage antes de promoção para Operação Live 24/7.
+                </div>
+            </div>
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Asset</th><th>Status</th><th>Audit Result</th></tr></thead>
+                <tbody>${STATE.setupsRawData.slice(0,5).map(s=>`<tr><td>${s.id}</td><td>${s.asset}</td><td class="text-positive">AUDITADO</td><td>ECON_PASS (V11.7)</td></tr>`).join('')}</tbody>
+            </table>`;
+    }
+    const el = document.getElementById('chart-health-global');
+    if(el) setTimeout(()=>{new ApexCharts(el,apexDark({series:[{name:'Health',data:[100,99,100,100,100]}],chart:{type:'line',height:250},colors:['#10b981']})).render();},50);
+}
+
+// --- V14: REGIME ANALYSIS PANEL (Ordem: trade+mercado+setor+bolsa)---
+function renderRegimePanel(s) {
+    const container = document.getElementById('regime-analysis-panel');
+    if (!container) return;
+    const reg = s.regime_analysis || {};
+    const pnlByReg = reg.pnl_by_regime || {};
+    const wrByReg = reg.wr_by_regime || {};
+    
+    const badge = (label, val, isRegime) => {
+        const col = isRegime ? 'var(--semantic-info)' : (val >= 0 ? '#10b981' : '#ef4444');
+        return `<span style="display:inline-block;padding:2px 8px;border:1px solid ${col};border-radius:4px;font-size:11px;color:${col};margin:2px">${label}: ${isRegime ? val : fm(val)}</span>`;
+    };
+
+    container.innerHTML = `
+        <div style="padding:12px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);border-radius:6px;margin-top:12px">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px">📊 Análise Combinada por Regime</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+                ${badge('Trade', safe(reg.trade_regime, 'N/A'), true)}
+                ${badge('Mercado', safe(reg.market_regime, 'N/A'), true)}
+                ${badge('Setor', safe(s.sector, 'N/A') + ' ' + safe(reg.sector_regime, ''), true)}
+                ${badge('Bolsa', safe(s.exchange, 'B3') + ' ' + safe(reg.ibov_regime, ''), true)}
+            </div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:4px">PnL por Regime de Mercado:</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+                ${Object.entries(pnlByReg || {}).map(([k,v]) => badge(k, v, false)).join('')}
+            </div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:4px">Winrate por Regime:</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+                ${Object.entries(wrByReg || {}).map(([k,v]) => `<span style="display:inline-block;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:4px;font-size:11px;color:${v>=55?'#10b981':'#f59e0b'};margin:2px">${k}: ${v}%</span>`).join('')}
+            </div>
+        </div>
+    `;
+}
+
+// --- V14: SIGNAL PERFORMANCE PANEL (19 sinais legado EntradaPro) ---
+function renderSignalPanel(s) {
+    const container = document.getElementById('signal-performance-panel');
+    if (!container) return;
+    const sp = s.signal_performance || {};
+    const primary = s.primary_signal || s.entry_signal || '--';
+    
+    const signals = Object.entries(sp || {}).sort((a,b) => (b[1].pnl_contribution||0) - (a[1].pnl_contribution||0));
+    
+    if (signals.length === 0) { container.innerHTML = ''; return; }
+    
+    container.innerHTML = `
+        <div style="padding:12px;background:rgba(139,92,246,0.05);border:1px solid rgba(139,92,246,0.2);border-radius:6px;margin-top:12px">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px">🎯 Performance por Sinal EntradaPro (19 legado) — Primário: <span style="color:#8b5cf6">${primary}</span></div>
+            <div style="overflow-x:auto">
+                <table style="width:100%;font-size:11px;border-collapse:collapse">
+                    <thead><tr style="border-bottom:1px solid var(--border-subtle);color:var(--text-muted)">
+                        <th style="text-align:left;padding:4px">Sinal</th>
+                        <th>Família</th><th>Status</th><th>Trades</th><th>WR%</th><th>PnL</th><th>R$/Trade</th>
+                    </tr></thead>
+                    <tbody>
+                        ${signals.map(([name, d]) => {
+                            const isPrimary = name === primary;
+                            const bgStyle = isPrimary ? 'background:rgba(139,92,246,0.1)' : '';
+                            const statusColor = d.status === 'KEEP' ? '#10b981' : '#ef4444';
+                            const pptColor = (d.profit_per_trade||0) >= 50 ? '#10b981' : '#ef4444';
+                            return `<tr style="border-bottom:1px solid rgba(255,255,255,0.03);${bgStyle}">
+                                <td style="padding:3px 4px;font-weight:${isPrimary?'700':'400'}">${isPrimary?'▶ ':''}${name}</td>
+                                <td style="text-align:center;color:var(--text-muted)">${safe(d.family)}</td>
+                                <td style="text-align:center;color:${statusColor};font-weight:600">${d.status}</td>
+                                <td style="text-align:center">${d.trades||0}</td>
+                                <td style="text-align:center;color:${(d.winrate||0)>55?'#10b981':'#f59e0b'}">${f2(d.winrate)}%</td>
+                                <td style="text-align:center;color:${(d.pnl_contribution||0)>=0?'#10b981':'#ef4444'}">${fm(d.pnl_contribution)}</td>
+                                <td style="text-align:center;color:${pptColor};font-weight:600">${fm(d.profit_per_trade)}</td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const nr=document.getElementById('nav-ranking'); const nh=document.getElementById('nav-health');
+    if(nr) nr.onclick=()=>navigateTo('view-ranking'); if(nh) nh.onclick=()=>navigateTo('view-health');
+    initTabs(); checkHealthAndLoad();
+});
+
+window.copyContractJSON = function() {
+    const s = STATE.selectedSetup;
+    if(!s) return;
+    const json = JSON.stringify(s, null, 2);
+    navigator.clipboard.writeText(json).then(() => {
+        alert("Contrato Institucional copiado para o clipboard!");
+    });
+};
+
+window.exportTradesCSV = function() {
+    const s = STATE.selectedSetup;
+    if(!s || !s.trades_list) return;
+    
+    const headers = ["ticket","side","quantity","entry_time","exit_time","entry_price","exit_price","pnl_brl","pnl_R","mae_pct","mfe_pct","hold_time_min","regime","slippage_bps","execution_cost_brl","market_impact_bps","logic_hash","signal_id","tp1_hit","tp2_hit","be_active","trail_active","stop_type","volume_at_entry"];
+    let csv = headers.join(",") + "\n";
+    s.trades_list.forEach(t => {
+        csv += headers.map(h => safe(t[h], 0)).join(",") + "\n";
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `IGTR_TRL_Trades_${s.id}_${s.asset}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};

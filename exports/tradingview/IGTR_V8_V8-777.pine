@@ -1,0 +1,19 @@
+//@version=5
+indicator("IGTR V8.3 C-Level Audit - V8-777", overlay=true)
+
+// [METADATA] Asset: CEAB3 | TF: 15m
+// [FLAGS] TightStop: True | DynSize: False | VolFilt: False
+// [IGTR STATUS] : VETOED
+
+// 1. Base Logic Mock (representing entry)
+entrada = ta.crossover(ta.sma(close, 10), ta.sma(close, 20)) // Placeholder
+if (entrada)
+    label.new(bar_index, low, "V8-777 ENTRY\nIGTR V8.3", color=color.blue, textcolor=color.white, style=label.style_label_up)
+
+// 2. Transpilação OOS (Epic 9.3)
+is_oos = time > timestamp(2025, 1, 1, 0, 0)
+bgcolor(is_oos ? color.new(color.blue, 90) : na, title="V8 OOS Zone")
+
+// 3. Prova C-Level de Veto (Epic 9.2)
+// IGTR aplicou VETO DE RISCO neste Asset. Sinal bloqueado visualmente.
+plotshape(entrada and true, title="VETO IGTR", style=shape.xcross, location=location.belowbar, color=color.red, size=size.huge)

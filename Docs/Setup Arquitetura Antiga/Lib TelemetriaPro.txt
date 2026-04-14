@@ -1,0 +1,1079 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+//@version=5
+// TelemetriaPro v10 — PRD v1.41.0 FINAL
+// - Sem renderização.
+// - Mantém legados + adiciona contratos PRD + getters completos.
+// REGRAS:
+// - Assinatura e argumentos em UMA linha (funções e chamadas).
+// - State.new(...) em UMA linha e na ordem correta.
+
+library("TelemetriaPro", overlay=false)
+
+// =====================================================================
+// TIPOS (export)
+// =====================================================================
+export type CloseRow
+    int n
+    int w
+    float avgR
+    float sumPnl
+    float gp
+    float gl
+    float pf
+    float miss
+    float avd
+    int fin
+    float badPct
+    float cap
+    float giv
+    float mnt
+
+export type IntvRow
+    int n
+    float avgDStopR
+    float avgDTpR
+    float avgRAt
+    float avgPostR
+    float postPosPct
+    float miss
+    float avd
+
+export type OccRow
+    int n
+    float avgRAt
+    float miss
+    float avd
+
+export type RegRow
+    int n
+    int w
+    float avgR
+    float sumPnl
+    float gp
+    float gl
+    float pf
+    float maxDD_R
+
+export type RegEntRow
+    int n
+    int nClosed
+    float wrPct
+    float avgR
+    float miss
+    float avd
+
+export type SessEntRow
+    int n
+    int nClosed
+    float wrPct
+    float avgR
+    float miss
+    float avd
+
+export type FunnelRow
+    int SIG
+    int ELG
+    int DAT
+    int STP
+    int FOK
+    int GOK
+    int PEN
+    int FIL
+    int EVT
+    int CLO
+
+export type FunnelAllRow16
+    int SIG
+    int ELG
+    int DAT
+    int STP
+    int FILT
+    int FOK
+    int GOK
+    int PEN
+    int FIL
+    int EVT
+    int EVAL
+    int ALLOW
+    int CAP_EXPO
+    int CAP_RISK
+    int SIZEOK
+    int CLO
+
+export type FunnelBestRow15
+    int SIG
+    int ELG
+    int DAT
+    int STP
+    int FILT
+    int FOK
+    int GOK
+    int EVAL
+    int ALLOW
+    int SIZEOK
+    int OPOK
+    int ORDER
+    int FIL
+    int EVT
+    int CLO
+
+export type PendRow
+    int pendN
+    int openN
+    int tmoN
+
+export type InsightRow
+    string id
+    int n
+    float avgR
+    float netPnl
+
+export type PerfRow
+    int closedN
+    float winRate
+    float avgTradeBRL
+    float ddBRL
+    float ddPct
+    float ulcer
+    float recovMax
+    float pf
+    float payoff
+    float cagr
+    float calmar
+    float eqNow
+    float netPnl
+    float openPnl
+    float sharpe
+    float sortino
+    float years
+    float totMissR
+    float totAvdR
+    float exitEff
+    float pa50Pct
+    string relFlags
+
+export type SanityRow
+    int alertN
+    int entryN
+    int closedN
+    int finalExitN
+    int totalEventN
+    int regOutrosN
+    int sessOutrosN
+    string missingFlags
+    string okFlags
+
+// =====================================================================
+// CONSTANTES internas (PIVÔS / FUNIL / PEND / ACC)
+// =====================================================================
+int P_ENTRY = 0
+int P_USED  = 1
+
+// FUNIL ALL idx (16)
+int FA_SIG    = 0
+int FA_ELIG   = 1
+int FA_DATAOK = 2
+int FA_STOPOK = 3
+int FA_FILT   = 4
+int FA_FILTOK = 5
+int FA_GATEOK = 6
+int FA_PEND   = 7
+int FA_FILL   = 8
+int FA_EVT    = 9
+int FA_EVAL   = 10
+int FA_ALLOW  = 11
+int FA_SIZECAP_EXPO = 12
+int FA_SIZECAP_RISK = 13
+int FA_SIZEOK = 14
+int FA_CLO    = 15
+
+// FUNIL BEST idx (15)
+int FB_SIG    = 0
+int FB_ELG    = 1
+int FB_DATAOK = 2
+int FB_STOPOK = 3
+int FB_FILT   = 4
+int FB_FILTOK = 5
+int FB_GATEOK = 6
+int FB_EVAL   = 7
+int FB_ALLOW  = 8
+int FB_SIZEOK = 9
+int FB_OPOK   = 10
+int FB_ORDER  = 11
+int FB_FILL   = 12
+int FB_EVT    = 13
+int FB_CLO    = 14
+
+// PEND idx (3)
+int PD_CREATED        = 0
+int PD_FOUND_OPEN     = 1
+int PD_TIMEOUT_CANCEL = 2
+
+// PERF accum float idx
+int AF_PEAK       = 0
+int AF_MAXDD      = 1
+int AF_MAXDDP     = 2
+int AF_UI_PEAK    = 3
+int AF_UI_SQ      = 4
+int AF_EQ0        = 5
+int AF_GP         = 6
+int AF_GL         = 7
+int AF_SUM        = 8
+int AF_SRMEAN     = 9
+int AF_SRM2       = 10
+int AF_SO_SQ      = 11
+int AF_PREVDAYEQ  = 12
+
+// PERF accum int idx
+int AI_UI_N         = 0
+int AI_UI_PEAKBAR   = 1
+int AI_UI_RECOV     = 2
+int AI_T0           = 3
+int AI_LASTCLOSED   = 4
+int AI_NCLOSED      = 5
+int AI_SRN          = 6
+int AI_SON          = 7
+
+// =====================================================================
+// HELPERS (indices / clamps / touch / util)
+// =====================================================================
+f_safe_reg(int r, int nRegs) => r < 0 ? 0 : r >= nRegs ? nRegs - 1 : r
+f_safe_evt(int e, int nEv) => e < 0 ? 0 : e >= nEv ? nEv - 1 : e
+f_idx_evt(int pivot, int nRegs, int nEv, int regIdx, int evtIdx) => (pivot * nRegs * nEv) + (regIdx * nEv) + evtIdx
+f_idx_slot(int slot, int nIntv, int evtIntvIdx) => (slot * nIntv) + evtIntvIdx
+f_clampSess(int s) => s < 0 ? 0 : s > 4 ? 0 : s
+
+f_touchI(int x) => x
+f_touchF(float x) => x
+f_touchB(bool x) => x ? 1 : 0
+
+f_periodsPerYear() => float secs = timeframe.in_seconds(timeframe.period), secs <= 0 ? 252.0 : (252.0 * 6.5 * 3600.0) / secs
+
+// =====================================================================
+// HELPERS (keys/vals sincronização e bumps) — sem “for” em expressões
+// =====================================================================
+f_sync_int_to_keys(string[] ks, int[] vs) =>
+    int szk = array.size(ks)
+    int szv = array.size(vs)
+    if szv < szk
+        for _ = 0 to (szk - szv - 1)
+            array.push(vs, 0)
+    else if szk < szv
+        for _ = 0 to (szv - szk - 1)
+            array.pop(vs)
+    true
+
+f_sync_float_to_keys(string[] ks, float[] vs, float initV) =>
+    int szk = array.size(ks)
+    int szv = array.size(vs)
+    if szv < szk
+        for _ = 0 to (szk - szv - 1)
+            array.push(vs, initV)
+    else if szk < szv
+        for _ = 0 to (szv - szk - 1)
+            array.pop(vs)
+    true
+
+f_bump(string[] ks, int[] vs, string key, int maxKeys) =>
+    f_sync_int_to_keys(ks, vs)
+    int idx = array.indexof(ks, key)
+    if idx >= 0
+        array.set(vs, idx, array.get(vs, idx) + 1)
+    else
+        if array.size(ks) < maxKeys
+            array.push(ks, key), array.push(vs, 1)
+        else
+            int idxO = array.indexof(ks, "OTHER")
+            if idxO >= 0
+                array.set(vs, idxO, array.get(vs, idxO) + 1)
+            else
+                array.push(ks, "OTHER"), array.push(vs, 1)
+    true
+
+f_bumpPerf(string[] ks, int[] nArr, float[] sumR, float[] sumP, string key, int maxKeys, float r, float pnl) =>
+    f_sync_int_to_keys(ks, nArr), f_sync_float_to_keys(ks, sumR, 0.0), f_sync_float_to_keys(ks, sumP, 0.0)
+    int idx = array.indexof(ks, key)
+    if idx < 0
+        if array.size(ks) < maxKeys
+            array.push(ks, key), array.push(nArr, 0), array.push(sumR, 0.0), array.push(sumP, 0.0), idx := array.size(ks) - 1
+        else
+            int idxO = array.indexof(ks, "OTHER")
+            if idxO < 0
+                array.push(ks, "OTHER"), array.push(nArr, 0), array.push(sumR, 0.0), array.push(sumP, 0.0), idxO := array.size(ks) - 1
+            idx := idxO
+    array.set(nArr, idx, array.get(nArr, idx) + 1), array.set(sumR, idx, array.get(sumR, idx) + r), array.set(sumP, idx, array.get(sumP, idx) + pnl)
+    true
+
+f_pickInsight(string[] ks, int[] nArr, float[] sumR, float[] sumP, bool top, int nMin, int rank) =>
+    int sz = array.size(ks)
+    int best0 = na
+    int best1 = na
+    float bestAvg0 = na
+    float bestNet0 = na
+    int bestN0 = na
+    float bestAvg1 = na
+    float bestNet1 = na
+    int bestN1 = na
+    for i = 0 to sz - 1
+        int n = array.get(nArr, i)
+        if n >= nMin
+            float avgR = array.get(sumR, i) / n
+            float net = array.get(sumP, i)
+            bool better0 = na(best0) ? true : (avgR != bestAvg0 ? (top ? avgR > bestAvg0 : avgR < bestAvg0) : (net != bestNet0 ? (top ? net > bestNet0 : net < bestNet0) : (n != bestN0 ? n > bestN0 : false)))
+            if better0
+                best1 := best0, bestAvg1 := bestAvg0, bestNet1 := bestNet0, bestN1 := bestN0
+                best0 := i, bestAvg0 := avgR, bestNet0 := net, bestN0 := n
+            else
+                bool better1 = na(best1) ? true : (avgR != bestAvg1 ? (top ? avgR > bestAvg1 : avgR < bestAvg1) : (net != bestNet1 ? (top ? net > bestNet1 : net < bestNet1) : (n != bestN1 ? n > bestN1 : false)))
+                if better1 and i != best0
+                    best1 := i, bestAvg1 := avgR, bestNet1 := net, bestN1 := n
+    int pick = rank == 0 ? best0 : best1
+    if na(pick)
+        InsightRow.new("—", 0, na, na)
+    else
+        string idv = array.get(ks, pick)
+        int nv = array.get(nArr, pick)
+        float avgRv = nv > 0 ? array.get(sumR, pick) / nv : na
+        float netv = array.get(sumP, pick)
+        InsightRow.new(idv, nv, avgRv, netv)
+
+// =====================================================================
+// STATE
+// =====================================================================
+export type State
+    int nRegs
+    int nIntv
+    int nClose
+    int nOcc
+    int maxSlots
+    int logSize
+    int maxKeys
+
+    array<int> c_n
+    array<int> c_w
+    array<float> c_sumR
+    array<float> c_sumPnl
+    array<float> c_gp
+    array<float> c_gl
+    array<float> c_miss
+    array<float> c_avd
+
+    array<int> o_n
+    array<float> o_sumRAt
+    array<float> o_miss
+    array<float> o_avd
+
+    array<int> i_n
+    array<float> i_sumDStopR
+    array<float> i_sumDTpR
+    array<float> i_sumRAt
+    array<float> i_miss
+    array<float> i_avd
+
+    array<float> post_sumR
+    array<int> post_pos
+    array<int> post_n
+
+    array<int> r_n
+    array<int> r_w
+    array<float> r_sumR
+    array<float> r_sumPnl
+    array<float> r_gp
+    array<float> r_gl
+    array<float> r_cumR
+    array<float> r_peakR
+    array<float> r_maxDD
+    array<float> r_sumMiss
+    array<float> r_sumAvd
+
+    array<int> a_regN
+    array<int> e_regN
+
+    array<int> s_n
+    array<int> s_w
+    array<float> s_sumR
+    array<float> s_sumPnl
+    array<float> s_gp
+    array<float> s_gl
+    array<float> s_cumR
+    array<float> s_peakR
+    array<float> s_maxDD
+
+    array<int> se_n
+    array<int> se_w
+    array<float> se_sumR
+    array<float> se_sumPnl
+    array<float> se_gp
+    array<float> se_gl
+    array<float> se_cumR
+    array<float> se_peakR
+    array<float> se_maxDD
+    array<int> a_sessN
+    array<int> e_sessN
+    array<float> se_sumMiss
+    array<float> se_sumAvd
+
+    array<int> t_id
+    array<int> t_regE
+    array<int> t_sessE
+    array<int> t_meth
+    array<int> t_open
+
+    array<float> slot_firstRAt
+    array<int> slot_firstUsedReg
+
+    array<string> log_lines
+    int log_head
+
+    array<int> fun_all
+    array<int> fun_best
+    array<int> pend
+    int sanity_fail
+    int sanity_fail_tr
+
+    array<string> cut_all_keys
+    array<int> cut_all_vals
+    array<string> cut_best_keys
+    array<int> cut_best_vals
+    array<string> method_keys
+    array<int> method_sig
+    array<int> method_allow
+
+    array<int> method_n
+    array<float> method_sumR
+    array<float> method_sumPnl
+    array<int> cut_n
+    array<float> cut_sumR
+    array<float> cut_sumPnl
+
+    array<string> event_keys
+    array<int> event_n
+    array<float> event_sumR
+    array<float> event_sumPnl
+
+    int p_closedN
+    float p_winRate
+    float p_avgTradeBRL
+    float p_ddBRL
+    float p_ddPct
+    float p_ulcer
+    float p_recovMax
+    float p_pf
+    float p_payoff
+    float p_cagr
+    float p_calmar
+    float p_eqNow
+    float p_netPnl
+    float p_openPnl
+    float p_sharpe
+    float p_sortino
+    float p_years
+    float p_totMissR
+    float p_totAvdR
+    float p_exitEff
+    int p_pa50N
+    float p_pa50Pct
+
+    array<float> accF
+    array<int> accI
+
+    array<int> ru_n
+    array<int> ru_w
+    array<float> ru_sumR
+    array<float> ru_sumPnl
+    array<float> ru_gp
+    array<float> ru_gl
+    array<float> ru_cumR
+    array<float> ru_peakR
+    array<float> ru_maxDD
+    array<int> xe_n
+
+// =====================================================================
+// INIT
+// =====================================================================
+export init(int nRegs, int nIntv, int nClose, int nOcc, int maxSlots, int logSize, int maxKeys) =>
+    int nRegs_ = math.max(nRegs, 1), int nIntv_ = math.max(nIntv, 1), int nClose_ = math.max(nClose, 1), int nOcc_ = math.max(nOcc, 1), int maxSlots_ = math.max(maxSlots, 1), int logSize_ = math.max(logSize, 0), int maxKeys_ = math.max(maxKeys, 5)
+    int cLen = 2 * nRegs_ * nClose_, int oLen = 2 * nRegs_ * nOcc_, int iLen = 2 * nRegs_ * nIntv_
+
+    array<int> c_n = array.new_int(cLen, 0), array<int> c_w = array.new_int(cLen, 0), array<float> c_sumR = array.new_float(cLen, 0.0), array<float> c_sumPnl = array.new_float(cLen, 0.0), array<float> c_gp = array.new_float(cLen, 0.0), array<float> c_gl = array.new_float(cLen, 0.0), array<float> c_miss = array.new_float(cLen, na), array<float> c_avd = array.new_float(cLen, na)
+    array<int> o_n = array.new_int(oLen, 0), array<float> o_sumRAt = array.new_float(oLen, 0.0), array<float> o_miss = array.new_float(oLen, 0.0), array<float> o_avd = array.new_float(oLen, 0.0)
+    array<int> i_n = array.new_int(iLen, 0), array<float> i_sumDStopR = array.new_float(iLen, 0.0), array<float> i_sumDTpR = array.new_float(iLen, 0.0), array<float> i_sumRAt = array.new_float(iLen, 0.0), array<float> i_miss = array.new_float(iLen, 0.0), array<float> i_avd = array.new_float(iLen, 0.0)
+    array<float> post_sumR = array.new_float(iLen, 0.0), array<int> post_pos = array.new_int(iLen, 0), array<int> post_n = array.new_int(iLen, 0)
+
+    array<int> r_n = array.new_int(nRegs_, 0), array<int> r_w = array.new_int(nRegs_, 0), array<float> r_sumR = array.new_float(nRegs_, 0.0), array<float> r_sumPnl = array.new_float(nRegs_, 0.0), array<float> r_gp = array.new_float(nRegs_, 0.0), array<float> r_gl = array.new_float(nRegs_, 0.0), array<float> r_cumR = array.new_float(nRegs_, 0.0), array<float> r_peakR = array.new_float(nRegs_, 0.0), array<float> r_maxDD = array.new_float(nRegs_, 0.0), array<float> r_sumMiss = array.new_float(nRegs_, 0.0), array<float> r_sumAvd = array.new_float(nRegs_, 0.0)
+    array<int> a_regN = array.new_int(nRegs_, 0), array<int> e_regN = array.new_int(nRegs_, 0)
+
+    array<int> s_n = array.new_int(5, 0), array<int> s_w = array.new_int(5, 0), array<float> s_sumR = array.new_float(5, 0.0), array<float> s_sumPnl = array.new_float(5, 0.0), array<float> s_gp = array.new_float(5, 0.0), array<float> s_gl = array.new_float(5, 0.0), array<float> s_cumR = array.new_float(5, 0.0), array<float> s_peakR = array.new_float(5, 0.0), array<float> s_maxDD = array.new_float(5, 0.0)
+    array<int> se_n = array.new_int(5, 0), array<int> se_w = array.new_int(5, 0), array<float> se_sumR = array.new_float(5, 0.0), array<float> se_sumPnl = array.new_float(5, 0.0), array<float> se_gp = array.new_float(5, 0.0), array<float> se_gl = array.new_float(5, 0.0), array<float> se_cumR = array.new_float(5, 0.0), array<float> se_peakR = array.new_float(5, 0.0), array<float> se_maxDD = array.new_float(5, 0.0), array<int> a_sessN = array.new_int(5, 0), array<int> e_sessN = array.new_int(5, 0), array<float> se_sumMiss = array.new_float(5, 0.0), array<float> se_sumAvd = array.new_float(5, 0.0)
+
+    array<int> t_id = array.new_int(maxSlots_, -1), array<int> t_regE = array.new_int(maxSlots_, -1), array<int> t_sessE = array.new_int(maxSlots_, 0), array<int> t_meth = array.new_int(maxSlots_, -1), array<int> t_open = array.new_int(maxSlots_, 0)
+    array<float> slot_firstRAt = array.new_float(maxSlots_ * nIntv_, na), array<int> slot_firstUsedReg = array.new_int(maxSlots_ * nIntv_, -1)
+    array<string> log_lines = array.new_string(logSize_, ""), int log_head = 0
+
+    array<int> fun_all = array.new_int(16, 0), array<int> fun_best = array.new_int(15, 0), array<int> pend = array.new_int(3, 0), int sanity_fail = 0, int sanity_fail_tr = 0
+
+    array<string> cut_all_keys = array.new_string(), array<int> cut_all_vals = array.new_int(), array<string> cut_best_keys = array.new_string(), array<int> cut_best_vals = array.new_int()
+    array<string> method_keys = array.new_string(), array<int> method_sig = array.new_int(), array<int> method_allow = array.new_int()
+    array<int> method_n = array.new_int(), array<float> method_sumR = array.new_float(), array<float> method_sumPnl = array.new_float()
+    array<int> cut_n = array.new_int(), array<float> cut_sumR = array.new_float(), array<float> cut_sumPnl = array.new_float()
+
+    array<float> accF = array.new_float(13, 0.0), array<int> accI = array.new_int(8, 0)
+    array.set(accF, AF_PEAK, na), array.set(accF, AF_UI_PEAK, na), array.set(accF, AF_EQ0, na), array.set(accF, AF_PREVDAYEQ, na), array.set(accI, AI_UI_PEAKBAR, na), array.set(accI, AI_T0, na)
+
+    array<int> ru_n = array.new_int(nRegs_, 0), array<int> ru_w = array.new_int(nRegs_, 0), array<float> ru_sumR = array.new_float(nRegs_, 0.0), array<float> ru_sumPnl = array.new_float(nRegs_, 0.0), array<float> ru_gp = array.new_float(nRegs_, 0.0), array<float> ru_gl = array.new_float(nRegs_, 0.0), array<float> ru_cumR = array.new_float(nRegs_, 0.0), array<float> ru_peakR = array.new_float(nRegs_, 0.0), array<float> ru_maxDD = array.new_float(nRegs_, 0.0), array<int> xe_n = array.new_int(nRegs_ * nClose_, 0)
+    array<string> event_keys = array.new_string()
+    array<int> event_n = array.new_int()
+    array<float> event_sumR = array.new_float()
+    array<float> event_sumPnl = array.new_float()
+
+    State.new(nRegs_, nIntv_, nClose_, nOcc_, maxSlots_, logSize_, maxKeys_, c_n, c_w, c_sumR, c_sumPnl, c_gp, c_gl, c_miss, c_avd, o_n, o_sumRAt, o_miss, o_avd, i_n, i_sumDStopR, i_sumDTpR, i_sumRAt, i_miss, i_avd, post_sumR, post_pos, post_n, r_n, r_w, r_sumR, r_sumPnl, r_gp, r_gl, r_cumR, r_peakR, r_maxDD, r_sumMiss, r_sumAvd, a_regN, e_regN, s_n, s_w, s_sumR, s_sumPnl, s_gp, s_gl, s_cumR, s_peakR, s_maxDD, se_n, se_w, se_sumR, se_sumPnl, se_gp, se_gl, se_cumR, se_peakR, se_maxDD, a_sessN, e_sessN, se_sumMiss, se_sumAvd, t_id, t_regE, t_sessE, t_meth, t_open, slot_firstRAt, slot_firstUsedReg, log_lines, log_head, fun_all, fun_best, pend, sanity_fail, sanity_fail_tr, cut_all_keys, cut_all_vals, cut_best_keys, cut_best_vals, method_keys, method_sig, method_allow, method_n, method_sumR, method_sumPnl, cut_n, cut_sumR, cut_sumPnl, event_keys, event_n, event_sumR, event_sumPnl, 0, na, na, na, na, na, na, na, na, na, na, na, na, na, na, na, na, 0.0, 0.0, na, 0, na, accF, accI, ru_n, ru_w, ru_sumR, ru_sumPnl, ru_gp, ru_gl, ru_cumR, ru_peakR, ru_maxDD, xe_n)
+
+// =====================================================================
+// SLOT RESET
+// =====================================================================
+export resetSlot(State st, int slot) =>
+    int s = slot < 0 ? 0 : (slot >= st.maxSlots ? st.maxSlots - 1 : slot)
+    for e = 0 to st.nIntv - 1
+        int k = f_idx_slot(s, st.nIntv, e)
+        array.set(st.slot_firstRAt, k, na), array.set(st.slot_firstUsedReg, k, -1)
+
+// =====================================================================
+// FUNIL / PEND / SANITY / CUTS / MÉTODOS
+// =====================================================================
+export funnelIncAll(State st, int stage) => int s = stage < 0 ? 0 : stage > 15 ? 15 : stage, array.set(st.fun_all, s, array.get(st.fun_all, s) + 1)
+export funnelIncBest(State st, int stage) => int s = stage < 0 ? 0 : stage > 14 ? 14 : stage, array.set(st.fun_best, s, array.get(st.fun_best, s) + 1)
+export pendInc(State st, int kind) => int k = kind < 0 ? 0 : kind > 2 ? 2 : kind, array.set(st.pend, k, array.get(st.pend, k) + 1)
+export pendCreated(State st) => pendInc(st, PD_CREATED)
+export pendTimeout(State st) => pendInc(st, PD_TIMEOUT_CANCEL)
+export pendFoundOpen(State st) => pendInc(st, PD_FOUND_OPEN)
+export sanityFailInc(State st, bool isTrArrays) => 
+    if isTrArrays 
+        st.sanity_fail_tr += 1 
+    else 
+        st.sanity_fail += 1
+export cutAdd(State st, bool best, string key) => best ? f_bump(st.cut_best_keys, st.cut_best_vals, key, st.maxKeys) : f_bump(st.cut_all_keys, st.cut_all_vals, key, st.maxKeys)
+export cutAddPerf(State st, string key, float r, float pnlBRL) => f_bumpPerf(st.cut_all_keys, st.cut_n, st.cut_sumR, st.cut_sumPnl, key, st.maxKeys, r, pnlBRL)
+export methodBumpSig(State st, string metodoId) => f_bump(st.method_keys, st.method_sig, metodoId, st.maxKeys)
+export methodBumpAllow(State st, string metodoId) => f_bump(st.method_keys, st.method_allow, metodoId, st.maxKeys)
+export methodAddPerf(State st, string metodoId, float r, float pnlBRL) => f_bumpPerf(st.method_keys, st.method_n, st.method_sumR, st.method_sumPnl, metodoId, st.maxKeys, r, pnlBRL)
+
+// PATCH ÚNICO — WRAPPERS “SEMÂNTICOS” DO FUNIL (PRD)
+// Helper interno: marca ALL sempre; marca BEST se isBest e existir stageBest (>=0)
+_funnelMark(State st, bool isBest, int stageAll, int stageBest) =>
+    funnelIncAll(st, stageAll)
+    if isBest and stageBest >= 0
+        funnelIncBest(st, stageBest)
+
+export markSIG(State st, bool isBest) => _funnelMark(st, isBest, FA_SIG, FB_SIG)
+export markFIL(State st, bool isBest) => _funnelMark(st, isBest, FA_FILL, FB_FILL)
+export markEVT(State st, bool isBest) => _funnelMark(st, isBest, FA_EVT, FB_EVT)
+export markCLO(State st, bool isBest) => _funnelMark(st, isBest, FA_CLO, FB_CLO)
+
+// PRD stages (use no principal)
+export markELG(State st, bool isBest) => _funnelMark(st, isBest, FA_ELIG, FB_ELG)
+export markDAT(State st, bool isBest) => _funnelMark(st, isBest, FA_DATAOK, FB_DATAOK)
+export markSTP(State st, bool isBest) => _funnelMark(st, isBest, FA_STOPOK, FB_STOPOK)
+
+// Filtro (se você quiser separar “tentou filtrar” vs “passou filtro”)
+export markFILT(State st, bool isBest) => _funnelMark(st, isBest, FA_FILT, FB_FILT)
+export markFOK(State st, bool isBest) => _funnelMark(st, isBest, FA_FILTOK, FB_FILTOK)
+
+// Gate / avaliação / allow (ALL e BEST possuem)
+export markGOK(State st, bool isBest) => _funnelMark(st, isBest, FA_GATEOK, FB_GATEOK)
+export markEVAL(State st, bool isBest) => _funnelMark(st, isBest, FA_EVAL, FB_EVAL)
+export markALLOW(State st, bool isBest) => _funnelMark(st, isBest, FA_ALLOW, FB_ALLOW)
+
+// Size (BEST tem só “SIZEOK”; caps ficam só no ALL)
+export markSIZECAP_EXPO(State st) => funnelIncAll(st, FA_SIZECAP_EXPO)
+export markSIZECAP_RISK(State st) => funnelIncAll(st, FA_SIZECAP_RISK)
+export markSIZEOK(State st, bool isBest) => _funnelMark(st, isBest, FA_SIZEOK, FB_SIZEOK)
+
+// PATCH — completar BEST-only stages do PRD
+export markOPOK(State st, bool isBest) => 
+    if isBest
+        funnelIncBest(st, FB_OPOK)
+
+export markORDER(State st, bool isBest) => 
+    if isBest
+        funnelIncBest(st, FB_ORDER)
+
+// Pendente (só ALL)
+export markPEN(State st) => funnelIncAll(st, FA_PEND)
+
+// =====================================================================
+// GETTERS FUNIL / PEND
+// =====================================================================
+export funnelGetAll(State st, int stage) => int s = stage < 0 ? 0 : stage > 15 ? 15 : stage, array.get(st.fun_all, s)
+export funnelGetBest(State st, int stage) => int s = stage < 0 ? 0 : stage > 14 ? 14 : stage, array.get(st.fun_best, s)
+export getFunnelRow(State st, int scope) => scope == 1 ? FunnelRow.new(array.get(st.fun_best, FB_SIG), array.get(st.fun_best, FB_ELG), array.get(st.fun_best, FB_DATAOK), array.get(st.fun_best, FB_STOPOK), array.get(st.fun_best, FB_FILTOK), array.get(st.fun_best, FB_GATEOK), 0, array.get(st.fun_best, FB_FILL), array.get(st.fun_best, FB_EVT), array.get(st.fun_best, FB_CLO)) : FunnelRow.new(array.get(st.fun_all, FA_SIG), array.get(st.fun_all, FA_ELIG), array.get(st.fun_all, FA_DATAOK), array.get(st.fun_all, FA_STOPOK), array.get(st.fun_all, FA_FILTOK), array.get(st.fun_all, FA_GATEOK), array.get(st.fun_all, FA_PEND), array.get(st.fun_all, FA_FILL), array.get(st.fun_all, FA_EVT), array.get(st.fun_all, FA_CLO))
+export getFunnelAllRow16(State st) =>
+    FunnelAllRow16.new(array.get(st.fun_all, FA_SIG), array.get(st.fun_all, FA_ELIG), array.get(st.fun_all, FA_DATAOK), array.get(st.fun_all, FA_STOPOK), array.get(st.fun_all, FA_FILT), array.get(st.fun_all, FA_FILTOK), array.get(st.fun_all, FA_GATEOK), array.get(st.fun_all, FA_PEND), array.get(st.fun_all, FA_FILL), array.get(st.fun_all, FA_EVT), array.get(st.fun_all, FA_EVAL), array.get(st.fun_all, FA_ALLOW), array.get(st.fun_all, FA_SIZECAP_EXPO), array.get(st.fun_all, FA_SIZECAP_RISK), array.get(st.fun_all, FA_SIZEOK), array.get(st.fun_all, FA_CLO))
+export getFunnelBestRow15(State st) =>
+    FunnelBestRow15.new(array.get(st.fun_best, FB_SIG), array.get(st.fun_best, FB_ELG), array.get(st.fun_best, FB_DATAOK), array.get(st.fun_best, FB_STOPOK), array.get(st.fun_best, FB_FILT), array.get(st.fun_best, FB_FILTOK), array.get(st.fun_best, FB_GATEOK), array.get(st.fun_best, FB_EVAL), array.get(st.fun_best, FB_ALLOW), array.get(st.fun_best, FB_SIZEOK), array.get(st.fun_best, FB_OPOK), array.get(st.fun_best, FB_ORDER), array.get(st.fun_best, FB_FILL), array.get(st.fun_best, FB_EVT), array.get(st.fun_best, FB_CLO))
+export fmtFunnelAll16(State st) =>
+    "SIG " + str.tostring(array.get(st.fun_all, FA_SIG)) + " ELG " + str.tostring(array.get(st.fun_all, FA_ELIG)) + " DAT " + str.tostring(array.get(st.fun_all, FA_DATAOK)) + " STP " + str.tostring(array.get(st.fun_all, FA_STOPOK)) + " FILT " + str.tostring(array.get(st.fun_all, FA_FILT)) + " FOK " + str.tostring(array.get(st.fun_all, FA_FILTOK)) + " GOK " + str.tostring(array.get(st.fun_all, FA_GATEOK)) + " EVAL " + str.tostring(array.get(st.fun_all, FA_EVAL)) + " ALLOW " + str.tostring(array.get(st.fun_all, FA_ALLOW)) + " CAPX " + str.tostring(array.get(st.fun_all, FA_SIZECAP_EXPO)) + " CAPR " + str.tostring(array.get(st.fun_all, FA_SIZECAP_RISK)) + " SIZE " + str.tostring(array.get(st.fun_all, FA_SIZEOK)) + " PEN " + str.tostring(array.get(st.fun_all, FA_PEND)) + " FIL " + str.tostring(array.get(st.fun_all, FA_FILL)) + " EVT " + str.tostring(array.get(st.fun_all, FA_EVT)) + " CLO " + str.tostring(array.get(st.fun_all, FA_CLO))
+
+export fmtFunnelBest15(State st) =>
+    "SIG " + str.tostring(array.get(st.fun_best, FB_SIG)) + " ELG " + str.tostring(array.get(st.fun_best, FB_ELG)) + " DAT " + str.tostring(array.get(st.fun_best, FB_DATAOK)) + " STP " + str.tostring(array.get(st.fun_best, FB_STOPOK)) + " FILT " + str.tostring(array.get(st.fun_best, FB_FILT)) + " FOK " + str.tostring(array.get(st.fun_best, FB_FILTOK)) + " GOK " + str.tostring(array.get(st.fun_best, FB_GATEOK)) + " EVAL " + str.tostring(array.get(st.fun_best, FB_EVAL)) + " ALLOW " + str.tostring(array.get(st.fun_best, FB_ALLOW)) + " SIZE " + str.tostring(array.get(st.fun_best, FB_SIZEOK)) + " OPOK " + str.tostring(array.get(st.fun_best, FB_OPOK)) + " ORDER " + str.tostring(array.get(st.fun_best, FB_ORDER)) + " FIL " + str.tostring(array.get(st.fun_best, FB_FILL)) + " EVT " + str.tostring(array.get(st.fun_best, FB_EVT)) + " CLO " + str.tostring(array.get(st.fun_best, FB_CLO))
+export pendGet(State st, int kind) => int k = kind < 0 ? 0 : kind > 2 ? 2 : kind, array.get(st.pend, k)
+export getPendRow(State st, int openN) => PendRow.new(pendGet(st, PD_CREATED), openN, pendGet(st, PD_TIMEOUT_CANCEL))
+
+// =====================================================================
+// EVENTOS (LEGADO): OCC / INTV / CLOSE + CLOSEEX
+// =====================================================================
+export onOccurred(State st, int regEntryIdx, int regUsedIdx, int evtOccIdx, float rAt, float missR, float avdR) =>
+    int re = f_safe_reg(regEntryIdx, st.nRegs), int ru = f_safe_reg(regUsedIdx, st.nRegs), int ev = f_safe_evt(evtOccIdx, st.nOcc)
+    int idxE = f_idx_evt(P_ENTRY, st.nRegs, st.nOcc, re, ev), int idxU = f_idx_evt(P_USED, st.nRegs, st.nOcc, ru, ev)
+    array.set(st.o_n, idxE, array.get(st.o_n, idxE) + 1), array.set(st.o_sumRAt, idxE, array.get(st.o_sumRAt, idxE) + rAt), array.set(st.o_miss, idxE, array.get(st.o_miss, idxE) + missR), array.set(st.o_avd, idxE, array.get(st.o_avd, idxE) + avdR)
+    array.set(st.o_n, idxU, array.get(st.o_n, idxU) + 1), array.set(st.o_sumRAt, idxU, array.get(st.o_sumRAt, idxU) + rAt), array.set(st.o_miss, idxU, array.get(st.o_miss, idxU) + missR), array.set(st.o_avd, idxU, array.get(st.o_avd, idxU) + avdR)
+    st.p_totMissR := st.p_totMissR + missR, st.p_totAvdR := st.p_totAvdR + avdR
+
+export onIntervention(State st, int slot, int regEntryIdx, int regUsedIdx, int evtIntvIdx, float rAt, float dStopR, float dTpR, float missR, float avdR, string tradeId, string evtCode) =>
+    int re = f_safe_reg(regEntryIdx, st.nRegs), int ru = f_safe_reg(regUsedIdx, st.nRegs), int ev = f_safe_evt(evtIntvIdx, st.nIntv)
+    int idxE = f_idx_evt(P_ENTRY, st.nRegs, st.nIntv, re, ev), int idxU = f_idx_evt(P_USED, st.nRegs, st.nIntv, ru, ev)
+    array.set(st.i_n, idxE, array.get(st.i_n, idxE) + 1), array.set(st.i_sumDStopR, idxE, array.get(st.i_sumDStopR, idxE) + dStopR), array.set(st.i_sumDTpR, idxE, array.get(st.i_sumDTpR, idxE) + dTpR), array.set(st.i_sumRAt, idxE, array.get(st.i_sumRAt, idxE) + rAt), array.set(st.i_miss, idxE, array.get(st.i_miss, idxE) + missR), array.set(st.i_avd, idxE, array.get(st.i_avd, idxE) + avdR)
+    array.set(st.i_n, idxU, array.get(st.i_n, idxU) + 1), array.set(st.i_sumDStopR, idxU, array.get(st.i_sumDStopR, idxU) + dStopR), array.set(st.i_sumDTpR, idxU, array.get(st.i_sumDTpR, idxU) + dTpR), array.set(st.i_sumRAt, idxU, array.get(st.i_sumRAt, idxU) + rAt), array.set(st.i_miss, idxU, array.get(st.i_miss, idxU) + missR), array.set(st.i_avd, idxU, array.get(st.i_avd, idxU) + avdR)
+
+    int s = slot < 0 ? 0 : (slot >= st.maxSlots ? st.maxSlots - 1 : slot), int kslot = f_idx_slot(s, st.nIntv, ev)
+    if na(array.get(st.slot_firstRAt, kslot))
+        array.set(st.slot_firstRAt, kslot, rAt), array.set(st.slot_firstUsedReg, kslot, ru)
+
+    if st.logSize > 0
+        string line = tradeId + "|" + evtCode + "|re=" + str.tostring(re) + "|ru=" + str.tostring(ru) + "|r@" + str.tostring(rAt, format.mintick)
+        array.set(st.log_lines, st.log_head, line), st.log_head := (st.log_head + 1) % array.size(st.log_lines)
+
+    st.p_totMissR := st.p_totMissR + missR, st.p_totAvdR := st.p_totAvdR + avdR
+
+export onClose(State st, int slot, int regEntryIdx, int regUsedCloseIdx, int evtCloseIdx, float rFinal, float pnlBRL, bool isWin, int sessIdx) =>
+    int re = f_safe_reg(regEntryIdx, st.nRegs), int ru = f_safe_reg(regUsedCloseIdx, st.nRegs), int ev = f_safe_evt(evtCloseIdx, st.nClose)
+    int idxE = f_idx_evt(P_ENTRY, st.nRegs, st.nClose, re, ev), int idxU = f_idx_evt(P_USED, st.nRegs, st.nClose, ru, ev)
+
+    array.set(st.c_n, idxE, array.get(st.c_n, idxE) + 1), array.set(st.c_w, idxE, array.get(st.c_w, idxE) + (isWin ? 1 : 0)), array.set(st.c_sumR, idxE, array.get(st.c_sumR, idxE) + rFinal), array.set(st.c_sumPnl, idxE, array.get(st.c_sumPnl, idxE) + pnlBRL), array.set(st.c_gp, idxE, array.get(st.c_gp, idxE) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.c_gl, idxE, array.get(st.c_gl, idxE) + (pnlBRL < 0 ? -pnlBRL : 0))
+    array.set(st.c_n, idxU, array.get(st.c_n, idxU) + 1), array.set(st.c_w, idxU, array.get(st.c_w, idxU) + (isWin ? 1 : 0)), array.set(st.c_sumR, idxU, array.get(st.c_sumR, idxU) + rFinal), array.set(st.c_sumPnl, idxU, array.get(st.c_sumPnl, idxU) + pnlBRL), array.set(st.c_gp, idxU, array.get(st.c_gp, idxU) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.c_gl, idxU, array.get(st.c_gl, idxU) + (pnlBRL < 0 ? -pnlBRL : 0))
+
+    array.set(st.r_n, re, array.get(st.r_n, re) + 1), array.set(st.r_w, re, array.get(st.r_w, re) + (isWin ? 1 : 0)), array.set(st.r_sumR, re, array.get(st.r_sumR, re) + rFinal), array.set(st.r_sumPnl, re, array.get(st.r_sumPnl, re) + pnlBRL), array.set(st.r_gp, re, array.get(st.r_gp, re) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.r_gl, re, array.get(st.r_gl, re) + (pnlBRL < 0 ? -pnlBRL : 0))
+    float cumR = array.get(st.r_cumR, re) + rFinal, float peakR = math.max(array.get(st.r_peakR, re), cumR)
+    array.set(st.r_cumR, re, cumR), array.set(st.r_peakR, re, peakR), array.set(st.r_maxDD, re, math.max(array.get(st.r_maxDD, re), peakR - cumR))
+
+    array.set(st.ru_n, ru, array.get(st.ru_n, ru) + 1), array.set(st.ru_w, ru, array.get(st.ru_w, ru) + (isWin ? 1 : 0)), array.set(st.ru_sumR, ru, array.get(st.ru_sumR, ru) + rFinal), array.set(st.ru_sumPnl, ru, array.get(st.ru_sumPnl, ru) + pnlBRL), array.set(st.ru_gp, ru, array.get(st.ru_gp, ru) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.ru_gl, ru, array.get(st.ru_gl, ru) + (pnlBRL < 0 ? -pnlBRL : 0))
+    float cumRU = array.get(st.ru_cumR, ru) + rFinal, float peakRU = math.max(array.get(st.ru_peakR, ru), cumRU)
+    array.set(st.ru_cumR, ru, cumRU), array.set(st.ru_peakR, ru, peakRU), array.set(st.ru_maxDD, ru, math.max(array.get(st.ru_maxDD, ru), peakRU - cumRU))
+
+    int si = f_clampSess(sessIdx)
+    array.set(st.s_n, 0, array.get(st.s_n, 0) + 1), array.set(st.s_w, 0, array.get(st.s_w, 0) + (isWin ? 1 : 0)), array.set(st.s_sumR, 0, array.get(st.s_sumR, 0) + rFinal), array.set(st.s_sumPnl, 0, array.get(st.s_sumPnl, 0) + pnlBRL), array.set(st.s_gp, 0, array.get(st.s_gp, 0) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.s_gl, 0, array.get(st.s_gl, 0) + (pnlBRL < 0 ? -pnlBRL : 0))
+    float cumS0 = array.get(st.s_cumR, 0) + rFinal, float peakS0 = math.max(array.get(st.s_peakR, 0), cumS0)
+    array.set(st.s_cumR, 0, cumS0), array.set(st.s_peakR, 0, peakS0), array.set(st.s_maxDD, 0, math.max(array.get(st.s_maxDD, 0), peakS0 - cumS0))
+    if si > 0
+        array.set(st.s_n, si, array.get(st.s_n, si) + 1), array.set(st.s_w, si, array.get(st.s_w, si) + (isWin ? 1 : 0)), array.set(st.s_sumR, si, array.get(st.s_sumR, si) + rFinal), array.set(st.s_sumPnl, si, array.get(st.s_sumPnl, si) + pnlBRL), array.set(st.s_gp, si, array.get(st.s_gp, si) + (pnlBRL > 0 ? pnlBRL : 0)), array.set(st.s_gl, si, array.get(st.s_gl, si) + (pnlBRL < 0 ? -pnlBRL : 0))
+        float cumSi = array.get(st.s_cumR, si) + rFinal, float peakSi = math.max(array.get(st.s_peakR, si), cumSi)
+        array.set(st.s_cumR, si, cumSi), array.set(st.s_peakR, si, peakSi), array.set(st.s_maxDD, si, math.max(array.get(st.s_maxDD, si), peakSi - cumSi))
+
+    int sslot = slot < 0 ? 0 : (slot >= st.maxSlots ? st.maxSlots - 1 : slot)
+    for e = 0 to st.nIntv - 1
+        int k = f_idx_slot(sslot, st.nIntv, e)
+        float rAt0 = array.get(st.slot_firstRAt, k)
+        if not na(rAt0)
+            int ru0 = array.get(st.slot_firstUsedReg, k)
+            int idxPE = f_idx_evt(P_ENTRY, st.nRegs, st.nIntv, re, e), int idxPU = f_idx_evt(P_USED, st.nRegs, st.nIntv, ru0, e)
+            float postR = rFinal - rAt0
+            array.set(st.post_sumR, idxPE, array.get(st.post_sumR, idxPE) + postR), array.set(st.post_n, idxPE, array.get(st.post_n, idxPE) + 1), array.set(st.post_pos, idxPE, array.get(st.post_pos, idxPE) + (postR > 0 ? 1 : 0))
+            array.set(st.post_sumR, idxPU, array.get(st.post_sumR, idxPU) + postR), array.set(st.post_n, idxPU, array.get(st.post_n, idxPU) + 1), array.set(st.post_pos, idxPU, array.get(st.post_pos, idxPU) + (postR > 0 ? 1 : 0))
+
+export onCloseEx(State st, int entryIdx, int regEntryIdx, int regUsedIdx, int evtIdx, float r, float pnlAcc, bool isWin, int sessK, float missR, float avdR) =>
+    onClose(st, entryIdx, regEntryIdx, regUsedIdx, evtIdx, r, pnlAcc, isWin, sessK)
+    if not na(pnlAcc) and pnlAcc >= 50
+        st.p_pa50N += 1
+    if evtIdx >= 0 and evtIdx < st.nClose
+        int idxE = f_idx_evt(P_ENTRY, st.nRegs, st.nClose, f_safe_reg(regEntryIdx, st.nRegs), f_safe_evt(evtIdx, st.nClose))
+        int idxU = f_idx_evt(P_USED,  st.nRegs, st.nClose, f_safe_reg(regUsedIdx, st.nRegs),  f_safe_evt(evtIdx, st.nClose))
+        int nE = array.get(st.c_n, idxE), int nU = array.get(st.c_n, idxU)
+        if nE > 0
+            float oldM = array.get(st.c_miss, idxE), float oldA = array.get(st.c_avd, idxE)
+            oldM := na(oldM) ? 0.0 : oldM, oldA := na(oldA) ? 0.0 : oldA
+            array.set(st.c_miss, idxE, ((oldM * (nE - 1)) + missR) / nE), array.set(st.c_avd, idxE, ((oldA * (nE - 1)) + avdR) / nE)
+        if nU > 0 and idxU != idxE
+            float oldM2 = array.get(st.c_miss, idxU), float oldA2 = array.get(st.c_avd, idxU)
+            oldM2 := na(oldM2) ? 0.0 : oldM2, oldA2 := na(oldA2) ? 0.0 : oldA2
+            array.set(st.c_miss, idxU, ((oldM2 * (nU - 1)) + missR) / nU), array.set(st.c_avd, idxU, ((oldA2 * (nU - 1)) + avdR) / nU)
+
+// =====================================================================
+// PERF UPDATE (goalboard)
+// =====================================================================
+export perfUpdate(State st, int dayKey) =>
+    float eq = strategy.equity
+    float peak = array.get(st.accF, AF_PEAK)
+    if na(peak)
+        peak := eq
+    peak := math.max(peak, eq), array.set(st.accF, AF_PEAK, peak)
+    float ddNow = peak - eq, float maxDD = math.max(array.get(st.accF, AF_MAXDD), ddNow)
+    array.set(st.accF, AF_MAXDD, maxDD)
+    float ddPctNow = peak > 0 ? (100.0 * ddNow / peak) : na
+    float maxDDpct = not na(ddPctNow) ? math.max(array.get(st.accF, AF_MAXDDP), ddPctNow) : array.get(st.accF, AF_MAXDDP)
+    array.set(st.accF, AF_MAXDDP, maxDDpct)
+
+    float uiPeak = array.get(st.accF, AF_UI_PEAK), int uiPeakBar = array.get(st.accI, AI_UI_PEAKBAR)
+    if na(uiPeak)
+        uiPeak := eq, uiPeakBar := bar_index
+    uiPeak := math.max(uiPeak, eq)
+    if eq >= uiPeak
+        uiPeakBar := bar_index
+    array.set(st.accF, AF_UI_PEAK, uiPeak), array.set(st.accI, AI_UI_PEAKBAR, uiPeakBar)
+
+    float uiDdPct = uiPeak > 0 ? (100.0 * (uiPeak - eq) / uiPeak) : na
+    int uiN = array.get(st.accI, AI_UI_N)
+    float uiSq = array.get(st.accF, AF_UI_SQ)
+    if not na(uiDdPct)
+        uiSq += uiDdPct * uiDdPct, uiN += 1
+    array.set(st.accF, AF_UI_SQ, uiSq), array.set(st.accI, AI_UI_N, uiN)
+
+    int recovBars = na(uiPeakBar) ? 0 : (bar_index - uiPeakBar)
+    int recovMax = math.max(array.get(st.accI, AI_UI_RECOV), recovBars)
+    array.set(st.accI, AI_UI_RECOV, recovMax)
+    float ulcer = uiN > 0 ? math.sqrt(uiSq / uiN) : na
+
+    int t0 = array.get(st.accI, AI_T0)
+    float eq0 = array.get(st.accF, AF_EQ0)
+    if na(t0)
+        t0 := time, eq0 := eq
+    array.set(st.accI, AI_T0, t0), array.set(st.accF, AF_EQ0, eq0)
+    float years = not na(eq0) ? math.max(((time - t0) / (365.0 * 24.0 * 3600.0 * 1000.0)), 0.000001) : na
+    float cagr = (not na(eq0) and eq0 > 0 and years > 0) ? (math.pow(eq / eq0, 1.0 / years) - 1.0) * 100.0 : na
+    float calmar = (not na(cagr) and maxDDpct > 0) ? (cagr / maxDDpct) : na
+
+    int lastClosed = array.get(st.accI, AI_LASTCLOSED), int closedNow = strategy.closedtrades
+    float gp = array.get(st.accF, AF_GP), float gl = array.get(st.accF, AF_GL), float sumC = array.get(st.accF, AF_SUM)
+    int nC = array.get(st.accI, AI_NCLOSED)
+    if closedNow > lastClosed
+        for k = lastClosed to (closedNow - 1)
+            float p = strategy.closedtrades.profit(k)
+            sumC += p, nC += 1
+            if p > 0
+                gp += p
+            else
+                gl += -p
+    array.set(st.accI, AI_LASTCLOSED, closedNow), array.set(st.accF, AF_GP, gp), array.set(st.accF, AF_GL, gl), array.set(st.accF, AF_SUM, sumC), array.set(st.accI, AI_NCLOSED, nC)
+    float pf = gl > 0 ? (gp / gl) : na
+    float avgTrade = nC > 0 ? (sumC / nC) : na
+
+    bool newDay = dayKey != dayKey[1]
+    float prevDayEq = array.get(st.accF, AF_PREVDAYEQ), float srMean = array.get(st.accF, AF_SRMEAN), float srM2 = array.get(st.accF, AF_SRM2)
+    int srN = array.get(st.accI, AI_SRN)
+    float soSq = array.get(st.accF, AF_SO_SQ)
+    int soN = array.get(st.accI, AI_SON)
+    if newDay
+        float dayEqClose = eq
+        if not na(prevDayEq) and prevDayEq != 0
+            float rd = (dayEqClose - prevDayEq) / prevDayEq
+            srN += 1
+            float d = rd - srMean
+            srMean += d / srN
+            srM2 += d * (rd - srMean)
+            if rd < 0
+                soSq += rd * rd, soN += 1
+        prevDayEq := dayEqClose
+    array.set(st.accF, AF_PREVDAYEQ, prevDayEq), array.set(st.accF, AF_SRMEAN, srMean), array.set(st.accF, AF_SRM2, srM2), array.set(st.accI, AI_SRN, srN), array.set(st.accF, AF_SO_SQ, soSq), array.set(st.accI, AI_SON, soN)
+
+    float rStd = srN > 1 ? math.sqrt(srM2 / (srN - 1)) : na
+    float dStd = soN > 0 ? math.sqrt(soSq / soN) : na
+    float ppy = f_periodsPerYear()
+    float sharpe = (not na(rStd) and rStd > 0) ? (srMean / rStd) * math.sqrt(ppy) : na
+    float sortino = (not na(dStd) and dStd > 0) ? (srMean / dStd) * math.sqrt(ppy) : na
+
+    st.p_closedN := nC
+    st.p_winRate := nC > 0 ? (100.0 * strategy.wintrades / nC) : na
+    st.p_avgTradeBRL := avgTrade
+    st.p_ddBRL := maxDD
+    st.p_ddPct := maxDDpct
+    st.p_ulcer := ulcer
+    st.p_recovMax := recovMax
+    st.p_pf := pf
+    st.p_payoff := na
+    st.p_cagr := cagr
+    st.p_calmar := calmar
+    st.p_eqNow := eq
+    st.p_netPnl := strategy.netprofit
+    st.p_openPnl := strategy.openprofit
+    st.p_sharpe := sharpe
+    st.p_sortino := sortino
+    st.p_years := years
+    st.p_exitEff := (st.p_totMissR + st.p_totAvdR) > 0 ? (100.0 * st.p_totAvdR / (st.p_totMissR + st.p_totAvdR)) : na
+    st.p_pa50Pct := st.p_closedN > 0 ? (100.0 * st.p_pa50N / st.p_closedN) : na
+
+// =====================================================================
+// PRD PIPELINE (wrappers)
+// =====================================================================
+// =====================================================================
+// PATCH 2 — EVENTOS PRD (key dinâmica) + performance + top/bottom
+// (DEIXE ESTE BLOCO ACIMA DO "PRD PIPELINE (wrappers)")
+// =====================================================================
+export eventBump(State st, int eventId) => f_bump(st.event_keys, st.event_n, str.tostring(eventId), st.maxKeys)
+
+export eventAddPerf(State st, int eventId, float r, float pnlBRL) =>
+    f_bumpPerf(st.event_keys, st.event_n, st.event_sumR, st.event_sumPnl, str.tostring(eventId), st.maxKeys, r, pnlBRL)
+
+
+_tFind(State st, int tradeId) =>
+    int idx = -1
+    for i = 0 to st.maxSlots - 1
+        if array.get(st.t_open, i) == 1 and array.get(st.t_id, i) == tradeId
+            idx := i
+            break
+    idx
+
+_tAlloc(State st, int tradeId) =>
+    int idx = -1
+    for i = 0 to st.maxSlots - 1
+        if array.get(st.t_open, i) == 0
+            idx := i
+            break
+    if idx != -1
+        array.set(st.t_open, idx, 1)
+        array.set(st.t_id, idx, tradeId)
+    idx
+
+export onAlertPRD(State st, int ts, string sym, string tf, int dir, int methodId, float score0a100, int regEntryId, int sessEntryId, int flags, bool isBest) =>
+    int _uI = f_touchI(ts) + f_touchI(dir) + f_touchI(regEntryId) + f_touchI(sessEntryId) + f_touchI(flags) + f_touchI(methodId)
+    float _uF = f_touchF(score0a100)
+    int _uS = str.length(sym) + str.length(tf)
+    if (_uI == 999999999) and (_uF == 9e9) and (_uS == 999999999)
+        st.sanity_fail_tr := st.sanity_fail_tr + 0
+    int rid = f_safe_reg(regEntryId, st.nRegs), int sid = f_clampSess(sessEntryId)
+    array.set(st.a_regN, rid, array.get(st.a_regN, rid) + 1), array.set(st.a_sessN, sid, array.get(st.a_sessN, sid) + 1)
+    methodBumpSig(st, str.tostring(methodId))
+    markSIG(st, isBest)
+
+export onEntryPRD(State st, int tradeId, int ts, int dir, float qty, float entryPx, float stopPx, float tp1Px, float tp2Px, int regEntryId, int sessEntryId, int methodId, float score0a100, int flags, bool isBest) =>
+    int _uI = f_touchI(tradeId) + f_touchI(ts) + f_touchI(dir) + f_touchI(regEntryId) + f_touchI(sessEntryId) + f_touchI(methodId) + f_touchI(flags)
+    float _uF = f_touchF(qty) + f_touchF(entryPx) + f_touchF(stopPx) + f_touchF(tp1Px) + f_touchF(tp2Px) + f_touchF(score0a100)
+    if (_uI == 999999999) and (_uF == 9e9)
+        st.sanity_fail_tr := st.sanity_fail_tr + 0
+    int rid = f_safe_reg(regEntryId, st.nRegs), int sid = f_clampSess(sessEntryId)
+    array.set(st.e_regN, rid, array.get(st.e_regN, rid) + 1), array.set(st.e_sessN, sid, array.get(st.e_sessN, sid) + 1)
+    int ti = _tFind(st, tradeId)
+    if ti == -1
+        ti := _tAlloc(st, tradeId)
+    if ti != -1
+        array.set(st.t_regE, ti, rid), array.set(st.t_sessE, ti, sid), array.set(st.t_meth, ti, methodId)
+    markFIL(st, isBest)
+
+export onExitEventPRD(State st, int tradeId, int ts, int eventId, float px, float qty, float pnlAcc, float pnlR, bool isFinal, int regUsedId, int sessExitId, int flags, bool isBest) =>
+    int _uI = f_touchI(tradeId) + f_touchI(ts) + f_touchI(eventId) + f_touchI(regUsedId) + f_touchI(sessExitId) + f_touchI(flags)
+    float _uF = f_touchF(px) + f_touchF(qty) + f_touchF(pnlAcc) + f_touchF(pnlR)
+    int _uB = f_touchB(isFinal)
+    if (_uI == 999999999) and (_uF == 9e9) and (_uB == 1)
+        st.sanity_fail_tr := st.sanity_fail_tr + 0
+    int rU = f_safe_reg(regUsedId, st.nRegs), int eU = f_safe_evt(eventId, st.nClose), int kU = (rU * st.nClose) + eU
+    array.set(st.xe_n, kU, array.get(st.xe_n, kU) + 1)
+    eventBump(st, eventId)
+    if not isFinal and (eventId == 1001 or eventId == 1002)
+        pendFoundOpen(st)
+    markEVT(st, isBest)
+
+export onClosePRD(State st, int tradeId, int ts, int finalEventId, float pnlAcc, float pnlR, float mfeR, float maeR, float missR, float avdR, int regUsedId, int sessExitId, int methodId, int flags, bool isBest) =>
+    int _uI = f_touchI(tradeId) + f_touchI(ts) + f_touchI(finalEventId) + f_touchI(regUsedId) + f_touchI(sessExitId) + f_touchI(methodId) + f_touchI(flags)
+    float _uF = f_touchF(pnlAcc) + f_touchF(pnlR) + f_touchF(mfeR) + f_touchF(maeR) + f_touchF(missR) + f_touchF(avdR)
+    if (_uI == 999999999) and (_uF == 9e9)
+        st.sanity_fail_tr := st.sanity_fail_tr + 0
+    int ti = _tFind(st, tradeId)
+    int regE = ti != -1 ? array.get(st.t_regE, ti) : f_safe_reg(regUsedId, st.nRegs)
+    int sessE = ti != -1 ? array.get(st.t_sessE, ti) : 0
+    eventAddPerf(st, finalEventId, pnlR, pnlAcc)
+    onCloseEx(st, P_ENTRY, regE, f_safe_reg(regUsedId, st.nRegs), finalEventId, pnlR, pnlAcc, pnlR > 0, f_clampSess(sessExitId), missR, avdR)
+    array.set(st.r_sumMiss, regE, array.get(st.r_sumMiss, regE) + missR), array.set(st.r_sumAvd, regE, array.get(st.r_sumAvd, regE) + avdR)
+    methodAddPerf(st, str.tostring(methodId), pnlR, pnlAcc)
+
+    int se = f_clampSess(sessE)
+    array.set(st.se_n, se, array.get(st.se_n, se) + 1), array.set(st.se_w, se, array.get(st.se_w, se) + (pnlR > 0 ? 1 : 0))
+    array.set(st.se_sumR, se, array.get(st.se_sumR, se) + pnlR), array.set(st.se_sumPnl, se, array.get(st.se_sumPnl, se) + pnlAcc)
+    array.set(st.se_sumMiss, se, array.get(st.se_sumMiss, se) + missR), array.set(st.se_sumAvd, se, array.get(st.se_sumAvd, se) + avdR)
+    if pnlR > 0
+        array.set(st.se_gp, se, array.get(st.se_gp, se) + pnlAcc)
+    else
+        array.set(st.se_gl, se, array.get(st.se_gl, se) + math.abs(pnlAcc))
+    float cum = array.get(st.se_cumR, se) + pnlR, float peak = math.max(array.get(st.se_peakR, se), cum)
+    array.set(st.se_cumR, se, cum), array.set(st.se_peakR, se, peak), array.set(st.se_maxDD, se, math.max(array.get(st.se_maxDD, se), peak - cum))
+
+    if ti != -1
+        array.set(st.t_open, ti, 0)
+    markCLO(st, isBest)
+
+// =====================================================================
+// GETTERS: MATRIZES / AGREGADOS / LOG / INSIGHTS / PERF / SANITY
+// =====================================================================
+export getCloseRow(State st, int pivot, int regIdx, int evtIdx) =>
+    int p = pivot < 0 ? 0 : pivot > 1 ? 1 : pivot, int r = f_safe_reg(regIdx, st.nRegs), int e = f_safe_evt(evtIdx, st.nClose)
+    int idx = f_idx_evt(p, st.nRegs, st.nClose, r, e)
+    int n = array.get(st.c_n, idx), int w = array.get(st.c_w, idx)
+    float sumR = array.get(st.c_sumR, idx), float sumP = array.get(st.c_sumPnl, idx), float gp = array.get(st.c_gp, idx), float gl = array.get(st.c_gl, idx)
+    float pf = gl > 0 ? gp / gl : na, float avgR = n > 0 ? sumR / n : na
+    float miss = array.get(st.c_miss, idx), float avd = array.get(st.c_avd, idx)
+    CloseRow.new(n, w, avgR, sumP, gp, gl, pf, miss, avd, n, na, na, na, na)
+
+export getExitEventRow(State st, int regUsedIdx, int evtIdx) =>
+    int r = f_safe_reg(regUsedIdx, st.nRegs), int e = f_safe_evt(evtIdx, st.nClose), int k = (r * st.nClose) + e
+    int nEvents = array.get(st.xe_n, k)
+    int idxU = f_idx_evt(P_USED, st.nRegs, st.nClose, r, e)
+    int nFinal = array.get(st.c_n, idxU), int wFinal = array.get(st.c_w, idxU)
+    float sumR = array.get(st.c_sumR, idxU), float sumP = array.get(st.c_sumPnl, idxU), float gp = array.get(st.c_gp, idxU), float gl = array.get(st.c_gl, idxU)
+    float pf = gl > 0 ? gp / gl : na, float avgR = nFinal > 0 ? sumR / nFinal : na
+    float miss = array.get(st.c_miss, idxU), float avd = array.get(st.c_avd, idxU)
+    float badPct = nFinal > 0 ? (100.0 * float(nFinal - wFinal) / float(nFinal)) : na
+    CloseRow.new(nEvents, wFinal, avgR, sumP, gp, gl, pf, miss, avd, nFinal, badPct, na, na, na)
+
+export getExitEventRowEntry(State st, int regEntryIdx, int evtIdx) => getCloseRow(st, P_ENTRY, regEntryIdx, evtIdx)
+
+export getOccRow(State st, int pivot, int regIdx, int evtIdx) =>
+    int p = pivot < 0 ? 0 : pivot > 1 ? 1 : pivot, int r = f_safe_reg(regIdx, st.nRegs), int e = f_safe_evt(evtIdx, st.nOcc)
+    int idx = f_idx_evt(p, st.nRegs, st.nOcc, r, e)
+    int n = array.get(st.o_n, idx)
+    OccRow.new(n, n > 0 ? array.get(st.o_sumRAt, idx) / n : na, n > 0 ? array.get(st.o_miss, idx) / n : na, n > 0 ? array.get(st.o_avd, idx) / n : na)
+
+export getIntvRow(State st, int pivot, int regIdx, int evtIdx) =>
+    int p = pivot < 0 ? 0 : pivot > 1 ? 1 : pivot, int r = f_safe_reg(regIdx, st.nRegs), int e = f_safe_evt(evtIdx, st.nIntv)
+    int idx = f_idx_evt(p, st.nRegs, st.nIntv, r, e)
+    int n = array.get(st.i_n, idx), int pn = array.get(st.post_n, idx)
+    float postPosPct = pn > 0 ? (100.0 * array.get(st.post_pos, idx) / pn) : na
+    IntvRow.new(n, n > 0 ? array.get(st.i_sumDStopR, idx) / n : na, n > 0 ? array.get(st.i_sumDTpR, idx) / n : na, n > 0 ? array.get(st.i_sumRAt, idx) / n : na, pn > 0 ? array.get(st.post_sumR, idx) / pn : na, postPosPct, n > 0 ? array.get(st.i_miss, idx) / n : na, n > 0 ? array.get(st.i_avd, idx) / n : na)
+
+export getRegRow(State st, int regIdx) =>
+    int r = f_safe_reg(regIdx, st.nRegs)
+    int n = array.get(st.r_n, r), int w = array.get(st.r_w, r)
+    float sumR = array.get(st.r_sumR, r), float sumP = array.get(st.r_sumPnl, r), float gp = array.get(st.r_gp, r), float gl = array.get(st.r_gl, r)
+    float pf = gl > 0 ? gp / gl : na
+    RegRow.new(n, w, n > 0 ? sumR / n : na, sumP, gp, gl, pf, array.get(st.r_maxDD, r))
+
+export getRegExitRow(State st, int regIdx) =>
+    int r = f_safe_reg(regIdx, st.nRegs)
+    int n = array.get(st.ru_n, r), int w = array.get(st.ru_w, r)
+    float sumR = array.get(st.ru_sumR, r), float sumP = array.get(st.ru_sumPnl, r), float gp = array.get(st.ru_gp, r), float gl = array.get(st.ru_gl, r)
+    float pf = gl > 0 ? gp / gl : na
+    RegRow.new(n, w, n > 0 ? sumR / n : na, sumP, gp, gl, pf, array.get(st.ru_maxDD, r))
+
+export getSessRowMode(State st, int sessIdx, int mode) =>
+    int s = f_clampSess(sessIdx)
+    mode == 1 ? RegRow.new(array.get(st.se_n, s), array.get(st.se_w, s), array.get(st.se_n, s) > 0 ? array.get(st.se_sumR, s) / array.get(st.se_n, s) : na, array.get(st.se_sumPnl, s), array.get(st.se_gp, s), array.get(st.se_gl, s), array.get(st.se_gl, s) > 0 ? array.get(st.se_gp, s) / array.get(st.se_gl, s) : na, array.get(st.se_maxDD, s))
+              : RegRow.new(array.get(st.s_n, s),  array.get(st.s_w, s),  array.get(st.s_n, s)  > 0 ? array.get(st.s_sumR, s)  / array.get(st.s_n, s)  : na, array.get(st.s_sumPnl, s),  array.get(st.s_gp, s),  array.get(st.s_gl, s),  array.get(st.s_gl, s)  > 0 ? array.get(st.s_gp, s)  / array.get(st.s_gl, s)  : na, array.get(st.s_maxDD, s))
+
+export getRegEntRow(State st, int regIdx, int countMode) =>
+    int r = f_safe_reg(regIdx, st.nRegs)
+    int n = countMode == 1 ? array.get(st.e_regN, r) : array.get(st.a_regN, r)
+    int nClosed = array.get(st.r_n, r)
+    RegEntRow.new(n, nClosed, nClosed > 0 ? (100.0 * array.get(st.r_w, r) / nClosed) : na, nClosed > 0 ? (array.get(st.r_sumR, r) / nClosed) : na, nClosed > 0 ? (array.get(st.r_sumMiss, r) / nClosed) : na, nClosed > 0 ? (array.get(st.r_sumAvd, r) / nClosed) : na)
+
+export getSessEntRow(State st, int sessIdx, int countMode) =>
+    int s = f_clampSess(sessIdx)
+    int n = countMode == 1 ? array.get(st.e_sessN, s) : array.get(st.a_sessN, s)
+    int nClosed = array.get(st.se_n, s)
+    SessEntRow.new(n, nClosed, nClosed > 0 ? (100.0 * array.get(st.se_w, s) / nClosed) : na, nClosed > 0 ? (array.get(st.se_sumR, s) / nClosed) : na, nClosed > 0 ? (array.get(st.se_sumMiss, s) / nClosed) : na, nClosed > 0 ? (array.get(st.se_sumAvd, s) / nClosed) : na)
+
+export getLogLine(State st, int kBack) =>
+    if st.logSize <= 0
+        ""
+    else
+        int sz = array.size(st.log_lines)
+        int kb = kBack < 0 ? 0 : kBack >= sz ? (sz - 1) : kBack
+        int idx = (st.log_head - 1 - kb) % sz
+        idx := idx < 0 ? idx + sz : idx
+        array.get(st.log_lines, idx)
+
+export sanityGet(State st, bool trArrays) => trArrays ? st.sanity_fail_tr : st.sanity_fail
+
+export getRegEntRows(State st, int countMode) =>
+    array<RegEntRow> out = array.new<RegEntRow>()
+    for r = 0 to st.nRegs - 1
+        array.push(out, getRegEntRow(st, r, countMode))
+    out
+
+export getSessEntRows(State st, int countMode) =>
+    array<SessEntRow> out = array.new<SessEntRow>()
+    for s = 0 to 4
+        array.push(out, getSessEntRow(st, s, countMode))
+    out
+
+f_relFlags(State st) =>
+    bool c1 = st.p_closedN == strategy.closedtrades
+    bool c2 = array.get(st.fun_all, FA_CLO) == st.p_closedN
+    bool c3 = array.get(st.s_n, 0) == st.p_closedN
+    bool c4 = sanityGet(st, false) == 0 and sanityGet(st, true) == 0
+    int sumRU = 0
+    for r = 0 to st.nRegs - 1
+        sumRU += array.get(st.ru_n, r)
+    bool c5 = sumRU == st.p_closedN
+    int sumSE = 0
+    for s = 0 to 4
+        sumSE += array.get(st.se_n, s)
+    bool c6 = sumSE == st.p_closedN
+    string codes = ""
+    if not c1
+        codes += "C1"
+    if not c2
+        codes += (str.length(codes) > 0 ? "," : "") + "C2"
+    if not c3
+        codes += (str.length(codes) > 0 ? "," : "") + "C3"
+    if not c4
+        codes += (str.length(codes) > 0 ? "," : "") + "C4"
+    if not c5
+        codes += (str.length(codes) > 0 ? "," : "") + "C5"
+    if not c6
+        codes += (str.length(codes) > 0 ? "," : "") + "C6"
+    int sumFinalByEvt = 0
+    for r = 0 to st.nRegs - 1
+        for e = 0 to st.nClose - 1
+            sumFinalByEvt += array.get(st.c_n, f_idx_evt(P_USED, st.nRegs, st.nClose, r, e))
+    bool c7 = sumFinalByEvt == st.p_closedN
+    if not c7
+        codes += (str.length(codes) > 0 ? "," : "") + "C7"
+    codes == "" ? "OK" : ("FAIL " + codes)
+
+export getPerfRow(State st) => PerfRow.new(st.p_closedN, st.p_winRate, st.p_avgTradeBRL, st.p_ddBRL, st.p_ddPct, st.p_ulcer, st.p_recovMax, st.p_pf, st.p_payoff, st.p_cagr, st.p_calmar, st.p_eqNow, st.p_netPnl, st.p_openPnl, st.p_sharpe, st.p_sortino, st.p_years, st.p_totMissR, st.p_totAvdR, st.p_exitEff, st.p_pa50Pct, f_relFlags(st))
+
+export getSanityRow(State st, int regOutIdx, int sessOutIdx) =>
+    int alertN = array.get(st.fun_all, FA_SIG), int entryN = array.get(st.fun_all, FA_FILL), int closedN = st.p_closedN, int finalExitN = closedN
+    int totalEventN = array.get(st.fun_all, FA_EVT)
+    int sumFinal = 0
+    for r = 0 to st.nRegs - 1
+        for e = 0 to st.nClose - 1
+            sumFinal += array.get(st.c_n, f_idx_evt(P_USED, st.nRegs, st.nClose, r, e))
+    int ro = regOutIdx < 0 ? 0 : regOutIdx >= st.nRegs ? 0 : regOutIdx
+    int so = sessOutIdx < 0 ? 0 : sessOutIdx > 4 ? 0 : sessOutIdx
+    int regOutrosN = array.get(st.r_n, ro), int sessOutrosN = array.get(st.s_n, so)
+    string rf = f_relFlags(st)
+    string miss = rf == "OK" ? "—" : ("FIN " + str.tostring(sumFinal) + " CLO " + str.tostring(closedN))
+    SanityRow.new(alertN, entryN, closedN, finalExitN, totalEventN, regOutrosN, sessOutrosN, rf == "OK" ? "—" : miss, rf == "OK" ? "OK" : "FAIL")
+
+f_hasMinN(int[] nArr, int nMin) =>
+    bool ok = false
+    for i = 0 to array.size(nArr) - 1
+        if array.get(nArr, i) >= nMin
+            ok := true
+    ok
+
+// PATCH 6/6 — Substituir a função inteira f_autoNMin(...) 
+f_autoNMin(int[] nArr, int wantMin, int floorMin) =>
+    int nMin = wantMin
+    for _ = 0 to 64
+        if nMin <= floorMin
+            nMin := floorMin
+            break
+        else
+            if f_hasMinN(nArr, nMin)
+                break
+            else
+                nMin -= 1
+    nMin
+
+export getTopMethod2(State st, int rank) => int nMin = f_autoNMin(st.method_n, 30, 5), f_pickInsight(st.method_keys, st.method_n, st.method_sumR, st.method_sumPnl, true, nMin, rank)
+export getBottomMethod2(State st, int rank) => int nMin = f_autoNMin(st.method_n, 30, 5), f_pickInsight(st.method_keys, st.method_n, st.method_sumR, st.method_sumPnl, false, nMin, rank)
+export getTopCut2(State st, int rank) => int nMin = f_autoNMin(st.cut_n, 30, 5), f_pickInsight(st.cut_all_keys, st.cut_n, st.cut_sumR, st.cut_sumPnl, true, nMin, rank)
+export getBottomCut2(State st, int rank) => int nMin = f_autoNMin(st.cut_n, 30, 5), f_pickInsight(st.cut_all_keys, st.cut_n, st.cut_sumR, st.cut_sumPnl, false, nMin, rank)
+
+export getTopEvent2(State st, int rank) => f_pickInsight(st.event_keys, st.event_n, st.event_sumR, st.event_sumPnl, true, f_autoNMin(st.event_n, 30, 5), rank)
+export getBottomEvent2(State st, int rank) => f_pickInsight(st.event_keys, st.event_n, st.event_sumR, st.event_sumPnl, false, f_autoNMin(st.event_n, 30, 5), rank)
+
+export fmtFunnelAll(State st) => "SIG " + str.tostring(array.get(st.fun_all, FA_SIG)) + " ELG " + str.tostring(array.get(st.fun_all, FA_ELIG)) + " DAT " + str.tostring(array.get(st.fun_all, FA_DATAOK)) + " STP " + str.tostring(array.get(st.fun_all, FA_STOPOK)) + " FOK " + str.tostring(array.get(st.fun_all, FA_FILTOK)) + " GOK " + str.tostring(array.get(st.fun_all, FA_GATEOK)) + " PEN " + str.tostring(array.get(st.fun_all, FA_PEND)) + " FIL " + str.tostring(array.get(st.fun_all, FA_FILL)) + " EVT " + str.tostring(array.get(st.fun_all, FA_EVT)) + " CLO " + str.tostring(array.get(st.fun_all, FA_CLO))
+export fmtFunnelBest(State st) => "SIG " + str.tostring(array.get(st.fun_best, FB_SIG)) + " ELG " + str.tostring(array.get(st.fun_best, FB_ELG)) + " DAT " + str.tostring(array.get(st.fun_best, FB_DATAOK)) + " STP " + str.tostring(array.get(st.fun_best, FB_STOPOK)) + " FOK " + str.tostring(array.get(st.fun_best, FB_FILTOK)) + " GOK " + str.tostring(array.get(st.fun_best, FB_GATEOK)) + " FIL " + str.tostring(array.get(st.fun_best, FB_FILL)) + " EVT " + str.tostring(array.get(st.fun_best, FB_EVT)) + " CLO " + str.tostring(array.get(st.fun_best, FB_CLO))
+export fmtPend(State st) => "Pend " + str.tostring(pendGet(st, PD_CREATED)) + " Open " + str.tostring(pendGet(st, PD_FOUND_OPEN)) + " TmO " + str.tostring(pendGet(st, PD_TIMEOUT_CANCEL)) + " San " + str.tostring(sanityGet(st, false)) + "/" + str.tostring(sanityGet(st, true))

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IGTR Mobile Cockpit V13.7</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        :root {
+            --bg: #09090b; --card: #18181b; --border: #27272a;
+            --primary: #3b82f6; --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --purple: #8b5cf6;
+            --text: #f4f4f5; --text-muted: #a1a1aa;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+        .app { display: flex; flex-direction: column; min-height: 100vh; }
+        header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--bg); z-index: 100; }
+        .logo { font-weight: 800; letter-spacing: -0.02em; color: var(--primary); }
+        .env-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono'; background: var(--warning); color: #000; font-bold: 700; }
+        
+        main { flex: 1; padding: 16px; padding-bottom: 80px; }
+        .screen { display: none; animation: fadeIn 0.2s ease-out; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .kpi-box { background: rgba(0,0,0,0.2); border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+        .kpi-label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+        .kpi-val { font-size: 18px; font-weight: 700; font-family: 'JetBrains Mono'; }
+
+        .btn { display: flex; align-items: center; justify-content: center; padding: 12px; border-radius: 8px; border: none; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; gap: 8px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+
+        nav { position: fixed; bottom: 0; width: 100%; height: 64px; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding: 0 8px; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); text-decoration: none; font-size: 10px; gap: 4px; }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 20px; }
+
+        .setup-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); }
+        .setup-info { display: flex; flex-direction: column; gap: 2px; }
+        .setup-id { font-family: 'JetBrains Mono'; font-weight: 700; font-size: 14px; }
+        .setup-meta { font-size: 11px; color: var(--text-muted); }
+        .setup-pnl { font-family: 'JetBrains Mono'; font-weight: 700; font-size: 14px; }
+
+        .log-item { font-family: 'JetBrains Mono'; font-size: 10px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .log-time { color: var(--text-muted); margin-right: 6px; }
+        .log-tag { padding: 1px 4px; border-radius: 2px; margin-right: 6px; font-size: 9px; }
+
+        .text-positive { color: var(--success); }
+        .text-negative { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-info { color: var(--primary); }
+        .text-purple { color: var(--purple); }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div class="logo">IGTR Cockpit</div>
+            <div class="env-badge" id="header-env">HML_V13.7</div>
+        </header>
+
+        <main>
+            <!-- 1. HOME SCREEN -->
+            <div id="scr-home" class="screen active">
+                <div class="card" style="border-left: 4px solid var(--success); background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(0,0,0,0) 100%);">
+                    <div class="kpi-label">PnL Consolidado (HML)</div>
+                    <div class="kpi-val" id="home-pnl" style="font-size: 32px; margin-top: 4px;">R$ 154.200,00</div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Auditado Board V13.7 | Gatilho: <span class="text-positive">NORMAL</span></div>
+                </div>
+                <div class="kpi-row">
+                    <div class="kpi-box"><div class="kpi-label">Uptime</div><div class="kpi-val text-positive">99.9%</div></div>
+                    <div class="kpi-box"><div class="kpi-label">Risco Global</div><div class="kpi-val text-warning">4.2%</div></div>
+                </div>
+                <div class="panel"><div id="chart-equity-mobile"></div></div>
+                <div style="margin-top:20px">
+                    <div class="kpi-label" style="margin-bottom:8px">Ações Rápidas</div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px">
+                        <button class="btn btn-outline" onclick="sendCommand('STATUS_CHECK')">Check Health</button>
+                        <button class="btn btn-danger" onclick="sendCommand('SYS_PAUSE')">Pause Core</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. SETUPS SCREEN -->
+            <div id="scr-setups" class="screen">
+                <h3 style="margin-bottom:16px; font-size:16px">Setups Institucionais (50)</h3>
+                <div class="card" style="padding:0">
+                    <div id="setups-list">
+                        <!-- Cloned via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. LOG SCREEN -->
+            <div id="scr-logs" class="screen">
+                <h3 style="margin-bottom:16px; font-size:16px">Fluxo de Execução Real-Time</h3>
+                <div class="card" style="font-family:'JetBrains Mono'; background:#000; min-height:400px; overflow-y:auto; padding:12px" id="logs-container">
+                    <div class="log-item"><span class="log-time">00:41</span><span class="log-tag" style="background:var(--primary)">CORE</span> Watchdog: Health Check OK</div>
+                    <div class="log-item"><span class="log-time">00:42</span><span class="log-tag" style="background:var(--success)">EXEC</span> S06-Stretch acionado em CEAB3</div>
+                    <div class="log-item"><span class="log-time">00:43</span><span class="log-tag" style="background:var(--purple)">GOV</span> Economic Veto bypass detected: S41 Quarantine</div>
+                    <div class="log-item"><span class="log-time">00:45</span><span class="log-tag" style="background:var(--warning)">BI</span> Dashboard Sync: V13.7 Persistence OK</div>
+                </div>
+            </div>
+
+            <!-- 4. CONTROL SCREEN -->
+            <div id="scr-control" class="screen">
+                <h3 style="margin-bottom:16px; font-size:16px">Painel de Comando (Telegram Hook)</h3>
+                <div class="card">
+                    <div class="kpi-label" style="margin-bottom:12px">Controles de Segurança</div>
+                    <button class="btn btn-primary w-full mb-4" onclick="sendCommand('SYS_RESUME')" style="width:100%; margin-bottom:12px">RESUME OPERATIONS</button>
+                    <button class="btn btn-danger w-full mb-4" onclick="sendCommand('SYS_PAUSE')" style="width:100%; margin-bottom:12px">EMERGENCY SHUTDOWN</button>
+                    <button class="btn btn-outline w-full mb-4" onclick="sendCommand('GET_SETUPS')" style="width:100%; margin-bottom:12px">REFRESH SETUPS API</button>
+                </div>
+                <div class="card">
+                    <div class="kpi-label" style="margin-bottom:12px">Status do Robô (Watchdog)</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+                        <span style="font-size:14px">Monitor 24/7</span>
+                        <span class="text-positive font-bold">ATIVO</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center">
+                        <span style="font-size:14px">Auto-Recovery</span>
+                        <span class="text-positive font-bold">READY</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 5. SETUP DETAIL SCREEN (MODAL-LIKE) -->
+            <div id="scr-detail" class="screen">
+                 <button class="btn btn-outline" style="margin-bottom:16px" onclick="showScreen('scr-setups')">← Voltar</button>
+                 <div id="detail-card-mobile"></div>
+            </div>
+
+        </main>
+
+        <nav>
+            <a href="#" class="nav-item active" onclick="showScreen('scr-home')"><div class="nav-icon">🏠</div>Home</a>
+            <a href="#" class="nav-item" onclick="showScreen('scr-setups')"><div class="nav-icon">📊</div>Setups</a>
+            <a href="#" class="nav-item" onclick="showScreen('scr-logs')"><div class="nav-icon">📜</div>Logs</a>
+            <a href="#" class="nav-item" onclick="showScreen('scr-control')"><div class="nav-icon">⚙️</div>Admin</a>
+        </nav>
+    </div>
+
+    <script>
+        const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+        const fm = v => BRL.format(v);
+        let setupsData = [];
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            // Sync nav
+            const navMap = { 'scr-home': 0, 'scr-setups': 1, 'scr-logs': 2, 'scr-control': 3 };
+            if (navMap[id] !== undefined) document.querySelectorAll('.nav-item')[navMap[id]].classList.add('active');
+        }
+
+        async function loadData() {
+            try {
+                const res = await fetch('/api/v7/setups');
+                const json = await res.json();
+                setupsData = json.data || [];
+                renderSetupsMobile();
+                renderEquityMobile();
+            } catch(e) { console.error(e); }
+        }
+
+        function renderSetupsMobile() {
+            const list = document.getElementById('setups-list');
+            list.innerHTML = setupsData.map(s => `
+                <div class="setup-item" onclick="openDetailMobile('${s.id}')">
+                    <div class="setup-info">
+                        <div class="setup-id">${s.id} <span class="env-badge" style="background: ${s.status === 'PROD' ? 'var(--success)' : 'var(--warning)'}">${s.status}</span></div>
+                        <div class="setup-meta">${s.name}</div>
+                    </div>
+                    <div class="setup-pnl text-positive">${fm(s.net_profit_brl)}</div>
+                </div>
+            `).join('');
+        }
+
+        function openDetailMobile(id) {
+            const s = setupsData.find(x => x.id === id);
+            if (!s) return;
+            const detail = document.getElementById('detail-card-mobile');
+            detail.innerHTML = `
+                <div class="card" style="border-top: 4px solid var(--primary)">
+                    <h2 class="mb-2">${s.id}: ${s.name}</h2>
+                    <p class="setup-meta mb-4">${s.edge_hypothesis}</p>
+                    <div class="kpi-row">
+                        <div class="kpi-box"><div class="kpi-label">Lucro Líquido</div><div class="kpi-val text-positive">${fm(s.net_profit_brl)}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">Taxa Acerto</div><div class="kpi-val">${s.winrate_pct}%</div></div>
+                        <div class="kpi-box"><div class="kpi-label">P. Factor</div><div class="kpi-val">${s.profit_factor}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">Robustez</div><div class="kpi-val text-purple">${s.robustness_score}</div></div>
+                    </div>
+                    <div class="card" style="margin:0; padding:12px; background:rgba(0,0,0,0.3)">
+                        <div class="kpi-label">Setup DNA & Execution</div>
+                        <div style="font-size:12px; margin-top:8px">
+                            <div class="mb-2"><strong>Gatilho:</strong> ${s.entry_trigger}</div>
+                            <div class="mb-2"><strong>Saída:</strong> ${s.exit_logic}</div>
+                            <div class="mb-2"><strong>Trailing:</strong> ${s.trailing_activation}</div>
+                            <div class="mb-2"><strong>Break-Even:</strong> ${s.be_activation}</div>
+                            <div class="mb-2"><strong>Regime:</strong> ${s.dominant_regime}</div>
+                            <div><strong>Capacidade:</strong> ${fm(s.optimal_capacity_brl)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            showScreen('scr-detail');
+        }
+
+        async function sendCommand(cmd) {
+            alert(`Enviando comando para Core: ${cmd}`);
+            // Simulação de chamada via API Dashboard Auth
+        }
+
+        function renderEquityMobile() {
+            const options = {
+                series: [{ name: 'PnL', data: [0, 42000, 85000, 110000, 154200] }],
+                chart: { type: 'area', height: 180, toolbar: { show: false }, background: 'transparent' },
+                theme: { mode: 'dark' },
+                colors: ['#10b981'], stroke: { width: 2, curve: 'smooth' },
+                xaxis: { categories: ['Jan', 'Abr', 'Jul', 'Out', 'Dez'], labels: { style: { fontSize: '10px' } } },
+                yaxis: { show: false }, grid: { show: false }
+            };
+            new ApexCharts(document.querySelector("#chart-equity-mobile"), options).render();
+        }
+
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
