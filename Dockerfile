@@ -22,5 +22,6 @@ RUN mkdir -p evidence/diario evidence/evolution_audit evidence/ai_audit
 # Expor porta do dashboard
 EXPOSE 8000
 
-# O comando de início é definido no render.yaml para cada serviço
-CMD ["python", "src/core/daily_operational_flow.py"]
+# O comando de início padrão agora é o Dashboard
+CMD ["uvicorn", "src.dashboard.app:app", "--host", "0.0.0.0", "--port", "8000"]
+
