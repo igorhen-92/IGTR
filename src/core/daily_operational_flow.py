@@ -277,7 +277,7 @@ class DailyOperationalOrchestrator:
         # Telegran
         try:
             bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-            chat_id = os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
+            chat_id = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
             telegram_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
             
             summary = "\n".join([f"- {a['asset']} ({a['setup_id']}) - Alocado: R$ {a['capital_real_utilizado']}" for a in payload])
