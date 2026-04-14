@@ -4,6 +4,11 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="IGTR Institutional BI [Setup-Oriented v4.0]")
+
+@app.get("/cloud-ping")
+async def cloud_ping():
+    return {"status": "LIVE", "timestamp": str(datetime.now()), "environment": "RENDER_CLOUD"}
+
 import os
 import json
 from pydantic import ValidationError
