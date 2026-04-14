@@ -23,6 +23,6 @@ RUN mkdir -p evidence/diario evidence/evolution_audit evidence/ai_audit
 EXPOSE 8000
 
 # O comando de início padrão no momento é o App de Sanidade
-CMD ["uvicorn", "src.dashboard.app_sanity:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "src.dashboard.app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 
