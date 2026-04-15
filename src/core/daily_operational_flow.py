@@ -613,7 +613,12 @@ class DailyOperationalOrchestrator:
                     if not b3_market:
                         b3_market = Market(name="B3 - Brasil Bolsa Balcão", code="BVMF", timezone="America/Sao_Paulo")
                         session.add(b3_market)
-                        session.flush()
+                        session.commit()
+                        b3_market = session.query(Market).filter_by(code="BVMF").first()
+
+                    # Fallback de segurança contra IDs transientemente nulos
+                    if not b3_market or not b3_market.id:
+                        raise ValueError("Falha crítica: Market ID não resolvido pelo banco.")
 
                     # Sincronizar/Criar objetos Instrument reais com FKs unívocas para o banco
                     print(f"[RECOVERY] Sincronizando e provendo FKs Reais para {len(tickers)} ativos...")
