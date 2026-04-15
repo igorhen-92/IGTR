@@ -36,14 +36,13 @@ class YFinanceProvider(MarketDataProvider):
         """
         logger.info(f"[{self.source_name}] Requesting {instrument.ticker} ({timeframe}) window: {start.date()} to {end.date()}")
 
-        # Rule 2: Ticker Resolution (B3 Support)
-        symbol = instrument.ticker
-        if instrument.asset_class == "STOCKS" and not symbol.endswith(".SA"):
-            symbol = f"{symbol}.SA"
+        # Rule 2: Institutional Ticker Identity (5 characters)
+        # Any .SA suffix is handled strictly internally
+        clean_ticker = instrument.ticker.replace(".SA", "").strip().upper()
+        symbol = f"{clean_ticker}.SA" if instrument.asset_class == "STOCKS" else clean_ticker
 
         try:
             # Rule 10: Robust Multi-provider Normalization
-            # Force single-level index to avoid Multi-Index Series errors (yfinance 0.2.40+)
             df = yf.download(
                 symbol, 
                 start=start, 
@@ -57,12 +56,23 @@ class YFinanceProvider(MarketDataProvider):
                 logger.warning(f"[{self.source_name}] Zero bars returned for {symbol}.")
                 return []
 
-            # Clean Data (Rule 10): Handle the case where Tickers might be columns if multi_level_index is True
-            # We want to ensure we have ['Open', 'High', 'Low', 'Close', 'Volume']
+            # Clean Data (Rule 10): Handle MultiIndex columns (yf 0.2.40+)
+            # If the ticker is the top level index, flatten it to get Open, High, Low, Close, Volume
             if isinstance(df.columns, pd.MultiIndex):
-                logger.debug(f"[{self.source_name}] MultiIndex detected for {symbol}. Flattening...")
+                logger.debug(f"[{self.source_name}] MultiIndex detected for {symbol}. Selecting price level...")
+                # Usually (Price, Ticker). We want Price (Level 0) or Ticker (Level 1)?
+                # Standard yf returns (Price, Ticker). Let's drop Ticker level.
                 df.columns = df.columns.get_level_values(0)
 
+            # Ensure unique columns (sometimes yf returns duplicates in specific windows)
+            df = df.loc[:, ~df.columns.duplicated()]
+            
+            # Map standard columns to canonical names
+            col_map = {
+                'Open': 'Open', 'High': 'High', 'Low': 'Low', 'Close': 'Close', 'Volume': 'Volume',
+                'Adj Close': 'Close'
+            }
+            df = df.rename(columns=col_map)
             df = df.dropna(subset=['Open', 'High', 'Low', 'Close'])
 
             bars = []

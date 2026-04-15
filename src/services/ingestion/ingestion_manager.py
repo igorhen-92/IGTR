@@ -1,5 +1,6 @@
 import os
 import datetime
+from src.utils.time_utils import get_now_brt
 import time
 import h5py
 import numpy as np
@@ -39,7 +40,7 @@ class IngestionManager:
         Implements Rule 6, 7 & 11: Logic for Snapshots, Mandatory vs Oportunistic.
         """
         # Rule 4: D-1 Mandatory Reality
-        end_date = datetime.datetime.now()
+        end_date = get_now_brt()
         start_date = end_date - datetime.timedelta(days=BASELINE_DAYS)
 
         logger.info(f"[IngestionManager] Institutional Sync Started (94 Asset Target)")
@@ -51,7 +52,7 @@ class IngestionManager:
             total_instruments_requested=len(instruments),
             requested_start_date=start_date,
             requested_end_date=end_date,
-            started_at=datetime.datetime.now()
+            started_at=get_now_brt()
         )
         session.add(ingest_run)
         
@@ -136,7 +137,7 @@ class IngestionManager:
 
         # 4. Final Audit Seal (Rule 7/15)
         ingest_run.status = "success" if results["failed_mandatory"] == 0 else "partial"
-        ingest_run.finished_at = datetime.datetime.now()
+        ingest_run.finished_at = get_now_brt()
         ingest_run.total_instruments_captured = results["captured"]
         
         try:
@@ -185,5 +186,5 @@ class IngestionManager:
             )
 
         h5_file.create_dataset(ticker, data=data_arr, compression="gzip", compression_opts=4)
-        h5_file.attrs['last_sync'] = datetime.datetime.now().isoformat()
+        h5_file.attrs['last_sync'] = get_now_brt().isoformat()
         h5_file.attrs['provider_source'] = bars[0].source if bars else "unknown"

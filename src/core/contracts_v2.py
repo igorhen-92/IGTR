@@ -1,11 +1,11 @@
 from typing import List, Dict, Optional, Any
 from pydantic import BaseModel, Field
-from datetime import datetime
+from src.utils.time_utils import get_now_brt
 
 class SystemMetadata(BaseModel):
     """Metadados de auditoria e governança (Fase 5/Blueprint)."""
     audit_id: str
-    created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
+    created_at: str = Field(default_factory=lambda: get_now_brt().isoformat())
     engine_version: str = "V12.0-Sovereign-Definitive"
     owner: str
     environment: str = "hml" # hml, prod

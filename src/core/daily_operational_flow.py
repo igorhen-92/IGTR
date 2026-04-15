@@ -408,7 +408,7 @@ class DailyOperationalOrchestrator:
             sinais_usados = item.get("sinais_usados", [])
             sinais_nao = item.get("sinais_nao_usados", [])
             setup = item.get("setup_id") or item.get("sinal_metodo", "N/A")
-            asset = item.get("asset", "N/A")
+            asset = item.get("asset", "N/A").replace(".SA", "")
             entry = item.get("entry_price", 0)
             stop = item.get("stop_price", 0)
             target = item.get("target_price", 0)
@@ -474,7 +474,7 @@ class DailyOperationalOrchestrator:
             db.record_decision_detail(self.decision_id, item, tg_status)
         print(f"[PERSIST] {len(shortlist)} decisoes salvas em decision_records.")
 
-        db.record_decision(self.decision_id, [s["asset"] for s in shortlist], report_data, delivery_log)
+        db.record_decision(self.decision_id, [s["asset"].replace(".SA", "") for s in shortlist], report_data, delivery_log)
 
         # PERSIST PIPELINE TRACE
         trace_path = os.path.join(OUTPUT_DIR, f"pipeline_trace_{self.decision_id}.json")
@@ -505,7 +505,7 @@ class DailyOperationalOrchestrator:
         for item in shortlist:
             data.append({
                 "decision_id": self.decision_id,
-                "asset": item.get("asset"),
+                "asset": item.get("asset", "").replace(".SA", ""),
                 "setup_id": item.get("setup_id") or item.get("sinal_metodo"),
                 "regime_multi": item.get("regime_multi"),
                 "contexto_pro": item.get("contexto_pro"),
