@@ -129,9 +129,17 @@ class SovereignDatabaseManager:
     Suporta SQLite local ou Postgres/Supabase via DATABASE_URL.
     """
     def __init__(self):
-        self.db_url = os.getenv("DATABASE_URL") or "sqlite:///igtr_sovereign.db"
+        raw_url = os.getenv("DATABASE_URL") or "sqlite:///igtr_sovereign.db"
+        # Render usa postgres:// mas SQLAlchemy 2.x exige postgresql://
+        if raw_url.startswith("postgres://"):
+            raw_url = raw_url.replace("postgres://", "postgresql://", 1)
+        self.db_url = raw_url
         self.engine = create_engine(self.db_url)
         self.Session = sessionmaker(bind=self.engine)
+        
+        # Log de qual engine esta sendo usado
+        is_postgres = "postgresql" in self.db_url
+        print(f"[DB] Engine: {'POSTGRES (persistente)' if is_postgres else 'SQLite (efemero)'}")
         
         # Garantir criacao de TODAS as tabelas (incluindo novas)
         Base.metadata.create_all(self.engine)

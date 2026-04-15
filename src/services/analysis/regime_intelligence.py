@@ -30,11 +30,19 @@ class RegimeIntelligence:
 
     @staticmethod
     def get_setup_compatibility(setup_id: str, current_regime: str) -> bool:
-        """Define se um setup pode operar no regime atual."""
-        matrix = {
-            "IBREAK_V12": ["BULL_TREND", "HIGH_VOL", "LATERAL"],
-            "NR7_EXP": ["BULL_TREND", "BEAR_TREND", "LATERAL"],
+        """Define se um setup pode operar no regime atual.
+        Setups nao listados sao aceitos em qualquer regime (default permissivo).
+        Setups com restricoes especificas podem ser adicionados conforme backtest.
+        """
+        # Setups com restricoes conhecidas (baseado em backtest)
+        restricted = {
             "PULLBACK_V8": ["BULL_TREND", "LATERAL"],
-            "TRIPLE_SCREEN_V4": ["BULL_TREND", "BEAR_TREND", "LATERAL"]
         }
-        return current_regime in matrix.get(setup_id, [])
+        
+        # Se o setup tem restricao especifica, aplicar
+        if setup_id in restricted:
+            return current_regime in restricted[setup_id]
+        
+        # Default: aceitar em qualquer regime
+        return True
+

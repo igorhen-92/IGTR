@@ -259,71 +259,8 @@ class DailyOperationalOrchestrator:
             status = "SKIPPED"
         delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": datetime.now().isoformat()})
 
-    def _persist_dplus1(self, shortlist):
-        """Persiste decisoes para acompanhamento D+1."""
-        from src.core.database_manager import SovereignDatabaseManager
-        from sqlalchemy import text
-        db = SovereignDatabaseManager()
-        
-        with db.engine.connect() as conn:
-            conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS dplus1_decisions (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    decision_id TEXT NOT NULL,
-                    asset TEXT NOT NULL,
-                    setup_id TEXT,
-                    regime TEXT,
-                    entry_price REAL,
-                    stop_price REAL,
-                    target_price REAL,
-                    quantidade INTEGER,
-                    capital_real REAL,
-                    risco_estimado REAL,
-                    retorno_potencial REAL,
-                    rr_ratio REAL,
-                    quality_score REAL,
-                    created_at TEXT,
-                    dplus1_price REAL,
-                    dplus1_mfe REAL,
-                    dplus1_mae REAL,
-                    dplus1_hit_stop INTEGER DEFAULT 0,
-                    dplus1_hit_target INTEGER DEFAULT 0,
-                    dplus1_pnl_real REAL,
-                    dplus1_aderencia TEXT,
-                    dplus1_reviewed_at TEXT,
-                    dplus1_status TEXT DEFAULT 'PENDING'
-                )
-            """))
-            conn.commit()
-        
-        with db.engine.connect() as conn:
-            for item in shortlist:
-                conn.execute(text("""
-                    INSERT INTO dplus1_decisions 
-                        (decision_id, asset, setup_id, regime, entry_price, stop_price, 
-                         target_price, quantidade, capital_real, risco_estimado, 
-                         retorno_potencial, rr_ratio, quality_score, created_at)
-                    VALUES 
-                        (:did, :asset, :setup, :regime, :entry, :stop, :target, 
-                         :qty, :capital, :risk, :gain, :rr, :score, :ts)
-                """), {
-                    "did": self.decision_id,
-                    "asset": item.get("asset"),
-                    "setup": item.get("setup_id"),
-                    "regime": item.get("current_regime", "LATERAL"),
-                    "entry": item.get("entry_price"),
-                    "stop": item.get("stop_price"),
-                    "target": item.get("target_price"),
-                    "qty": item.get("quantidade_sugerida"),
-                    "capital": item.get("capital_real_utilizado"),
-                    "risk": item.get("perda_maxima_estimada_real"),
-                    "gain": item.get("ganho_potencial_estimado_real"),
-                    "rr": item.get("risk_reward_ratio_real"),
-                    "score": item.get("quality_score"),
-                    "ts": datetime.now().isoformat()
-                })
-            conn.commit()
-        print(f"[D+1] {len(shortlist)} decisoes persistidas em dplus1_decisions.")
+
+
 
     def _sync_to_dashboard(self, shortlist):
         """Sincroniza decisoes com o dashboard via latest_decisions.json."""
