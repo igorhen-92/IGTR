@@ -74,16 +74,16 @@ class DailyOperationalOrchestrator:
                 columns = list(result.keys())
                 signals = [dict(zip(columns, row)) for row in result.fetchall()]
             
-            print(f"📡 {len(signals)} sinais encontrados no DB.")
+            print(f"[SINAIS] {len(signals)} sinais encontrados no DB.")
         except Exception as e:
-            print(f"⚠️ Erro ao buscar sinais: {e}")
+            print(f"[ERRO] Falha ao buscar sinais: {e}")
             signals = []
         
         return signals
 
 
     def generate_swing_report(self, signals):
-        """W4-2 & W4-6: RelatÃ³rio de AlocaÃ§Ã£o Swing (Top 3)."""
+        """W4-2 & W4-6: Relatorio de Alocacao Swing (Top 3)."""
         # Calculate Ranking and Allocation via Engine
         ranked = self.allocation_engine.calculate_ranking(signals)
         allocated = self.allocation_engine.allocate_capital(ranked)
@@ -99,7 +99,7 @@ class DailyOperationalOrchestrator:
         dash_path = os.path.join("src/dashboard/data/hml", "setups_prod.json")
         os.makedirs(os.path.dirname(dash_path), exist_ok=True)
         
-        # 1. Empurra a alocação selecionada real para a camada visual do Dashboard
+        # 1. Empurra a alocacao selecionada real para a camada visual do Dashboard
         dash_data = [
             {
                 "id": f"DASH-{idx}",
@@ -122,7 +122,7 @@ class DailyOperationalOrchestrator:
         with open(dash_path, "w", encoding="utf-8") as f:
             json.dump(dash_data, f, indent=4)
             
-        # 2. Confirma a leitura física garantindo que o fs refletiu
+        # 2. Confirma a leitura fisica
         with open(dash_path, "r", encoding="utf-8") as f:
             dash_setups = json.load(f)
             
@@ -149,75 +149,219 @@ class DailyOperationalOrchestrator:
             
         return sync_report, sync_path
 
+    # =========================================================================
+    # DELIVERY V2 — INSTITUCIONAL
+    # =========================================================================
+
     def execute_delivery(self, report_data):
-        """Block 21/B3: Real Make + Telegram Delivery."""
+        """Block 21/B3: Real Telegram Delivery - V2 Institucional."""
         delivery_log = []
         
-        # W4.INST.7: SeleÃ§Ã£o Ã“tima de Shortlist (AtÃ© 3 melhores)
-        # Regras: Capital R$ 6.500 total, respeitar lote mÃ­nimo.
         selection = [s for s in report_data if s.get("allocation_status") == "SELECIONADO"]
-        shortlist = selection[:3] # Pega os Top 3 do ranking
+        shortlist = selection[:3]
         
-        # W4.AI.3: OpenAI Consult Layer Hook (Protected)
+        # OpenAI review (protected)
+        ai_verdict = "IA indisponivel nesta sessao"
         try:
             ai_review = self.ai_consultant.review_daily_allocation(self.decision_id, shortlist)
+            ai_verdict = ai_review.get("consultant_verdict", ai_verdict)
         except Exception as e:
-            print(f"⚠️ OpenAI indisponível ({type(e).__name__}). Continuando sem parecer IA.")
-            ai_review = {"consultant_verdict": "IA indisponível"}
+            print(f"[AVISO] OpenAI indisponivel ({type(e).__name__}). Continuando sem parecer IA.")
         
-        for item in shortlist:
-            # W4.INST.8: Telegram Intuitive Format
-            token = TELEGRAM_BOT_TOKEN
-            chat_id = TELEGRAM_CHAT_ID
+        # HEADER
+        regime_str = shortlist[0].get("current_regime", "N/A") if shortlist else "N/A"
+        header = (
+            "IGTR INSTITUCIONAL\n"
+            "==============================\n"
+            f"DECISAO: {self.decision_id}\n"
+            f"DATA: {datetime.now().strftime('%d/%m/%Y %H:%M')}\n"
+            f"ATIVOS SELECIONADOS: {len(shortlist)}\n"
+            "==============================\n"
+            "\n"
+            "CADEIA DECISORIA:\n"
+            "  Dados > Regime > Sinais > Filtro > Selecao > Envio\n"
+            "\n"
+            f"REGIME DETECTADO: {regime_str}\n"
+            f"METODO: Ranking Quality Score + Filtro Regime + Sizing min R$6.500\n"
+            f"PARECER IA: {ai_verdict}\n"
+            "=============================="
+        )
+        self._send_telegram(header, delivery_log, "HEADER")
+        
+        # ATIVOS
+        for idx, item in enumerate(shortlist, 1):
+            risk_brl = item.get("perda_maxima_estimada_real", 0)
+            gain_brl = item.get("ganho_potencial_estimado_real", 0)
+            rr = item.get("risk_reward_ratio_real", 0)
+            regime = item.get("current_regime", "LATERAL")
+            setup = item.get("setup_id", "N/A")
+            asset = item.get("asset", "N/A")
+            entry = item.get("entry_price", 0)
+            stop = item.get("stop_price", 0)
+            target = item.get("target_price", 0)
+            qty = item.get("quantidade_sugerida", 0)
+            capital = item.get("capital_real_utilizado", 0)
+            score = item.get("quality_score", 0)
             
             msg = (
-                f"ðŸ’Ž *IGTR INSTITUCIONAL - SHORTLIST SWING*\n"
-                f"â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”\n"
-                f"ðŸ†” `ID: {self.decision_id}`\n"
-                f"ðŸ“ˆ *ATIVO:* `{item['asset']}` | *SETUP:* `{item['setup_id']}`\n"
-                f"ðŸŽ¯ *ENTRADA:* R$ {item['entry_price']:.2f}\n"
-                f"ðŸ›¡ï¸ *STOP:* R$ {item['stop_price']:.2f}\n"
-                f"ðŸ *ALVO:* R$ {item['target_price']:.2f}\n"
-                f"â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”\n"
-                f"ðŸ’° *QUANTIDADE:* {item['quantidade_sugerida']}\n"
-                f"ðŸ’µ *CAPITAL REAL:* R$ {item['capital_real_utilizado']:.2f}\n"
-                f"âš–ï¸ *RISCO/RETORNO:* {item['risk_reward_ratio_real']:.1f}\n"
-                f"âš ï¸ *RISCO EST.:* R$ {item['perda_maxima_estimada_real']:.2f}\n"
-                f"ðŸš€ *GANHO POT.:* R$ {item['ganho_potencial_estimado_real']:.2f}\n"
-                f"â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”\n"
-                f"ðŸ¤– *PARECER IA:* _{ai_review.get('consultant_verdict', 'Em anÃ¡lise...')}_\n"
-                f"âœ… *ELEGIBILIDADE:* {item.get('status_de_viabilidade', 'QUALIFICADO')}"
+                f"[{idx}/{len(shortlist)}] {asset}\n"
+                "------------------------------\n"
+                f"SETUP: {setup}\n"
+                f"REGIME: {regime}\n"
+                f"SCORE: {score:.2f}\n"
+                "------------------------------\n"
+                f"ENTRADA: R$ {entry:.2f}\n"
+                f"STOP: R$ {stop:.2f}\n"
+                f"ALVO: R$ {target:.2f}\n"
+                "------------------------------\n"
+                f"QTD: {qty} acoes\n"
+                f"CAPITAL: R$ {capital:.2f}\n"
+                f"RISCO: R$ {risk_brl:.2f}\n"
+                f"RETORNO: R$ {gain_brl:.2f}\n"
+                f"R/R: {rr:.1f}\n"
+                "------------------------------\n"
+                "POR QUE ESTE ATIVO?\n"
+                f"  - {setup} ON no Control Plane\n"
+                f"  - Regime {regime} compativel\n"
+                f"  - Score {score:.2f} (top {len(shortlist)} ranking)\n"
+                f"  - Sizing {qty}x R${entry:.2f} = R${capital:.2f}\n"
+                "------------------------------\n"
+                f"ID: {self.decision_id}"
             )
-
-            status = "PENDING"
-            if token and chat_id:
-                try:
-                    url = f"https://api.telegram.org/bot{token}/sendMessage"
-                    resp = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"}, timeout=10)
-                    status = "SUCCESS" if resp.status_code == 200 else f"FAILED_{resp.status_code}"
-                except Exception as e:
-                    status = f"ERROR_{str(e)}"
-            else:
-                status = "SKIPPED"
-
-            delivery_log.append({
-                "channel": "TELEGRAM",
-                "asset": item['asset'],
-                "status": status,
-                "timestamp": datetime.now().isoformat()
-            })
+            self._send_telegram(msg, delivery_log, asset)
         
-        # W4.INST.8: PersistÃªncia da DecisÃ£o em Banco
+        # D+1 PERSISTENCE
+        self._persist_dplus1(shortlist)
+        
+        # DASHBOARD SYNC
+        self._sync_to_dashboard(shortlist)
+        
+        # DECISION RECORD
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
-        db.record_decision(self.decision_id, [s['asset'] for s in shortlist], report_data, delivery_log)
+        db.record_decision(self.decision_id, [s["asset"] for s in shortlist], report_data, delivery_log)
             
         return delivery_log, shortlist
 
+    def _send_telegram(self, msg, delivery_log, label):
+        """Envia mensagem via Telegram API (texto puro, sem parse_mode para evitar encoding)."""
+        token = TELEGRAM_BOT_TOKEN
+        chat_id = TELEGRAM_CHAT_ID
+        status = "PENDING"
+        if token and chat_id:
+            try:
+                url = f"https://api.telegram.org/bot{token}/sendMessage"
+                resp = requests.post(url, json={"chat_id": chat_id, "text": msg}, timeout=10)
+                status = "SUCCESS" if resp.status_code == 200 else f"FAILED_{resp.status_code}"
+            except Exception as e:
+                status = f"ERROR_{str(e)}"
+        else:
+            status = "SKIPPED"
+        delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": datetime.now().isoformat()})
+
+    def _persist_dplus1(self, shortlist):
+        """Persiste decisoes para acompanhamento D+1."""
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        
+        with db.engine.connect() as conn:
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS dplus1_decisions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    decision_id TEXT NOT NULL,
+                    asset TEXT NOT NULL,
+                    setup_id TEXT,
+                    regime TEXT,
+                    entry_price REAL,
+                    stop_price REAL,
+                    target_price REAL,
+                    quantidade INTEGER,
+                    capital_real REAL,
+                    risco_estimado REAL,
+                    retorno_potencial REAL,
+                    rr_ratio REAL,
+                    quality_score REAL,
+                    created_at TEXT,
+                    dplus1_price REAL,
+                    dplus1_mfe REAL,
+                    dplus1_mae REAL,
+                    dplus1_hit_stop INTEGER DEFAULT 0,
+                    dplus1_hit_target INTEGER DEFAULT 0,
+                    dplus1_pnl_real REAL,
+                    dplus1_aderencia TEXT,
+                    dplus1_reviewed_at TEXT,
+                    dplus1_status TEXT DEFAULT 'PENDING'
+                )
+            """))
+            conn.commit()
+        
+        with db.engine.connect() as conn:
+            for item in shortlist:
+                conn.execute(text("""
+                    INSERT INTO dplus1_decisions 
+                        (decision_id, asset, setup_id, regime, entry_price, stop_price, 
+                         target_price, quantidade, capital_real, risco_estimado, 
+                         retorno_potencial, rr_ratio, quality_score, created_at)
+                    VALUES 
+                        (:did, :asset, :setup, :regime, :entry, :stop, :target, 
+                         :qty, :capital, :risk, :gain, :rr, :score, :ts)
+                """), {
+                    "did": self.decision_id,
+                    "asset": item.get("asset"),
+                    "setup": item.get("setup_id"),
+                    "regime": item.get("current_regime", "LATERAL"),
+                    "entry": item.get("entry_price"),
+                    "stop": item.get("stop_price"),
+                    "target": item.get("target_price"),
+                    "qty": item.get("quantidade_sugerida"),
+                    "capital": item.get("capital_real_utilizado"),
+                    "risk": item.get("perda_maxima_estimada_real"),
+                    "gain": item.get("ganho_potencial_estimado_real"),
+                    "rr": item.get("risk_reward_ratio_real"),
+                    "score": item.get("quality_score"),
+                    "ts": datetime.now().isoformat()
+                })
+            conn.commit()
+        print(f"[D+1] {len(shortlist)} decisoes persistidas em dplus1_decisions.")
+
+    def _sync_to_dashboard(self, shortlist):
+        """Sincroniza decisoes com o dashboard via latest_decisions.json."""
+        decisions_path = "src/dashboard/data/hml/latest_decisions.json"
+        os.makedirs(os.path.dirname(decisions_path), exist_ok=True)
+        
+        data = []
+        for item in shortlist:
+            data.append({
+                "decision_id": self.decision_id,
+                "asset": item.get("asset"),
+                "setup_id": item.get("setup_id"),
+                "regime": item.get("current_regime", "LATERAL"),
+                "entry_price": item.get("entry_price"),
+                "stop_price": item.get("stop_price"),
+                "target_price": item.get("target_price"),
+                "quantidade": item.get("quantidade_sugerida"),
+                "capital_real": item.get("capital_real_utilizado"),
+                "risco_estimado": item.get("perda_maxima_estimada_real"),
+                "retorno_potencial": item.get("ganho_potencial_estimado_real"),
+                "rr_ratio": item.get("risk_reward_ratio_real"),
+                "quality_score": item.get("quality_score"),
+                "allocation_status": "SELECIONADO",
+                "timestamp": datetime.now().isoformat(),
+                "dplus1_status": "PENDING"
+            })
+        
+        with open(decisions_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+        print(f"[SYNC] {len(data)} decisoes em latest_decisions.json")
+
+    # =========================================================================
+    # SUPPORT METHODS
+    # =========================================================================
+
     def _is_d_minus_1_util(self, last_date_str: str) -> bool:
-        """W4.REA.2: ValidaÃ§Ã£o de D-1 Ãºtil baseada em calendÃ¡rio real."""
+        """Validacao de D-1 util baseada em calendario real."""
         from datetime import date, timedelta
-        # SimulaÃ§Ã£o de feriados B3 (Em prod real, usaria feriados-calendario)
         feriados = [] 
         
         target = date.today() - timedelta(days=1)
@@ -225,133 +369,99 @@ class DailyOperationalOrchestrator:
             target -= timedelta(days=1)
             
         try:
-            # last_date_str format: YYYY-MM-DD
             last_date = datetime.strptime(last_date_str[:10], "%Y-%m-%d").date()
             return last_date >= target
         except:
             return False
 
     def trigger_auto_healing(self):
-        """W4.REA.3: Full Pipeline Reprocessing - SOBERANO (Sem Mocks)."""
-        print(f"🔧 [W4-4] Iniciando Reprocessamento Físico de Auto-Healing...")
+        """W4.REA.3: Full Pipeline Reprocessing."""
+        print("[AUTO-HEAL] Iniciando Reprocessamento...")
         try:
             from src.core.incident_manager import IncidentManager
             manager = IncidentManager()
             success = manager.auto_heal()
             if success:
-                print("✅ [W4.REA.3] Ciclo de Auto-Healing Físico Finalizado com sucesso.")
+                print("[AUTO-HEAL] Ciclo finalizado com sucesso.")
             else:
-                print("❌ Falha no Auto-Healing real.")
+                print("[AUTO-HEAL] Falha no ciclo.")
             return success
         except Exception as e:
-            print(f"❌ Falha crítica no Ciclo de Re-processamento Real: {e}")
+            print(f"[AUTO-HEAL] Falha critica: {e}")
             return False
 
     def validate_env_variables_block_0(self):
-        """W4 Bloco 0: Validação de variáveis críticas para E2E real."""
-        print(f"🔐 [BLOCO 0] Validando Cofre Institucional (Cloud Secrets)")
+        """W4 Bloco 0: Validacao de variaveis criticas para E2E real."""
+        print("[BLOCO 0] Validando Cofre Institucional (Cloud Secrets)")
 
-        
         missing = []
         
-        # Validar as chaves explicitamente e falhar HARD
         openai_key = os.getenv("OPENAI_API_KEY")
-        if not openai_key or "mock" in openai_key.lower(): missing.append("OPENAI_API_KEY (Faltante ou Mockada)")
-        else: print(f"   ✅ OPENAI_API_KEY carregada (Hash: {hash(openai_key)})")
+        if not openai_key or "mock" in openai_key.lower(): missing.append("OPENAI_API_KEY")
+        else: print(f"   [OK] OPENAI_API_KEY carregada (Hash: {hash(openai_key)})")
 
         tel_token = os.getenv("TELEGRAM_BOT_TOKEN")
-        if not tel_token or "mock" in tel_token.lower(): missing.append("TELEGRAM_BOT_TOKEN (Faltante ou Mockada)")
-        else: print(f"   ✅ TELEGRAM_BOT_TOKEN carregada (Hash: {hash(tel_token)})")
+        if not tel_token or "mock" in tel_token.lower(): missing.append("TELEGRAM_BOT_TOKEN")
+        else: print(f"   [OK] TELEGRAM_BOT_TOKEN carregada (Hash: {hash(tel_token)})")
         
         tel_chat = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
-        if not tel_chat or "mock" in tel_chat.lower(): missing.append("TELEGRAM_CHAT_ID (Faltante ou Mockada)")
-        else: print(f"   ✅ TELEGRAM_CHAT_ID carregada: {tel_chat}")
+        if not tel_chat or "mock" in tel_chat.lower(): missing.append("TELEGRAM_CHAT_ID")
+        else: print(f"   [OK] TELEGRAM_CHAT_ID carregada: {tel_chat}")
         
         make_hook = os.getenv("MAKE_WEBHOOK_URL")
-        if not make_hook or "mock" in make_hook.lower(): missing.append("MAKE_WEBHOOK_URL (Faltante ou Mockada)")
-        else: print(f"   ✅ MAKE_WEBHOOK_URL carregada (Domain: {make_hook.split('/')[2] if '//' in make_hook else '??'})")
+        if not make_hook or "mock" in make_hook.lower(): missing.append("MAKE_WEBHOOK_URL")
+        else: print(f"   [OK] MAKE_WEBHOOK_URL carregada (Domain: {make_hook.split('/')[2] if '//' in make_hook else '??'})")
 
         if missing:
-            msg = f"❌ [CRÍTICO] Abortando ciclo E2E. Falha no Hard Audit - Chaves Mockadas ou Faltantes: {missing}"
+            msg = f"[CRITICO] Abortando ciclo E2E. Chaves faltantes: {missing}"
             print(msg)
             from src.core.incident_manager import IncidentManager
             IncidentManager().log_incident("EnvVariables", "FATAL", msg)
             import sys; sys.exit(1)
         
-        print(f"ðŸ”“ Cofre aberto. Autenticidade provada, iniciando operaÃ§Ã£o real.")
-        
-    def _deliver_metrics(self, payload):
-        """W4 Blocos 5/6: ExpediÃ§Ã£o fÃ­sica Telegram e Make."""
-        deliveries = []
-        
-        # Telegran
-        try:
-            bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-            chat_id = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
-            telegram_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-            
-            summary = "\n".join([f"- {a['asset']} ({a['setup_id']}) - Alocado: R$ {a['capital_real_utilizado']}" for a in payload])
-            tg_data = {
-                "chat_id": chat_id,
-                "text": f"ðŸ¤– IGTR Wave 4.0 Soberana (DECISÃƒO: {self.decision_id})\n\nResumo de AlocaÃ§Ã£o:\n{summary if payload else 'Sem trades para amanhÃ£'}"
-            }
-            tg_res = requests.post(telegram_url, json=tg_data, timeout=5)
-            deliveries.append({"channel": "Telegram", "status": "200 OK" if tg_res.status_code == 200 else f"ERROR {tg_res.status_code}", "timestamp": datetime.now().isoformat()})
-            print(f"âœˆï¸ [Telegram] Entrega enviada. Status: {tg_res.status_code}")
-        except Exception as e:
-             print(f"âŒ Erro de Telegram: {e}")
-             deliveries.append({"channel": "Telegram", "status": f"FAILED: {e}"})
+        print("[COFRE] Autenticidade provada, iniciando operacao real.")
 
-        # Make
-        try:
-            make_hook = os.getenv("MAKE_WEBHOOK_URL")
-            make_res = requests.post(make_hook, json={"decision_id": self.decision_id, "data": payload}, timeout=5)
-            deliveries.append({"channel": "Make", "status": "200 OK" if make_res.status_code in [200, 201] else f"ERROR {make_res.status_code}", "timestamp": datetime.now().isoformat()})
-            print(f"âœˆï¸ [Make] Entrega enviada. Status: {make_res.status_code}")
-        except Exception as e:
-             print(f"âŒ Erro de Make: {e}")
-             deliveries.append({"channel": "Make", "status": f"FAILED: {e}"})
-             
-        return deliveries
+    # =========================================================================
+    # MAIN FLOW
+    # =========================================================================
 
     def run_daily_flow(self):
         self.validate_env_variables_block_0()
         
-        # W4.INST.6: Carregar TODOS os 66 ativos do catÃ¡logo
         all_setups = self.control_plane.get_all_controls()["setups"]
         all_assets = [{"id": sid, **info} for sid, info in all_setups.items()]
         
-        print(f"ðŸ [W4.INST] Iniciando RelatÃ³rio de {len(all_assets)} Ativos: {self.decision_id}")
+        print(f"[W4.INST] Iniciando Relatorio de {len(all_assets)} Ativos: {self.decision_id}")
         
         health = self.guard.run_full_audit()
         if health["operational_status"] != "GO":
-            print(f"⚠️ Operação em estado NO-GO. Status de Health Check: {health}")
+            print(f"[AVISO] Operacao em estado NO-GO. Status: {health}")
             from src.core.incident_manager import IncidentManager
-            IncidentManager().log_incident("Operations", "HIGH", "Falha de freshness detectada ou pipeline degradado.")
+            IncidentManager().log_incident("Operations", "HIGH", "Falha de freshness detectada.")
             self.trigger_auto_healing()
-            print("⚠️ Fluxo interrompido por razões de freshness / saúde da pipeline da IA.")
+            print("[AVISO] Fluxo interrompido por freshness.")
             return {"status": "HALTED"}
 
-        # 3. Get Signals and Generate Report (Expanded to 66 assets)
+        # 3. Get Signals and Generate Report
         signals = self._get_today_signals([s["id"] for s in all_assets])
         allocated, report_path = self.generate_swing_report(signals)
         
-        # 4. W4.REA.1: Real Dashboard Sync Verification
+        # 4. Dashboard Sync Verification
         sync_report, _ = self.validate_dashboard_sync(allocated)
         if sync_report["status"] != "APPROVED":
-            print(f"❌ [CRÍTICO] Divergência entre Motor Soberano e Dashboard (Visão do Usuário). Assets: {sync_report.get('divergences')}")
+            print(f"[CRITICO] Divergencia entre Motor e Dashboard: {sync_report.get('divergences')}")
             from src.core.incident_manager import IncidentManager
-            IncidentManager().log_incident("Governance", "FATAL", f"Dashboard Sync Falhou. Divergências detectadas.")
+            IncidentManager().log_incident("Governance", "FATAL", "Dashboard Sync Falhou.")
             self.trigger_auto_healing()
-            print("⚠️ Operação bloqueada para evitar exibição inconsistente de portfólio.")
+            print("[AVISO] Operacao bloqueada para evitar exibicao inconsistente.")
             return {"status": "HALTED"}
 
-        # 5. W4.INST.7: Delivery Shortlist Top 3
+        # 5. Delivery Shortlist Top 3
         delivery, shortlist = self.execute_delivery(allocated)
-        print(f"✅ Shortlist enviada. Ativos: {[s['asset'] for s in shortlist]}")
+        print(f"[OK] Shortlist enviada. Ativos: {[s['asset'] for s in shortlist]}")
         
-        # 6. W4.INST.3: Link com Evolution Engine Contínuo (Async readiness)
-        print("🤖 [W4.EV] Despachando Evolution Workers para 5 fases...")
+        # 6. Evolution Workers (Async readiness)
+        print("[W4.EV] Despachando Evolution Workers para 5 fases...")
         
         return {
             "decision_id": self.decision_id,
@@ -361,4 +471,3 @@ class DailyOperationalOrchestrator:
 if __name__ == "__main__":
     orchestrator = DailyOperationalOrchestrator()
     orchestrator.run_daily_flow()
-
