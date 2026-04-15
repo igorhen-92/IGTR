@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Numeric, String
+from sqlalchemy import BigInteger, Integer, DateTime, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.models.base import Base, GovernanceMixin, TimestampMixin
@@ -13,7 +13,7 @@ class MarketBar(Base, TimestampMixin, GovernanceMixin):
     """
     __tablename__ = "market_bars"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     timeframe: Mapped[str] = mapped_column(String(10), index=True) # 1m, 15m, 1h, D

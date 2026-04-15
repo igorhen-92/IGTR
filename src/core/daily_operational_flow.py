@@ -600,8 +600,9 @@ class DailyOperationalOrchestrator:
         if health["operational_status"] == "NO-GO (STALE DATA)":
             print(f"[RECOVERY] Dados obsoletos detectados. Iniciando sincronização real...")
             try:
-                # Obter ativos únicos dos setups ativos
-                tickers = list(set(s.get("asset") for s in dashboard_setups if s.get("asset")))
+                # Obter ativos únicos (Sourced by Unified Institutional Rule)
+                from src.core.universe import INSTITUTIONAL_UNIVERSE_68
+                tickers = list(INSTITUTIONAL_UNIVERSE_68)
                 if tickers:
                     db = SovereignDatabaseManager()
                     session = db.get_session()

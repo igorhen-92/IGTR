@@ -16,15 +16,8 @@ def run_provider_architecture_audit():
     print("[IGTR-PROVIDER-ARCH] Iniciando Auditoria Definitiva de Providers (68 Ativos)...")
     
     # Universo de 68 ativos
-    tickers = [
-        'ABEV3', 'ALOS3', 'ALPA4', 'ASAI3', 'B3SA3', 'BBAS3', 'BBDC3', 'BBDC4', 'BBSE3', 'BPAC11', 
-        'BRAP4', 'BRKM5', 'CEAB3', 'CMIG4', 'COGN3', 'CPFE3', 'CSAN3', 'CSNA3', 'CYRE3', 'DIRR3', 
-        'EGIE3', 'ENGI11', 'EQTL3', 'EZTC3', 'FLRY3', 'FRAS3', 'GGBR4', 'GOAU4', 'HAPV3', 'HYPE3', 
-        'IGTI11', 'IRBR3', 'ITUB4', 'JHSF3', 'KEPL3', 'KLBN11', 'LOGG3', 'LREN3', 'MGLU3', 'MILS3', 
-        'MYPK3', 'PETR3', 'PETR4', 'POMO4', 'PRIO3', 'RADL3', 'RAIL3', 'RDOR3', 'RENT3', 'ROMI3', 
-        'SANB11', 'SBSP3', 'SIMH3', 'SUZB3', 'TAEE11', 'TEND3', 'TIMS3', 'TOTS3', 'UGPA3', 'UNIP6', 
-        'USIM5', 'VALE3', 'VAMO3', 'VBBR3', 'VIVT3', 'VLID3', 'WEGE3', 'YDUQ3'
-    ]
+    from src.core.universe import INSTITUTIONAL_UNIVERSE_68
+    tickers = INSTITUTIONAL_UNIVERSE_68
     
     resolver = ProviderResolver([YFinanceProvider(), StooqProvider()])
     

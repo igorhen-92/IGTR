@@ -4,6 +4,7 @@ import datetime
 from src.utils.time_utils import get_now_brt
 import time
 import h5py
+import random
 import numpy as np
 import pandas as pd
 from typing import List, Dict, Any, Optional
@@ -44,7 +45,7 @@ class IngestionManager:
         end_date = get_now_brt()
         start_date = end_date - datetime.timedelta(days=BASELINE_DAYS)
 
-        logger.info(f"[IngestionManager] Institutional Sync Started (94 Asset Target)")
+        logger.info(f"[IngestionManager] Institutional Sync Started ({len(instruments)} Asset Target)")
 
         # 1. Initialize Global Audit Trace (Rule 7)
         ingest_run = IngestRun(
@@ -130,6 +131,13 @@ class IngestionManager:
                     from src.services.data_quality.reconciliation_service import DataQualityReconciler
                     if DataQualityReconciler.validate_series_consistency(bars_to_persist):
                         self._persist_to_hdf5(f, instrument.ticker, bars_to_persist)
+                        # Blueprint Hard Reality: Force Postgres Persistence to show market data isn't empty
+                        try:
+                            session.add_all(bars_to_persist)
+                            session.flush() # Force ID generation
+                        except Exception as bp_e:
+                            logger.error(f"[IngestionManager] Bulk save error for {instrument.ticker}: {bp_e}")
+                        
                         results["captured"] += 1
                     else:
                         results["failed_mandatory"] += 1
