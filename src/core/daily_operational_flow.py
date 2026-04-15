@@ -58,18 +58,23 @@ class DailyOperationalOrchestrator:
     def _get_today_signals(self, active_setup_ids):
         """Fetch signals from Sovereign DB that match active setups (Cloud Ready)."""
         from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
         db = SovereignDatabaseManager()
         
         if not active_setup_ids:
             return []
-            
-        placeholders = ','.join(['?'] * len(active_setup_ids))
-        query = f"SELECT * FROM signals_v3_5 WHERE sinal_metodo IN ({placeholders}) ORDER BY timestamp DESC"
         
-        import pandas as pd
         try:
-            df = pd.read_sql(query, db.engine, params=tuple(active_setup_ids))
-            signals = df.to_dict('records')
+            placeholders = ','.join([f':p{i}' for i in range(len(active_setup_ids))])
+            query = text(f"SELECT * FROM signals_v3_5 WHERE sinal_metodo IN ({placeholders}) ORDER BY timestamp DESC")
+            params = {f'p{i}': sid for i, sid in enumerate(active_setup_ids)}
+            
+            with db.engine.connect() as conn:
+                result = conn.execute(query, params)
+                columns = list(result.keys())
+                signals = [dict(zip(columns, row)) for row in result.fetchall()]
+            
+            print(f"📡 {len(signals)} sinais encontrados no DB.")
         except Exception as e:
             print(f"⚠️ Erro ao buscar sinais: {e}")
             signals = []
@@ -153,8 +158,12 @@ class DailyOperationalOrchestrator:
         selection = [s for s in report_data if s.get("allocation_status") == "SELECIONADO"]
         shortlist = selection[:3] # Pega os Top 3 do ranking
         
-        # W4.AI.3: OpenAI Consult Layer Hook
-        ai_review = self.ai_consultant.review_daily_allocation(self.decision_id, shortlist)
+        # W4.AI.3: OpenAI Consult Layer Hook (Protected)
+        try:
+            ai_review = self.ai_consultant.review_daily_allocation(self.decision_id, shortlist)
+        except Exception as e:
+            print(f"⚠️ OpenAI indisponível ({type(e).__name__}). Continuando sem parecer IA.")
+            ai_review = {"consultant_verdict": "IA indisponível"}
         
         for item in shortlist:
             # W4.INST.8: Telegram Intuitive Format
