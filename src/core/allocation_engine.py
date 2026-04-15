@@ -5,8 +5,8 @@ from src.services.analysis.regime_intelligence import RegimeIntelligence
 
 class AllocationEngine:
     """
-    IGTR Institutional Allocation Engine (B5.1).
-    Fulfillment of Wave 4.1 Portfolio Construction requirements.
+    IGTR Institutional Allocation Engine.
+    Sizing institucional com min R$ 6.500 por ativo, max 3 ativos.
     """
     def __init__(self, min_capital_per_asset=6500.0, max_assets=3):
         self.min_capital_per_asset = min_capital_per_asset
@@ -14,30 +14,34 @@ class AllocationEngine:
         self.lot_step = 100
 
     def calculate_ranking(self, signals: list, market_data_dfs: dict = None) -> list:
-        """ Ranking por otimização real (Portfólio Institucional). """
+        """Ranking por quality_score. Regime ja foi aplicado antes."""
         if market_data_dfs is None: market_data_dfs = {}
+        
+        # Se regime nao foi aplicado antes (uso direto), aplicar aqui
         qualified = []
         for sig in signals:
             asset = sig.get("asset") or sig.get("ativo") or "UNK"
             setup_id = sig.get("setup_id") or sig.get("sinal_metodo")
             
-            df = market_data_dfs.get(asset, pd.DataFrame())
-            current_regime = RegimeIntelligence.classify_regime(df)
-            
-            # W4.1: Bloqueio real de Regime
-            if setup_id and not RegimeIntelligence.get_setup_compatibility(setup_id, current_regime):
-                sig["allocation_status"] = "REJECTED_REGIME_INCOMPATIBLE"
+            if sig.get("allocation_status") == "REJECTED_REGIME":
                 continue
-                
-            sig["allocation_status"] = "CANDIDATO"
-            sig["current_regime"] = current_regime
+            
+            if not sig.get("current_regime"):
+                df = market_data_dfs.get(asset, pd.DataFrame())
+                sig["current_regime"] = RegimeIntelligence.classify_regime(df)
+                if setup_id and not RegimeIntelligence.get_setup_compatibility(setup_id, sig["current_regime"]):
+                    sig["allocation_status"] = "REJECTED_REGIME_INCOMPATIBLE"
+                    continue
+            
+            if not sig.get("allocation_status") or sig["allocation_status"] not in ["REJECTED_REGIME", "REJECTED_REGIME_INCOMPATIBLE"]:
+                sig["allocation_status"] = "CANDIDATO"
             qualified.append(sig)
             
         qualified.sort(key=lambda x: x.get("quality_score", 0), reverse=True)
         return qualified
 
     def allocate_capital(self, ranked_signals: list) -> list:
-        """ Sizing Institucional (min R$ 6.500) """
+        """Sizing Institucional (min R$ 6.500)."""
         allocated = []
         candidates = [s for s in ranked_signals if s.get("allocation_status") == "CANDIDATO"]
         
@@ -48,9 +52,8 @@ class AllocationEngine:
             qty_min = math.ceil(self.min_capital_per_asset / (entry * self.lot_step)) * self.lot_step
             capital_real = qty_min * entry
             
-            # Recalculando riscos com math real (sem mocks de robustness)
-            stop = sig.get("stop_price", entry * 0.95)
-            target = sig.get("target_price", entry * 1.1)
+            stop = sig.get("stop_price", entry * 0.955)
+            target = sig.get("target_price", entry * 1.085)
             risk_per_share = entry - stop
             
             sig.update({
