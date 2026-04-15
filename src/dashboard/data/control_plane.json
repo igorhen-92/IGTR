@@ -1,0 +1,25 @@
+{
+    "setups": {
+        "IBREAK_V12": {
+            "status": "ON",
+            "capital_limit_brl": 30000
+        },
+        "NR7_EXP": {
+            "status": "ON",
+            "capital_limit_brl": 30000
+        },
+        "PULLBACK_V8": {
+            "status": "ON",
+            "capital_limit_brl": 30000
+        },
+        "TRIPLE_SCREEN_V4": {
+            "status": "OFF",
+            "capital_limit_brl": 30000
+        }
+    },
+    "modules": {
+        "swing": "ON",
+        "day": "OFF"
+    },
+    "current_regime": "BULL_TREND"
+}

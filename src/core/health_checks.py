@@ -65,13 +65,12 @@ class HealthCheckGuard:
 
         # Strategy 2: Check sovereign DB for any recent data
         try:
+            from sqlalchemy import inspect
             engine = self._get_engine()
-            with engine.connect() as conn:
-                # Try to find any table with timestamp data
-                result = conn.execute(text(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name='candles_1h'"
-                ))
-                if result.fetchone():
+            inspector = inspect(engine)
+            
+            if "candles_1h" in inspector.get_table_names():
+                with engine.connect() as conn:
                     ts_result = conn.execute(text("SELECT MAX(timestamp) FROM candles_1h"))
                     max_ts = ts_result.scalar()
                     if max_ts:

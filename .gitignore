@@ -112,7 +112,9 @@ logs/
 *.json
 !**/*.example.json
 !**/*.schema.json
+!src/dashboard/data/**/*.json
 src/dashboard/data/hml/*.hdf5
+
 *.hdf5
 src/dashboard/data/hml/*.hdf5
 backups/

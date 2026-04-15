@@ -1,0 +1,18 @@
+[
+    {
+        "timestamp": 1774938049.7578397,
+        "event_type": "FALLBACK_DATA",
+        "component": "Tick Engine",
+        "severity": "WARNING",
+        "target": "WEGE3-1D",
+        "rationale": "Acionado Fallback Sub-OHLCV 1 Minuto. Fric\u00e7\u00e3o tripla acionada."
+    },
+    {
+        "timestamp": 1774938049.7578397,
+        "event_type": "FALLBACK_DATA",
+        "component": "Tick Engine",
+        "severity": "WARNING",
+        "target": "WEGE3-1D",
+        "rationale": "Acionado Fallback Sub-OHLCV 1 Minuto. Fric\u00e7\u00e3o tripla acionada."
+    }
+]

@@ -1,0 +1,818 @@
+[
+    {
+        "id": "V8-AUTO-643",
+        "asset": "CEAB3",
+        "timeframe": "5m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2360.0,
+                    "max_dd": -1734.0,
+                    "edge_retention_pct": 98.33
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3766.308742295915,
+                    "max_dd": -2820.2201104775554,
+                    "edge_retention_pct": 98.08
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5868.361779566576,
+                    "max_dd": -4529.731218421025,
+                    "edge_retention_pct": 97.81
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11675.868680661448,
+                    "max_dd": -9877.558107188848,
+                    "edge_retention_pct": 97.3
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23201.89507401245,
+                    "max_dd": -23783.891870894193,
+                    "edge_retention_pct": 96.67
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-331",
+        "asset": "CEAB3",
+        "timeframe": "15m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-613",
+        "asset": "CEAB3",
+        "timeframe": "45m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-273",
+        "asset": "CEAB3",
+        "timeframe": "1D",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-501",
+        "asset": "VAMOS3",
+        "timeframe": "5m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2340.0,
+                    "max_dd": -1751.0,
+                    "edge_retention_pct": 97.5
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3729.4631134438728,
+                    "max_dd": -2870.3301657163333,
+                    "edge_retention_pct": 97.12
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5802.542669349865,
+                    "max_dd": -4669.596827631538,
+                    "edge_retention_pct": 96.71
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11513.80302099217,
+                    "max_dd": -10566.337160783272,
+                    "edge_retention_pct": 95.95
+                },
+                {
+                    "capital": 100000,
+                    "profit": 22802.842611018674,
+                    "max_dd": -27175.837806341286,
+                    "edge_retention_pct": 95.01
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-263",
+        "asset": "VAMOS3",
+        "timeframe": "15m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-574",
+        "asset": "VAMOS3",
+        "timeframe": "45m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-680",
+        "asset": "VAMOS3",
+        "timeframe": "1D",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-113",
+        "asset": "YDUQ3",
+        "timeframe": "5m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2360.0,
+                    "max_dd": -1734.0,
+                    "edge_retention_pct": 98.33
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3766.308742295915,
+                    "max_dd": -2820.2201104775554,
+                    "edge_retention_pct": 98.08
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5868.361779566576,
+                    "max_dd": -4529.731218421025,
+                    "edge_retention_pct": 97.81
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11675.868680661448,
+                    "max_dd": -9877.558107188848,
+                    "edge_retention_pct": 97.3
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23201.89507401245,
+                    "max_dd": -23783.891870894193,
+                    "edge_retention_pct": 96.67
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-390",
+        "asset": "YDUQ3",
+        "timeframe": "15m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-860",
+        "asset": "YDUQ3",
+        "timeframe": "45m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-677",
+        "asset": "YDUQ3",
+        "timeframe": "1D",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2380.0,
+                    "max_dd": -1717.0,
+                    "edge_retention_pct": 99.17
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3803.1543711479576,
+                    "max_dd": -2770.110055238778,
+                    "edge_retention_pct": 99.04
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5934.180889783288,
+                    "max_dd": -4389.865609210513,
+                    "edge_retention_pct": 98.9
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11837.934340330723,
+                    "max_dd": -9188.779053594424,
+                    "edge_retention_pct": 98.65
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23600.947537006225,
+                    "max_dd": -20391.945935447096,
+                    "edge_retention_pct": 98.34
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-454",
+        "asset": "BRAV3",
+        "timeframe": "5m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2340.0,
+                    "max_dd": -1751.0,
+                    "edge_retention_pct": 97.5
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3729.4631134438728,
+                    "max_dd": -2870.3301657163333,
+                    "edge_retention_pct": 97.12
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5802.542669349865,
+                    "max_dd": -4669.596827631538,
+                    "edge_retention_pct": 96.71
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11513.80302099217,
+                    "max_dd": -10566.337160783272,
+                    "edge_retention_pct": 95.95
+                },
+                {
+                    "capital": 100000,
+                    "profit": 22802.842611018674,
+                    "max_dd": -27175.837806341286,
+                    "edge_retention_pct": 95.01
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-536",
+        "asset": "BRAV3",
+        "timeframe": "15m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-586",
+        "asset": "BRAV3",
+        "timeframe": "45m",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    },
+    {
+        "id": "V8-AUTO-915",
+        "asset": "BRAV3",
+        "timeframe": "1D",
+        "flags": {
+            "volatility_filter": false,
+            "dynamic_sizing": true,
+            "tight_stop": false
+        },
+        "economic_score": 125.2,
+        "net_profit_brl": 2400.0,
+        "max_dd_brl": -1700.0,
+        "scaling": {
+            "curve": [
+                {
+                    "capital": 10000,
+                    "profit": 2370.0,
+                    "max_dd": -1725.4999999999998,
+                    "edge_retention_pct": 98.75
+                },
+                {
+                    "capital": 16000,
+                    "profit": 3784.7315567219366,
+                    "max_dd": -2795.1650828581664,
+                    "edge_retention_pct": 98.56
+                },
+                {
+                    "capital": 25000,
+                    "profit": 5901.271334674932,
+                    "max_dd": -4459.798413815769,
+                    "edge_retention_pct": 98.35
+                },
+                {
+                    "capital": 50000,
+                    "profit": 11756.901510496085,
+                    "max_dd": -9533.168580391637,
+                    "edge_retention_pct": 97.97
+                },
+                {
+                    "capital": 100000,
+                    "profit": 23401.421305509335,
+                    "max_dd": -22087.918903170645,
+                    "edge_retention_pct": 97.51
+                }
+            ],
+            "safe_limit": 100000,
+            "warning_limit": 16000,
+            "break_limit": 25000,
+            "scaling_score": 100.0
+        }
+    }
+]

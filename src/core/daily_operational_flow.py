@@ -22,6 +22,9 @@ from src.core.qualidade_pro_avaliacao_pro import QualidadePro, AvaliacaoPro
 from src.core.politica_pro import PoliticaRiscoPro
 from src.services.analysis.signal_interaction_engine import SignalInteractionEngine
 from src.core.contracts_v2 import SystemMetadata
+from src.services.ingestion.ingestion_manager import IngestionManager
+from src.models.market import Instrument
+from src.core.database_manager import SovereignDatabaseManager
 
 OUTPUT_DIR = "evidence/diario"
 
@@ -105,7 +108,7 @@ class DailyOperationalOrchestrator:
         with open(SETUPS_PROD_PATH, "r", encoding="utf-8") as f:
             setups = json.load(f)
 
-        active = [s for s in setups if s.get("status") in ["HML", "PROD", "ON"]]
+        active = [s for s in setups if s.get("status") in ["HML", "PROD", "ON", "APPROVED"]]
         print(f"[SETUPS] {len(active)}/{len(setups)} setups ativos de setups_prod.json")
         return active
 
@@ -583,12 +586,37 @@ class DailyOperationalOrchestrator:
 
         # ETAPA 2: HEALTH CHECK
         health = self.guard.run_full_audit()
+        
+        if health["operational_status"] == "NO-GO (STALE DATA)":
+            print(f"[RECOVERY] Dados obsoletos detectados. Iniciando sincronização real...")
+            try:
+                # Obter ativos únicos dos setups ativos
+                tickers = list(set(s.get("asset") for s in dashboard_setups if s.get("asset")))
+                if tickers:
+                    db = SovereignDatabaseManager()
+                    session = db.get_session()
+                    manager = IngestionManager()
+                    
+                    # Criar objetos Instrument virtuais para o sync (Rule 1/3)
+                    instruments = [Instrument(id=i, ticker=t, asset_class="STOCKS") for i, t in enumerate(tickers)]
+                    
+                    print(f"[RECOVERY] Sincronizando {len(tickers)} ativos via yfinance...")
+                    manager.run_institutional_sync(instruments, session)
+                    session.close()
+                    
+                    # Tentar Health Check novamente
+                    health = self.guard.run_full_audit()
+                    print(f"[RECOVERY] Novo status operacional: {health['operational_status']}")
+            except Exception as e:
+                print(f"[ERRO-RECOVERY] Falha na sincronização: {e}")
+
         if health["operational_status"] != "GO":
-            self.trace.log("HEALTH", 1, 0, 1, f"NO-GO")
-            print(f"[AVISO] NO-GO. Status: {health}")
+            self.trace.log("HEALTH", 1, 0, 1, f"NO-GO final")
+            print(f"[AVISO] NO-GO persistente. Status: {health}")
             self.trigger_auto_healing()
             return {"status": "HALTED"}
-        self.trace.log("HEALTH", 1, 1, 0, "GO")
+            
+        self.trace.log("HEALTH", 1, 1, 0, "GO (Recovery OK ou Fresh)")
 
         # ETAPA 3: DADOS (buscar sinais do DB)
         signals = self._get_today_signals(entry_signals)

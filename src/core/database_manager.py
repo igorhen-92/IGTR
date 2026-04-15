@@ -126,10 +126,29 @@ class FeedbackResult(Base):
 class SovereignDatabaseManager:
     """
     Gerenciador de Banco de Dados Institucional pronto para Cloud.
-    Suporta SQLite local ou Postgres/Supabase via DATABASE_URL.
+    PostgreSQL obrigatorio em producao. SQLite apenas para dev local.
     """
     def __init__(self):
-        raw_url = os.getenv("DATABASE_URL") or "sqlite:///igtr_sovereign.db"
+        raw_url = os.getenv("DATABASE_URL")
+        is_render = os.getenv("RENDER") == "true"
+        is_prod = os.getenv("IGTR_ENV", "").upper() == "PROD"
+        
+        # BLOQUEIO: Em producao (Render ou IGTR_ENV=PROD), DATABASE_URL e OBRIGATORIO
+        if not raw_url and (is_render or is_prod):
+            msg = (
+                "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
+                "  SQLite NAO e permitido em producao.\n"
+                "  Acesse Render Dashboard > seu servico > Environment\n"
+                "  Adicione DATABASE_URL com a External Database URL do PostgreSQL.\n"
+                "  Formato: postgresql://USER:SENHA@HOST/DBNAME"
+            )
+            print(msg)
+            raise RuntimeError(msg)
+        
+        if not raw_url:
+            raw_url = "sqlite:///igtr_sovereign.db"
+            print("[DB] AVISO: Usando SQLite (apenas para dev local).")
+        
         # Render usa postgres:// mas SQLAlchemy 2.x exige postgresql://
         if raw_url.startswith("postgres://"):
             raw_url = raw_url.replace("postgres://", "postgresql://", 1)
@@ -139,7 +158,7 @@ class SovereignDatabaseManager:
         
         # Log de qual engine esta sendo usado
         is_postgres = "postgresql" in self.db_url
-        print(f"[DB] Engine: {'POSTGRES (persistente)' if is_postgres else 'SQLite (efemero)'}")
+        print(f"[DB] Engine: {'POSTGRES (persistente)' if is_postgres else 'SQLite (dev local)'}")
         
         # Garantir criacao de TODAS as tabelas (incluindo novas)
         Base.metadata.create_all(self.engine)
@@ -261,7 +280,7 @@ class SovereignDatabaseManager:
             FROM decision_records dr
             LEFT JOIN dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
             WHERE d1.id IS NULL
-            AND dr.timestamp < datetime('now', '-12 hours')
+            AND dr.timestamp < NOW() - INTERVAL '12 hours'
             ORDER BY dr.timestamp DESC
         """))
         rows = result.fetchall()

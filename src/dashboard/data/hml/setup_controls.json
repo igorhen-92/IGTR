@@ -1,0 +1,123 @@
+{
+    "setups": {
+        "IBREAK_V12": {
+            "status": "OFF",
+            "version": "V1.0",
+            "owner": "Audit Test",
+            "reason": "Proof of blocking",
+            "updated_at": "2026-04-07T22:32:40.626298"
+        },
+        "PULLBACK_V8": {
+            "status": "ON",
+            "version": "V1.2",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "updated_at": "2026-04-07T20:55:55.857575"
+        },
+        "NR7_EXP": {
+            "status": "ON",
+            "version": "V1.2",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "updated_at": "2026-04-07T20:55:55.855821"
+        },
+        "TRIPLE_SCREEN_V4": {
+            "status": "ON",
+            "version": "V1.2",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "updated_at": "2026-04-07T20:55:55.858924"
+        }
+    },
+    "last_update": "2026-04-07T22:32:40.626298",
+    "history": [
+        {
+            "setup_id": "IBREAK_V12",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Initializer",
+            "reason": "Base Wave 4.0 approved",
+            "timestamp": "2026-04-07T20:37:32.945323"
+        },
+        {
+            "setup_id": "PULLBACK_V8",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Initializer",
+            "reason": "Base Wave 4.0 approved",
+            "timestamp": "2026-04-07T20:37:32.946323"
+        },
+        {
+            "setup_id": "NR7_EXP",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Initializer",
+            "reason": "Base Wave 4.0 approved",
+            "timestamp": "2026-04-07T20:37:32.947106"
+        },
+        {
+            "setup_id": "TRIPLE_SCREEN_V4",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Initializer",
+            "reason": "Base Wave 4.0 approved",
+            "timestamp": "2026-04-07T20:37:32.947106"
+        },
+        {
+            "setup_id": "IBREAK_V12",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "timestamp": "2026-04-07T20:55:55.853920"
+        },
+        {
+            "setup_id": "NR7_EXP",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "timestamp": "2026-04-07T20:55:55.855821"
+        },
+        {
+            "setup_id": "PULLBACK_V8",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "timestamp": "2026-04-07T20:55:55.857575"
+        },
+        {
+            "setup_id": "TRIPLE_SCREEN_V4",
+            "old_status": "ON",
+            "new_status": "ON",
+            "owner": "System Stabilizer",
+            "reason": "Wave 4 Fix Validation",
+            "timestamp": "2026-04-07T20:55:55.858924"
+        },
+        {
+            "setup_id": "IBREAK_V12",
+            "old_status": "OFF",
+            "new_status": "OFF",
+            "owner": "Audit Test",
+            "reason": "Proof of blocking",
+            "timestamp": "2026-04-07T21:26:25.177264"
+        },
+        {
+            "setup_id": "IBREAK_V12",
+            "old_status": "OFF",
+            "new_status": "OFF",
+            "owner": "Audit Test",
+            "reason": "Proof of blocking",
+            "timestamp": "2026-04-07T21:37:05.656073"
+        },
+        {
+            "setup_id": "IBREAK_V12",
+            "old_status": "OFF",
+            "new_status": "OFF",
+            "owner": "Audit Test",
+            "reason": "Proof of blocking",
+            "timestamp": "2026-04-07T22:32:40.626298"
+        }
+    ]
+}

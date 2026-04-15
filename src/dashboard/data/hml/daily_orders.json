@@ -1,0 +1,32 @@
+[
+    {
+        "setup_id": "S0102",
+        "asset": "VAMOS3",
+        "timeframe": "5m",
+        "signal_type": "BUY",
+        "status": "APPROVED",
+        "allocation_brl": 2997.0,
+        "shares": 370,
+        "timestamp": "2026-03-30T00:04:02.191455",
+        "execution_plan": {
+            "entry_trigger": "VWAP_REVERSION_ELITE_PRO",
+            "stop_loss_pct": 1.8,
+            "take_profit_pct": 4.5,
+            "be_activation": "20.0% Fibo",
+            "trailing_activation": "1.0 ATR",
+            "be_triggered_count": 44,
+            "trail_triggered_count": 23,
+            "be_closed_count": 0,
+            "trail_hit_freq": 0,
+            "avg_mae_pct": 1.0,
+            "avg_mfe_pct": 3.0,
+            "avg_trade_duration_min": 45,
+            "stop_hit_freq": 30.0,
+            "target_hit_freq": 45.0,
+            "be_hit_freq": 10.0,
+            "break_even_rule": "None",
+            "trailing_rule": "None",
+            "signals_count": 555
+        }
+    }
+]

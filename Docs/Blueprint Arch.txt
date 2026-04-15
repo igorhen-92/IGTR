@@ -1,0 +1,1078 @@
+IGTR BLUEPRINT 3.0 — PLATAFORMA INSTITUCIONAL HÍBRIDA, AUDITÁVEL E ALWAYS-ON
+VERSÃO DEFINITIVA UNIFICADA
+BASE DE REVISÃO:
+- toda a conversa desta thread
+- todos os blueprints e retornos anteriores discutidos
+- blueprint 3 anexado pelo usuário
+- decisões acumuladas da diretoria
+- consolidação de conselho e conselheiros
+- exigências de robustez, evidência, render, executor pesado e governança
+
+====================================================================
+0. FINALIDADE DO DOCUMENTO
+====================================================================
+
+Este blueprint é o contrato máximo de arquitetura, governança, execução, robustez e evidência do IGTR.
+
+Ele não é um material conceitual.
+Ele é um documento de implementação obrigatória.
+
+Toda decisão, função, serviço, evidência, teste, operação e expansão futura do IGTR deve respeitar este blueprint.
+
+Objetivos centrais:
+- construir uma plataforma institucional de inteligência operacional de mercado
+- manter o IGTR sempre online
+- garantir banco soberano e rastreabilidade ponta a ponta
+- impedir ilusão de prontidão por narrativa sem prova
+- suportar evolução futura para múltiplos setup types e mercados
+- começar com foco operacional em swing trade, sem perder capacidade de expansão governada
+
+Regras centrais:
+- sem evidência = não existe
+- sem persistência = não é auditável
+- sem contrato = não é institucional
+- sem testes = não é robusto
+- sem health, logs e rotina automática = não é sistema vivo
+- sem control brain = não é plataforma
+- sem source of truth única = não é governado
+- sem cockpit = não é operacional
+- sem hard reality gate = não pode expandir
+
+====================================================================
+1. PRINCÍPIO MESTRE DA ARQUITETURA
+====================================================================
+
+ARQUITETURA OFICIAL:
+- Render = centro operacional vivo
+- Antigravity / executor pesado remoto-local = braço de computação pesada
+- PostgreSQL no Render = única fonte oficial de verdade
+- Cockpit / Front = interface principal de operação e governança
+- Control Brain = coordenador determinístico obrigatório
+- Shell = ferramenta técnica, nunca interface operacional principal
+
+Regra máxima:
+Render governa.
+Executor pesado calcula.
+Banco soberano no Render registra.
+Cockpit mostra.
+Diretoria e conselho auditam.
+
+Objetivo:
+ter um sistema:
+- robusto
+- claro
+- escalável
+- financeiramente racional
+- operacionalmente seguro
+
+Fragilidades que esta decisão evita:
+- executor pesado virar cérebro do sistema
+- operação depender de máquina local
+- múltiplas fontes de verdade
+- shell virar interface informal de produção
+- acoplamento excessivo entre core vivo e computação pesada
+
+====================================================================
+2. RECONCILIAÇÃO COM BLUEPRINTS ANTERIORES
+====================================================================
+
+Todo conteúdo do IGTR deve ser interpretado assim:
+
+Blueprint 1:
+- princípios fundacionais
+- visão estratégica
+- direção institucional
+
+Blueprint 2:
+- execução, hardening, evidências, critérios de prontidão
+
+Blueprint 3:
+- arquitetura final da plataforma
+- governança por função
+- modelo de operação always-on
+- contrato entre core vivo e executor pesado
+- modelo de expansão futura
+
+Obrigatório manter uma MATRIZ DE RECONCILIAÇÃO com:
+- decisão
+- origem
+- status: MANTIDA / CORRIGIDA / SUBSTITUÍDA / APOSENTADA
+- motivo
+- owner
+- evidência associada
+- ADR vinculada
+
+Objetivo:
+eliminar contradições silenciosas.
+
+====================================================================
+3. HARD REALITY GATE
+====================================================================
+
+Nada do Blueprint 3 entra em execução real sem Hard Reality Gate.
+
+Objetivo:
+garantir que o sistema não avance sobre:
+- mocks
+- placeholders
+- force go
+- assume success
+- sync assumido
+- delivery simulado
+- GPT em bypass tratado como real
+- setup sem documentação
+- métrica sem contrato
+- teste inexistente
+- rotina dependente de shell manual
+
+Obrigatório criar e manter:
+MATRIZ DE REALITY CHECK contendo:
+- item
+- função/componente
+- status: REAL / PARCIAL / SIMULADO / NÃO COMPROVADO
+- evidência
+- risco
+- ação corretiva
+- owner
+- bloqueia expansão? SIM/NÃO
+
+Regra:
+qualquer componente produtivo em PARCIAL, SIMULADO ou NÃO COMPROVADO bloqueia expansão de fase.
+
+====================================================================
+4. ESCOPO DE PRODUTO INICIAL E GUARDA DE ESCOPO
+====================================================================
+
+O produto deve nascer com foco operacional inicial em:
+- 1 setup type principal: SWING TRADE
+
+Isso significa:
+- o primeiro fluxo operacional completo do IGTR deve atender swing trade
+- o cockpit, D+1, Telegram, ranking/alocação e evidências devem estar orientados a este escopo inicial
+
+MAS:
+o sistema não pode nascer preso a swing trade.
+
+Deve ser criado desde o início um modelo de “setup type architecture”.
+
+Novo tipo de setup só entra por:
+- cadastro formal no front
+- contrato completo
+- documentação completa
+- validação das bibliotecas
+- métricas obrigatórias
+- owner
+- aprovação institucional
+
+Proibido:
+- hardcode estrutural de swing trade no core
+- contaminar o core com lógica ad hoc de um único setup
+- criar novos setup types direto em código sem governança
+
+====================================================================
+5. SETUP TYPE ARCHITECTURE
+====================================================================
+
+O sistema deve diferenciar claramente:
+
+SETUP TYPE
+- categoria lógica do setup
+- ex: swing trade, day trade, crypto swing, intraday reversal, etc
+
+SETUP INSTANCE
+- instância específica de um setup type
+- ex: Swing Donchian v3, Swing MultiSignal v5
+
+SETUP VERSION
+- versão governada de uma instância específica
+
+SETUP POLICY
+- regras de operação, promoção, métricas, regimes, sizing, saída e governança
+
+Obrigatório criar no banco:
+- setup_types
+- setup_type_versions
+- setup_type_fields
+- setup_type_validation_rules
+- setup_type_market_bindings
+- setup_type_templates
+- setup_instances
+- setup_policies
+
+Cada setup type deve conter:
+- nome oficial
+- objetivo
+- mercado
+- timeframe
+- horizonte operacional
+- regras de ativação
+- bibliotecas obrigatórias
+- métricas obrigatórias
+- regimes previstos
+- política de saída
+- política de sizing
+- owner
+- status: LAB / PROD / OFF / MAINTENANCE
+
+====================================================================
+6. SETUP BUILDER / SETUP TYPE REGISTRY NO FRONT
+====================================================================
+
+O front deve conter uma área específica para cadastro e governança de setup types.
+
+Objetivo:
+permitir futura expansão sem improviso em código.
+
+Deve permitir:
+- cadastrar novo setup type
+- editar setup type existente
+- definir nome
+- definir objetivo
+- definir mercado
+- definir timeframe
+- definir horizonte operacional
+- definir bibliotecas obrigatórias
+- definir regimes suportados
+- definir política de saída
+- definir política de sizing
+- definir métricas obrigatórias
+- escolher LAB / PROD / OFF / MAINTENANCE
+- definir owner
+- anexar documentação e evidências
+- vincular ADR quando necessário
+
+Regra:
+nenhum novo tipo entra em PROD sem passar por governança institucional.
+
+====================================================================
+7. TUDO O QUE DEVE FICAR NO RENDER
+====================================================================
+
+O RENDER É O NÚCLEO VIVO DO IGTR.
+
+Tudo abaixo deve ficar no Render:
+
+1. WEB SERVICE
+- front/cockpit
+- control plane
+- setup type registry
+- endpoints de health
+- APIs do sistema
+- endpoints de callback dos jobs pesados
+- páginas de evidência e incidentes
+
+2. CONTROL BRAIN
+- orquestração central
+- machine state do dia operacional
+- validação de pré-condições
+- coordenação de pipelines
+- decisão de bloqueio/liberação
+- disparo de jobs pesados
+- acionamento de D+1
+- incidentes
+- fallback e retries
+
+3. BACKGROUND WORKER
+- Telegram / Make
+- D+1
+- retries
+- incident manager
+- jobs leves
+- monitoramento dos callbacks do executor pesado
+- tarefas assíncronas contínuas
+
+4. CRON JOBS
+- início da rotina diária
+- checagem de freshness
+- atualização de market data
+- reprocessamentos
+- D+1
+- health checks
+- disparo de waves
+- tasks de teste automatizado recorrente
+
+5. POSTGRES SOBERANO
+Deve conter:
+- market_data
+- assets
+- ingestion_runs
+- setup_types
+- setup_type_versions
+- setup_instances
+- setup_versions
+- setup_specs
+- setup_library_matrix
+- setup_policies
+- feature_snapshots
+- signal_candidates
+- rankings
+- allocations
+- trade_ledger
+- setup_metrics
+- metric_registry
+- metric_contracts
+- backtest_runs
+- evolution_waves
+- evolution_variants
+- pipeline_runs
+- decision_runs
+- job_runs
+- job_callbacks
+- job_heartbeats
+- incident_runs
+- dashboard_sync
+- telegram_deliveries
+- make_deliveries
+- dplus1_reviews
+- ai_requests
+- ai_responses
+- adrs
+- evidence_registry
+- test_runs
+- test_failures
+- release_gates
+
+6. OBJECT STORAGE / REPOSITÓRIO DE ARTEFATOS
+- relatórios
+- outputs de ondas
+- logs longos
+- arquivos de evidência
+- arquivos unificados de auditoria
+- exportações para revisão da diretoria
+
+7. OBSERVABILIDADE
+- health checks
+- métricas operacionais
+- status do sistema
+- latência
+- taxa de sucesso/falha
+- status do worker
+- status do cron
+- status do executor pesado
+- heartbeats
+
+8. INCIDENT MANAGER
+- abrir incidente
+- classificar severidade
+- registrar owner
+- disparar retry
+- escalar
+- persistir resolução
+- expor incidente no cockpit
+
+9. TESTES AUTOMATIZADOS
+- suíte de testes unitários
+- suíte de testes de integração
+- suíte de testes ponta a ponta
+- suíte de regressão
+- rotina automática de execução a cada desenvolvimento
+- rotina automática de execução a cada subida no Render
+- rotina periódica no próprio Render
+
+REGRA:
+testes são parte do IGTR vivo, não etapa externa informal.
+
+====================================================================
+8. O QUE PODE FICAR FORA DO RENDER
+====================================================================
+
+Pode ficar no executor pesado remoto/local:
+- backtests extensos
+- 4 ondas com 10 variantes
+- stress tests pesados
+- cálculo intensivo de múltiplos setups
+- análises extensas de overfitting
+- estudos agregados históricos
+- experimentos quantitativos longos
+
+MAS:
+- só por job formal
+- com job_id
+- com callback
+- com heartbeat
+- com correlação com setup_id / wave_id / decision_id quando aplicável
+- com resultado persistido no banco do Render
+
+====================================================================
+9. CONTROL BRAIN
+====================================================================
+
+O Control Brain é obrigatório.
+
+Objetivo:
+coordenar toda a vida operacional do sistema.
+
+Entradas:
+- market data
+- control plane
+- setup types ativos
+- setup instances ativas
+- regime atual
+- health dos serviços
+- agenda/cron
+- política de risco
+- status de jobs
+- incidentes
+
+Processamento:
+- valida precondições
+- bloqueia quando necessário
+- decide o fluxo do dia
+- aplica control plane
+- dispara sinais
+- coordena alocação
+- dispara delivery
+- agenda D+1
+- despacha jobs pesados
+- trata falhas
+- registra tudo
+
+Saídas:
+- pipeline_runs
+- decision_runs
+- alertas
+- jobs
+- incidentes
+- deliveries
+- atualizações do cockpit
+
+Persistência obrigatória:
+- correlation_id
+- pipeline_run_id
+- decision_id
+- incident_run_id
+- job_id quando houver
+
+Fragilidades comuns:
+- lógica espalhada
+- bypasses
+- decisões invisíveis
+- execução paralela não coordenada
+
+Mitigação:
+- centralização no Control Brain
+- persistência obrigatória
+- machine state do dia operacional
+- logs estruturados
+
+====================================================================
+10. ROTINA DIÁRIA OPERACIONAL
+====================================================================
+
+Fluxo obrigatório do dia:
+
+1. cron dispara a rotina
+2. valida freshness de market data
+3. se dados estiverem defasados, inicia atualização
+4. valida health do sistema
+5. aplica control plane
+6. carrega setup types e setup instances ativas
+7. executa regime + contexto
+8. gera sinais
+9. avalia edge
+10. calcula portfolio construction
+11. gera payload de Telegram / Make
+12. persiste tudo
+13. agenda D+1
+14. atualiza cockpit
+15. trata incidentes
+16. encerra pipeline_run
+
+Regra:
+- shell não é interface operacional
+- rotina diária deve iniciar automaticamente
+- o operador só intervém por cockpit quando necessário
+
+====================================================================
+11. FRONT / COCKPIT
+====================================================================
+
+O cockpit deve ser a interface principal do sistema.
+
+Módulos obrigatórios:
+
+A. OPERAÇÃO DO DIA
+- freshness
+- regime atual
+- status do pipeline
+- sinais elegíveis
+- alocação final
+- status de delivery
+- incidentes
+- D+1 pendente/concluído
+- health global
+
+B. CONTROL PLANE
+- setup ON/OFF
+- setup type ON/OFF
+- mercado ON/OFF
+- módulo ativo
+- recorrência de market data
+- pausar fluxo
+- rerun controlado
+- LAB / PROD / OFF / MAINTENANCE
+
+C. SETUP TYPES E SETUPS
+- catálogo
+- documentação
+- owner
+- métricas
+- bibliotecas
+- regimes
+- status
+- histórico de versões
+- fragilidades
+
+D. LABORATÓRIO
+- baseline
+- ondas
+- variantes
+- parecer da diretoria
+- parecer GPT
+- overfitting
+- shortlist
+- status dos jobs pesados
+
+E. GOVERNANÇA E EVIDÊNCIA
+- ADRs
+- release gates
+- reality checks
+- evidence registry
+- status de cada função
+- trilha de prova
+
+F. INCIDENTES E JOBS
+- fila de jobs
+- progresso
+- heartbeat
+- retries
+- incidentes abertos
+- ações manuais possíveis
+
+Regra:
+um operador deve entender o estado do sistema sem abrir shell.
+um auditor deve navegar do status até a evidência.
+um gestor deve enxergar o que está saudável, parcial ou bloqueado.
+
+====================================================================
+12. EVIDÊNCIAS — GERAÇÃO, PADRÃO E UNIFICAÇÃO
+====================================================================
+
+O blueprint deve exigir um padrão institucional de evidência.
+
+Objetivo:
+evitar que evidência fique espalhada, ambígua ou inútil.
+
+Regra principal:
+evidências devem ser preferencialmente consolidadas em arquivos unificados, com contexto claro.
+
+Criar modelo obrigatório de arquivo de evidência unificada contendo:
+- título
+- data/hora
+- ambiente
+- função/componente
+- objetivo da evidência
+- o que foi executado
+- parâmetros usados
+- resultado obtido
+- status: SUCESSO / FALHA / PARCIAL
+- riscos observados
+- prints/logs/outputs anexados
+- ids vinculados:
+  - decision_id
+  - pipeline_run_id
+  - job_id
+  - incident_run_id
+  - wave_id
+  - setup_id
+- conclusão
+- owner
+- próxima ação
+
+Tipos obrigatórios de evidência:
+- evidência de desenvolvimento por função
+- evidência de execução operacional
+- evidência de job pesado
+- evidência de D+1
+- evidência de Telegram/Make
+- evidência de Render readiness
+- evidência de testes
+- evidência de incidentes
+- evidência de mitigação de fragilidade
+- evidência de promoção de setup
+
+Regra:
+evidência sem explicação clara do que está sendo provado é inválida.
+
+====================================================================
+13. STATUS DE DESENVOLVIMENTO POR FUNÇÃO
+====================================================================
+
+Cada função crítica deve ser registrada com status explícito:
+
+- NÃO INICIADO
+- EM DESENVOLVIMENTO
+- IMPLEMENTADO
+- IMPLEMENTADO MAS NÃO COMPROVADO
+- PARCIAL
+- BLOQUEADO
+- COMPROVADO
+- EM PRODUÇÃO
+
+Cada status deve vir com:
+- owner
+- data
+- evidência
+- fragilidade
+- bloqueios
+- próxima ação
+
+Funções mínimas a controlar assim:
+- Control Brain
+- Market Data Update
+- Setup Type Registry
+- Setup Governance
+- Regime Engine
+- Signal Engine
+- Edge Engine
+- Allocation Engine
+- Exit Intelligence
+- Telegram / Make
+- GPT Layer
+- D+1
+- Job Orchestration
+- Incident Manager
+- Auto-healing
+- Test Framework
+- Render Operation
+
+====================================================================
+14. SETUP GOVERNANCE
+====================================================================
+
+Cada setup instance deve ter:
+- setup_id
+- nome oficial
+- versão
+- owner
+- status
+- objetivo
+- características
+- parâmetros
+- lógica de entrada
+- lógica de saída
+- manutenção
+- regimes alvo
+- regimes proibidos
+- riscos
+- falhas conhecidas
+- métricas principais
+- bibliotecas utilizadas
+- versões das bibliotecas
+- interação com cada biblioteca
+- ordem de execução
+- evidências associadas
+
+Sem isso:
+NÃO OPERA
+
+====================================================================
+15. PIPELINE UNIVERSAL DE BIBLIOTECAS
+====================================================================
+
+Ordem obrigatória:
+1. dados / ingestão
+2. regime + contexto
+3. sinais-base
+4. interação de sinais
+5. avaliação do setup
+6. risco / policy
+7. alocação
+8. delivery / auditoria
+
+Criar:
+- Setup Execution Contract
+- Setup x Library x Version x Execution Order Matrix
+- Exception Policy
+- Library Compliance Check
+
+Fragilidade comum:
+cada setup usar biblioteca do seu jeito.
+Mitigação:
+matriz obrigatória e compliance check.
+
+====================================================================
+16. REGIME + CONTEXTO + MULTI-SINAIS
+====================================================================
+
+Criar:
+- Regime Intelligence Layer
+- Context Engine
+- Signal Interaction Engine
+- Setup Evaluation Graph
+- Setup x Regime x Signal x Library Matrix
+- Meta-selector
+
+O meta-selector decide:
+- qual setup usar
+- quais sinais combinar
+- como pesar sinais
+- qual saída usar
+- quando bloquear
+- quando não operar
+
+Exigência de robustez:
+- decisão explicável
+- pesos rastreáveis
+- bloqueio explícito
+- persistência da justificativa
+
+====================================================================
+17. EDGE ENGINE
+====================================================================
+
+Deve avaliar:
+- edge do setup
+- edge no regime
+- edge da saída
+- edge líquido após custos, lote, capital mínimo e restrições
+
+Regra:
+não operar por ranking puro.
+a existência de edge deve ser explicitamente registrada.
+
+====================================================================
+18. EXIT INTELLIGENCE
+====================================================================
+
+Criar políticas separadas para:
+- stop
+- alvo
+- parcial
+- trailing
+- break-even
+- forced exit
+- saída por regime
+
+Exigência:
+- medir qualidade de cada evento de saída
+- justificar a política usada
+
+====================================================================
+19. PORTFOLIO CONSTRUCTION + SIZING
+====================================================================
+
+A alocação deve:
+- aceitar 0, 1, 2 ou 3 ativos
+- não preencher vagas por obrigação
+- respeitar capital mínimo por ativo
+- respeitar lote mínimo e lot step
+- recalcular sizing real
+- considerar correlação
+- considerar cluster de risco
+- considerar regime
+- considerar no-trade intelligence
+
+Criar:
+- allocation_policy
+- allocation_decision_explainer
+
+Fragilidades comuns:
+- top 3 fixo
+- sizing teórico
+- ignorar lote
+- ignorar correlação
+
+Mitigação:
+- policy explícita
+- evidência de pós-arredondamento
+- bloqueio por motivo
+
+====================================================================
+20. MÉTRICAS CONTRATUAIS
+====================================================================
+
+Métricas principais obrigatórias:
+1. Expectancy
+2. Profit Factor
+3. Sharpe
+4. Sortino
+5. CAGR
+6. Trade Selection Precision
+7. Regime Classification Accuracy
+8. Feature Contribution Quality
+9. Library Stability Score
+10. Entry Win Rate
+11. Entry Efficiency
+12. MAE inicial
+13. Exit Efficiency
+14. Partial Exit Quality
+15. Stop Loss Quality
+16. Maintenance Event Quality
+17. Regime Robustness Score
+18. Composite Decision Quality
+19. Out-of-Sample Degradation
+20. Parameter Fragility Score
+
+Métricas auxiliares obrigatórias:
+- max drawdown
+- payoff ratio
+- hit rate
+- average holding time
+- exposure efficiency
+- turnover
+- concentration score
+- correlation score
+- MFE
+- MAE
+- MFE/MAE ratio
+- tail loss score
+- regime drift score
+- library drift score
+
+Cada métrica deve ter:
+- fórmula
+- owner
+- source_of_truth
+- frequência
+- thresholds:
+  - bom
+  - alerta
+  - ruim
+  - bloqueante
+- evidência de cálculo
+- uso no cockpit
+
+Criar:
+- Metric Registry
+- Metric Views
+- Metric Contracts
+- Metric Breach Protocol
+- Metric Drift Watch
+- Promotion Gates by Metric
+
+====================================================================
+21. TESTES AUTOMATIZADOS
+====================================================================
+
+Este bloco é obrigatório e central.
+
+Objetivo:
+garantir continuidade, estabilidade e regressão controlada.
+
+Criar:
+- testes unitários
+- testes de integração
+- testes ponta a ponta
+- testes de regressão
+- testes de health
+- testes de pipeline diário
+- testes de job orchestration
+- testes de callbacks
+- testes de Telegram/Make
+- testes de D+1
+- testes de cockpit essencial
+- testes de setup governance
+- testes de metric contract
+- testes de bloqueio de setup OFF
+- testes de auto-healing
+
+Regras obrigatórias:
+- toda funcionalidade criada deve ganhar testes
+- todo desenvolvimento novo deve disparar testes
+- toda subida no Render deve disparar testes
+- os testes devem rodar como rotina do próprio IGTR no Render
+- falha em teste crítico deve abrir incidente e bloquear promoção
+
+Persistência:
+- test_run_id
+- componente
+- tipo de teste
+- resultado
+- logs
+- evidências
+- owner
+
+====================================================================
+22. EVOLUÇÃO DE SETUPS EM 4 ONDAS
+====================================================================
+
+Estrutura:
+- 4 ondas
+- 10 variantes por setup
+- cobertura do universo alvo
+- uso de métricas contratuais
+- foco em performance, saída, robustez e overfitting
+
+Governança:
+- Render agenda
+- executor pesado processa
+- callback devolve
+- banco persiste
+- cockpit mostra andamento
+- diretoria emite parecer
+- GPT emite parecer consultivo
+
+====================================================================
+23. GPT CONSULT LAYER
+====================================================================
+
+Usar GPT em:
+1. daily consult layer
+2. pós-análise das ondas
+3. pré-variações das ondas
+
+Regras:
+- GPT opina
+- motor testa
+- diretoria aprova
+- banco persiste payload e response
+- tudo vinculado a ids
+
+Nunca:
+- GPT decide sozinho
+- GPT opera sem trilha
+- GPT em bypass tratado como ativo
+
+====================================================================
+24. D+1 INTELLIGENCE
+====================================================================
+
+Criar DPlus1 Review Engine no Render.
+
+Deve comparar:
+- decisão D
+- resultado D+1
+- aderência
+- falsos positivos
+- qualidade do setup
+- uso na evolução
+
+Persistir:
+- decision_id
+- resultado real
+- análise
+- evidência
+
+====================================================================
+25. TELEGRAM / MAKE
+====================================================================
+
+Delivery deve sair do worker no Render.
+
+Persistir:
+- request
+- response
+- retries
+- incidentes
+- decision_id
+- status final
+
+Payload mínimo:
+- ativo
+- setup
+- regime
+- entrada
+- stop
+- alvo
+- quantidade
+- capital
+- decision_id
+
+====================================================================
+26. AUTO-HEALING
+====================================================================
+
+Cobrir:
+- stale data
+- falha de dashboard sync
+- falha de Telegram/Make
+- falha de cron
+- falha de worker
+- falha de DB
+- falha de config
+
+Criar:
+- Incident Manager
+- Retry Policy
+- Recovery Actions
+- Escalation Policy
+
+Regra:
+auto-healing sem log e evidência não conta.
+
+====================================================================
+27. RENDER READINESS
+====================================================================
+
+Render deve provar:
+- URL pública ativa
+- health endpoint 200 OK
+- web service ativo
+- worker ativo
+- cron ativo
+- logs reais
+- testes rodando
+- rotina diária ativa
+- operação sem dependência manual recorrente
+
+====================================================================
+28. GOVERNANÇA EXECUTIVA E COLEGIADA
+====================================================================
+
+A governança deve ser composta por:
+- diretoria executiva
+- conselheiros atuando como diretores intermediários por tema
+- conselho colegiado de decisão
+
+Estrutura colegiada:
+- Arquitetura
+- Dados
+- Quant
+- Risco
+- QA
+- Governança
+- Operações
+- Produto / UX
+
+Toda promoção de fase ou componente crítico deve passar por parecer colegiado:
+- o que foi feito
+- o que foi comprovado
+- o que falta fazer
+- o que falta comprovar
+- riscos residuais
+- decisão GO / NO-GO
+
+====================================================================
+29. ORDEM CORRETA DE EXECUÇÃO
+====================================================================
+
+1. fechar Production Proof / Wave 4.2
+2. validar Hard Reality Gate
+3. subir Render como centro vivo
+4. conectar executor pesado remoto/local por contrato
+5. entregar cockpit operacional
+6. endurecer setup governance, métricas, testes e D+1
+7. só então expandir o restante do Blueprint 3.0
+
+====================================================================
+30. VEREDITO FINAL DO BLUEPRINT
+====================================================================
+
+O IGTR deve operar como:
+
+PLATAFORMA INSTITUCIONAL DE INTELIGÊNCIA OPERACIONAL DE MERCADOS
+COM:
+- Render como centro vivo
+- Postgres soberano central
+- cockpit como interface principal
+- Control Brain determinístico
+- executor pesado remoto/local governado por contrato
+- setup type architecture governada
+- foco inicial em swing trade
+- expansão futura por cadastro governado de novos setup types
+- métricas contratuais
+- GPT auditável
+- D+1 vivo
+- testes automatizados contínuos
+- evidências unificadas e auditáveis

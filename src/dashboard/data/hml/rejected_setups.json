@@ -1,0 +1,32 @@
+[
+    {
+        "setup_id": "S_CEAB3_LONG_1_1",
+        "asset": "CEAB3",
+        "expectancy_brl": -116.12,
+        "reason": "Veto Institucional: Trade M\u00e9dio (Expectancy) menor que R$ 50.00"
+    },
+    {
+        "setup_id": "S_CEAB3_SHORT_1_3",
+        "asset": "CEAB3",
+        "expectancy_brl": -1077.69,
+        "reason": "Veto Institucional: Trade M\u00e9dio (Expectancy) menor que R$ 50.00"
+    },
+    {
+        "setup_id": "S_CEAB3_SHORT_2_4",
+        "asset": "CEAB3",
+        "expectancy_brl": -336.83,
+        "reason": "Veto Institucional: Trade M\u00e9dio (Expectancy) menor que R$ 50.00"
+    },
+    {
+        "setup_id": "S_CEAB3_REVERSION_1_5",
+        "asset": "CEAB3",
+        "expectancy_brl": -730.83,
+        "reason": "Veto Institucional: Trade M\u00e9dio (Expectancy) menor que R$ 50.00"
+    },
+    {
+        "setup_id": "S_CEAB3_REVERSION_2_6",
+        "asset": "CEAB3",
+        "expectancy_brl": -739.47,
+        "reason": "Veto Institucional: Trade M\u00e9dio (Expectancy) menor que R$ 50.00"
+    }
+]

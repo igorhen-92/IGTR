@@ -1,0 +1,90 @@
+{
+    "CEAB3": {
+        "5m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "15m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "45m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "1D": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        }
+    },
+    "VAMOS3": {
+        "5m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "15m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "45m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "1D": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        }
+    },
+    "YDUQ3": {
+        "5m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "15m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "45m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "1D": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        }
+    },
+    "BRAV3": {
+        "5m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "15m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "45m": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        },
+        "1D": {
+            "status": "EXPLORABLE",
+            "tests": 0,
+            "SR": 0.0
+        }
+    }
+}

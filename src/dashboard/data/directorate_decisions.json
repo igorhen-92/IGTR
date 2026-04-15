@@ -1,0 +1,3858 @@
+[
+    {
+        "genotype_id": "V8-889",
+        "timestamp": 1774302770.406262,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-569",
+        "timestamp": 1774302770.4124925,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-336",
+        "timestamp": 1774302770.4135633,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-164",
+        "timestamp": 1774302770.4135633,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-143",
+        "timestamp": 1774302770.4135633,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-707",
+        "timestamp": 1774302770.5262704,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-759",
+        "timestamp": 1774302770.5277436,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-168",
+        "timestamp": 1774302770.5306528,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-580",
+        "timestamp": 1774302770.5306528,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-175",
+        "timestamp": 1774302770.642132,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-168",
+        "timestamp": 1774302770.643161,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-501",
+        "timestamp": 1774302770.643161,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-118",
+        "timestamp": 1774302770.645584,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-668",
+        "timestamp": 1774302770.645584,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-194",
+        "timestamp": 1774302770.7599986,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-598",
+        "timestamp": 1774302770.761758,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-213",
+        "timestamp": 1774302770.7666564,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-438",
+        "timestamp": 1774302770.8824186,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-358",
+        "timestamp": 1774302770.8833308,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-502",
+        "timestamp": 1774302770.8833308,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-534",
+        "timestamp": 1774302770.8833308,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-297",
+        "timestamp": 1774302770.8915708,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-592",
+        "timestamp": 1774302770.8941374,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-970",
+        "timestamp": 1774302771.0063035,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-619",
+        "timestamp": 1774302771.0104308,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-256",
+        "timestamp": 1774302771.0104308,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-728",
+        "timestamp": 1774302771.0136254,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-102",
+        "timestamp": 1774302771.1310244,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-644",
+        "timestamp": 1774302771.133035,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-492",
+        "timestamp": 1774302771.1340902,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-805",
+        "timestamp": 1774302771.1418583,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-166",
+        "timestamp": 1774302771.1434896,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-266",
+        "timestamp": 1774302771.2643745,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-908",
+        "timestamp": 1774302771.2643745,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-565",
+        "timestamp": 1774302771.2719529,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-414",
+        "timestamp": 1774302771.2734916,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-807",
+        "timestamp": 1774302771.2775218,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-301",
+        "timestamp": 1774302771.3983283,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-138",
+        "timestamp": 1774302771.400367,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-616",
+        "timestamp": 1774302771.4033852,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-723",
+        "timestamp": 1774302771.5282738,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-847",
+        "timestamp": 1774302771.5365474,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-335",
+        "timestamp": 1774302771.5449374,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-174",
+        "timestamp": 1774302771.5487757,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-289",
+        "timestamp": 1774302771.5598958,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-420",
+        "timestamp": 1774302771.688568,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-356",
+        "timestamp": 1774302771.6958601,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-706",
+        "timestamp": 1774302771.7034097,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-575",
+        "timestamp": 1774302771.706434,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-877",
+        "timestamp": 1774302771.7112997,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-326",
+        "timestamp": 1774302771.8384771,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-570",
+        "timestamp": 1774302771.8419526,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-602",
+        "timestamp": 1774302771.850732,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-405",
+        "timestamp": 1774302771.8565845,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-855",
+        "timestamp": 1774302771.8602273,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-852",
+        "timestamp": 1774302771.8602273,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-285",
+        "timestamp": 1774302771.9916985,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-681",
+        "timestamp": 1774302771.996099,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-735",
+        "timestamp": 1774302772.0140736,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-423",
+        "timestamp": 1774302772.0140736,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-513",
+        "timestamp": 1774302772.149184,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-824",
+        "timestamp": 1774302772.149184,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-401",
+        "timestamp": 1774302772.1621134,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-157",
+        "timestamp": 1774302772.164679,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-278",
+        "timestamp": 1774302772.168569,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-376",
+        "timestamp": 1774302772.1735497,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-683",
+        "timestamp": 1774302772.3139722,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-445",
+        "timestamp": 1774302772.3168004,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-744",
+        "timestamp": 1774302772.329596,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-379",
+        "timestamp": 1774302772.329596,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-969",
+        "timestamp": 1774302772.340248,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-238",
+        "timestamp": 1774302772.4802024,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-510",
+        "timestamp": 1774302772.4939563,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-991",
+        "timestamp": 1774302772.4997582,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-933",
+        "timestamp": 1774302772.5068724,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-165",
+        "timestamp": 1774302772.6382747,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-699",
+        "timestamp": 1774302772.779814,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-176",
+        "timestamp": 1774302772.9222615,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-304",
+        "timestamp": 1774302773.0696118,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-829",
+        "timestamp": 1774302773.0792422,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-764",
+        "timestamp": 1774302773.092157,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-353",
+        "timestamp": 1774302773.2311404,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-577",
+        "timestamp": 1774302773.2383378,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-670",
+        "timestamp": 1774302773.3791437,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-171",
+        "timestamp": 1774302773.5225375,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-724",
+        "timestamp": 1774302773.5365715,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-111",
+        "timestamp": 1774302773.5487607,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-898",
+        "timestamp": 1774302773.6899095,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-782",
+        "timestamp": 1774302773.7004542,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-354",
+        "timestamp": 1774302773.70716,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-358",
+        "timestamp": 1774302773.8417914,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-386",
+        "timestamp": 1774302773.8636165,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-184",
+        "timestamp": 1774302774.0016956,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-679",
+        "timestamp": 1774302774.0080209,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-363",
+        "timestamp": 1774302774.1576757,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-802",
+        "timestamp": 1774302774.1733284,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-748",
+        "timestamp": 1774302774.1831226,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-174",
+        "timestamp": 1774302774.3187146,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-253",
+        "timestamp": 1774302774.3233554,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-716",
+        "timestamp": 1774302774.4648502,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-439",
+        "timestamp": 1774302774.6127357,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-991",
+        "timestamp": 1774302774.6252482,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-234",
+        "timestamp": 1774304339.1603003,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-586",
+        "timestamp": 1774304339.3081093,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-383",
+        "timestamp": 1774304339.4719753,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-841",
+        "timestamp": 1774304339.6225252,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-324",
+        "timestamp": 1774304339.784095,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-915",
+        "timestamp": 1774304339.941729,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-962",
+        "timestamp": 1774304340.095444,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-377",
+        "timestamp": 1774304340.2532382,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-889",
+        "timestamp": 1774304340.2774334,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-176",
+        "timestamp": 1774304340.4325893,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-192",
+        "timestamp": 1774304340.4391959,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-614",
+        "timestamp": 1774304340.5962195,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-387",
+        "timestamp": 1774304340.7516394,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-989",
+        "timestamp": 1774304340.9162197,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-513",
+        "timestamp": 1774304340.9221325,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-844",
+        "timestamp": 1774304341.0752442,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-248",
+        "timestamp": 1774304341.0824108,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-898",
+        "timestamp": 1774304341.2390203,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-313",
+        "timestamp": 1774304341.4061527,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-145",
+        "timestamp": 1774304341.4145691,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-771",
+        "timestamp": 1774304341.5748334,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-207",
+        "timestamp": 1774304341.738742,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-675",
+        "timestamp": 1774304341.8948035,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-866",
+        "timestamp": 1774304342.3807862,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-481",
+        "timestamp": 1774304342.541996,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-255",
+        "timestamp": 1774304342.7086053,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-455",
+        "timestamp": 1774304342.8636508,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-428",
+        "timestamp": 1774304342.8684483,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-645",
+        "timestamp": 1774304343.02141,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-661",
+        "timestamp": 1774304343.0248878,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-243",
+        "timestamp": 1774304343.4988039,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-342",
+        "timestamp": 1774304343.6591227,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-266",
+        "timestamp": 1774435910.570673,
+        "agent_alpha": {
+            "score": 0.2,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.1,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-339",
+        "timestamp": 1774435910.5736365,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-816",
+        "timestamp": 1774435910.5794642,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.7,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-634",
+        "timestamp": 1774435910.584288,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "TREND_DEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Alta depend\u00eancia de tend\u00eancia (drag lateral). Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-470",
+        "timestamp": 1774435910.586318,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-765",
+        "timestamp": 1774435910.5884562,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.1,
+            "flags": [
+                "TAIL_RISK_PROTECTED"
+            ],
+            "rationale": "Prote\u00e7\u00e3o ativa contra Tail Risks Institucionais.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.4,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "genotype_id": "V8-152",
+        "timestamp": 1774435910.5915823,
+        "agent_alpha": {
+            "score": 0.5,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_WEAK"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Edge Out-Of-Sample marginal.",
+            "recommendation": "ACESSO_RESTRITO_OU_REJEITAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.0,
+            "consensus": "APROVA\u00c7\u00c3O COM RESSALVAS"
+        }
+    },
+    {
+        "genotype_id": "V8-698",
+        "timestamp": 1774435910.595616,
+        "agent_alpha": {
+            "score": 0.8,
+            "flags": [
+                "REGIME_INDEPENDENT",
+                "OOS_ALPHA_STRONG"
+            ],
+            "rationale": "Forte resili\u00eancia em regime lateral. Alpha Out-Of-Sample validado com margem.",
+            "recommendation": "APROVAR"
+        },
+        "agent_risk": {
+            "score": 0.5,
+            "flags": [
+                "ELEVATED_TAIL_RISK"
+            ],
+            "rationale": "Drawdown de Crash elevado, exigindo scaling conservador.",
+            "veto": false,
+            "recommendation": "APROVAR"
+        },
+        "final_verdict": {
+            "vetoed": false,
+            "qualitative_modifier": 0.3,
+            "consensus": "APROVADO POR CONSENSO"
+        }
+    },
+    {
+        "interaction_id": "cb9d41cf-a75f-4a5e-90fc-b442ecf4f384",
+        "last_updated": "2026-03-30T00:40:14.382613",
+        "delivered_to_make": true,
+        "telegram_status": "REPLIED",
+        "outbound_payload": {
+            "msg_id": "cb9d41cf-a75f-4a5e-90fc-b442ecf4f384",
+            "type": "COUNCIL_APPROVAL_REQUEST",
+            "timestamp": "2026-03-30T00:40:13.371072",
+            "data": {
+                "setup_id": "S_TEST_TELEGRAM_1",
+                "net_profit": 45000,
+                "winrate": 55.4,
+                "drawdown": -3200
+            }
+        },
+        "inbound_reply": {
+            "action": "APPROVED_WITH_RESSALVA",
+            "council_member": "@igor_director",
+            "timestamp": "2026-03-30T00:40:14.382613"
+        }
+    }
+]
