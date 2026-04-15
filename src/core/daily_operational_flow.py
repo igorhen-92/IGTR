@@ -598,10 +598,22 @@ class DailyOperationalOrchestrator:
                     session = db.get_session()
                     manager = IngestionManager()
                     
-                    # Criar objetos Instrument virtuais para o sync (Rule 1/3)
-                    instruments = [Instrument(id=i, ticker=t, asset_class="STOCKS") for i, t in enumerate(tickers)]
+                    # Sincronizar/Criar objetos Instrument reais com FKs unívocas para o banco
+                    print(f"[RECOVERY] Sincronizando e provendo FKs Reais para {len(tickers)} ativos...")
+                    instruments = []
+                    for t in tickers:
+                        inst = session.query(Instrument).filter_by(ticker=t).first()
+                        if not inst:
+                            inst = Instrument(ticker=t, asset_class="STOCKS", name=f"{t} Asset")
+                            session.add(inst)
+                            session.flush() # Gerar o ID real de banco (FK pass)
+                        instruments.append(inst)
                     
-                    print(f"[RECOVERY] Sincronizando {len(tickers)} ativos via yfinance...")
+                    try:
+                        session.commit()
+                    except:
+                        session.rollback()
+                    
                     manager.run_institutional_sync(instruments, session)
                     session.close()
                     

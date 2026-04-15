@@ -8,8 +8,6 @@ from typing import List, Optional
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
 from src.services.ingestion.provider_architecture import ProviderAdapter, ProviderResultNormalizer
-from src.utils.logger import base_logger as logger
-from src.utils.resilience import retry
 
 class StooqProvider(ProviderAdapter):
     """
@@ -21,7 +19,6 @@ class StooqProvider(ProviderAdapter):
     def source_name(self) -> str:
         return "stooq"
 
-    @retry(exceptions=(Exception,), tries=3, delay=5.0)
     def fetch_historical_bars(
         self,
         instrument: Instrument,

@@ -7,8 +7,6 @@ import yfinance as yf
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
 from src.services.ingestion.provider_architecture import ProviderAdapter, ProviderResultNormalizer
-from src.utils.logger import base_logger as logger
-from src.utils.resilience import retry
 
 
 class YFinanceProvider(ProviderAdapter):
@@ -21,7 +19,6 @@ class YFinanceProvider(ProviderAdapter):
     def source_name(self) -> str:
         return "yfinance"
 
-    @retry(exceptions=(Exception,), tries=3, delay=2.0, backoff=2.0)
     def fetch_historical_bars(
         self,
         instrument: Instrument,
