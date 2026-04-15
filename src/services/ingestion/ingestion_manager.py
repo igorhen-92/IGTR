@@ -1,3 +1,4 @@
+import time
 import os
 import datetime
 from src.utils.time_utils import get_now_brt
@@ -113,6 +114,7 @@ class IngestionManager:
 
                 # Rule 7: Log EVERY ATTEMPT for Audit Trace
                 p_log = ProviderLog(
+                    id=int(time.time() * 1000000 % 2147483647),
                     ingest_run_id=run_id,
                     instrument_id=instrument.id,
                     provider_id=provider_name or "NONE",

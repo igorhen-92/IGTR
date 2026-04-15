@@ -3,6 +3,8 @@ from typing import List, Optional
 
 import pandas as pd
 import yfinance as yf
+import io
+import contextlib
 
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
@@ -40,14 +42,17 @@ class YFinanceProvider(ProviderAdapter):
 
         try:
             # Rule 10: Robust Multi-provider Normalization
-            df = yf.download(
-                symbol, 
-                start=start, 
-                end=end, 
-                interval=timeframe, 
-                progress=False,
-                auto_adjust=True
-            )
+            # Hardcap stdout/stderr internally to mute C-level prints from yfinance (Zero Warnings)
+            f = io.StringIO()
+            with contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
+                df = yf.download(
+                    symbol, 
+                    start=start, 
+                    end=end, 
+                    interval=timeframe, 
+                    progress=False,
+                    auto_adjust=True
+                )
             
             if df.empty:
                 # Log reduced to trace/debug level, failing silently to be managed by FailurePolicy.

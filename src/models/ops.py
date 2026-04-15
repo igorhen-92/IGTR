@@ -66,7 +66,7 @@ class SignalResult(Base, TimestampMixin):
     """
     __tablename__ = "signal_results"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
@@ -84,7 +84,7 @@ class ScoreResult(Base, TimestampMixin):
     """
     __tablename__ = "score_results"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
@@ -99,7 +99,7 @@ class AdvisoryResult(Base, TimestampMixin):
     """
     __tablename__ = "advisory_results"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
@@ -135,7 +135,7 @@ class ProviderLog(Base, TimestampMixin):
     """
     __tablename__ = "provider_logs"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     ingest_run_id: Mapped[int] = mapped_column(ForeignKey("ingest_runs.id", ondelete="CASCADE"), index=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     
@@ -160,7 +160,7 @@ class QuoteSnapshot(Base, TimestampMixin, GovernanceMixin):
     """
     __tablename__ = "quote_snapshots"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     
@@ -175,7 +175,7 @@ class MarketContextSnapshot(Base, TimestampMixin, GovernanceMixin):
     """
     __tablename__ = "market_context_snapshots"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"), index=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     
@@ -189,7 +189,7 @@ class SectorContext(Base, TimestampMixin, GovernanceMixin):
     """
     __tablename__ = "sector_context"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     sector_name: Mapped[str] = mapped_column(String(50), index=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     

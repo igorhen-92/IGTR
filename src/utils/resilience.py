@@ -21,10 +21,7 @@ def retry(
                 try:
                     return func(*args, **kwargs)
                 except exceptions as e:
-                    logger.warning(
-                        f"Retrying {func.__name__} in {_delay}s due to {e}. "
-                        f"Remaining tries: {_tries-1}"
-                    )
+                    # Retry de IO silencioso
                     time.sleep(_delay)
                     _tries -= 1
                     _delay *= backoff

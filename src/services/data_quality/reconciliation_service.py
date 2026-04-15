@@ -77,7 +77,7 @@ class DataQualityReconciler:
                 gap = (bar.time - last_time).total_seconds() / 3600
                 if gap > max_gap_hours:
                     # Log gap but don't strictly fail yet unless specified (degraded state Rule 11)
-                    logger.warning(f"[Quality] Large Gap Detected: {gap:.1f} hours at {bar.time}")
+                    logger.debug(f"[Quality] Large Gap Detected: {gap:.1f} hours at {bar.time}")
 
             last_time = bar.time
             

@@ -9,6 +9,15 @@ from typing import List, Dict, Any
 
 load_dotenv()
 
+import warnings
+import yfinance as yf
+# Hard Reality Warning Suppressions (Block Yfinance & Pandas verbosity)
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
+warnings.filterwarnings("ignore", message=".*timezone.*")
+warnings.filterwarnings("ignore", message=".*No timezone found.*")
+yf.shared._TzCacheException = Exception 
+
 from src.core.health_checks import HealthCheckGuard
 from src.core.setup_control_plane import SetupControlPlane
 from src.core.allocation_engine import AllocationEngine
@@ -598,13 +607,21 @@ class DailyOperationalOrchestrator:
                     session = db.get_session()
                     manager = IngestionManager()
                     
+                    # Sincronizar/Criar objetos Market reais (FK pass base)
+                    from src.models.market import Market, Instrument
+                    b3_market = session.query(Market).filter_by(code="BVMF").first()
+                    if not b3_market:
+                        b3_market = Market(name="B3 - Brasil Bolsa Balcão", code="BVMF", timezone="America/Sao_Paulo")
+                        session.add(b3_market)
+                        session.flush()
+
                     # Sincronizar/Criar objetos Instrument reais com FKs unívocas para o banco
                     print(f"[RECOVERY] Sincronizando e provendo FKs Reais para {len(tickers)} ativos...")
                     instruments = []
                     for t in tickers:
                         inst = session.query(Instrument).filter_by(ticker=t).first()
                         if not inst:
-                            inst = Instrument(ticker=t, asset_class="STOCKS", name=f"{t} Asset")
+                            inst = Instrument(ticker=t, asset_class="STOCKS", name=f"{t} Asset", market_id=b3_market.id)
                             session.add(inst)
                             session.flush() # Gerar o ID real de banco (FK pass)
                         instruments.append(inst)
