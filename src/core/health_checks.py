@@ -1,6 +1,7 @@
 import os
 import json
 from datetime import datetime, timedelta
+from src.utils.time_utils import get_now_brt
 from sqlalchemy import text
 
 # B15 & B18: Health Checks and Freshness Guard
@@ -40,7 +41,11 @@ class HealthCheckGuard:
                     last_sync_str = f.attrs.get('last_sync', '')
                     if last_sync_str:
                         last_sync = datetime.fromisoformat(last_sync_str)
-                        now = datetime.now()
+                        if last_sync.tzinfo is None:
+                            import pytz
+                            last_sync = pytz.utc.localize(last_sync).astimezone(pytz.timezone("America/Sao_Paulo"))
+                        
+                        now = get_now_brt()
                         hours_ago = (now - last_sync).total_seconds() / 3600
                         
                         # D-1 Business Day adjustment
@@ -74,8 +79,8 @@ class HealthCheckGuard:
                     ts_result = conn.execute(text("SELECT MAX(timestamp) FROM candles_1h"))
                     max_ts = ts_result.scalar()
                     if max_ts:
-                        max_dt = datetime.fromtimestamp(max_ts)
-                        now = datetime.now()
+                        max_dt = datetime.fromtimestamp(max_ts, tz=pytz.timezone("America/Sao_Paulo"))
+                        now = get_now_brt()
                         if now.weekday() == 0:
                             d_minus_1 = now - timedelta(days=3)
                         elif now.weekday() == 6:
@@ -99,14 +104,14 @@ class HealthCheckGuard:
             "status": "STALE",
             "max_timestamp": 0,
             "max_datetime": "N/A",
-            "cutoff_required": datetime.now().isoformat(),
+            "cutoff_required": get_now_brt().isoformat(),
             "is_fresh": False,
             "message": "No market data source found (HDF5 or DB)"
         }
 
     def run_full_audit(self):
         report = {
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": get_now_brt().isoformat(),
             "sovereign_db": self.check_db_integrity(),
             "market_data": self.check_market_data_freshness(),
             "resources": {"status": "SKIPPED", "message": "Standard lib only mode"}

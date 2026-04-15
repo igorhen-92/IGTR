@@ -1,6 +1,6 @@
-from datetime import datetime
 import json
 import os
+from src.utils.time_utils import get_now_brt
 
 class IncidentManager:
     """
@@ -17,7 +17,7 @@ class IncidentManager:
     def log_incident(self, component: str, severity: str, message: str):
         """Registra o incidente e propõe ação de healing."""
         incident = {
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": get_now_brt().isoformat(),
             "component": component,
             "severity": severity,
             "message": message,
@@ -28,10 +28,10 @@ class IncidentManager:
         data.append(incident)
         with open(self.path, "w") as f:
             json.dump(data, f, indent=4)
-        print(f"⚠️ [B9.1] Incidente registrado em {component}: {severity}")
+        print(f"[INCIDENTE] [B9.1] Registrado em {component}: {severity}")
 
     def auto_heal(self, incident_id=None):
         """Executa políticas de recovery pré-definidas."""
-        print("🔧 [B9.1] Executando Protocolos de Auto-Healing Institucional...")
+        print("[AUTO-HEAL] [B9.1] Executando Protocolos de Auto-Healing Institucional...")
         # Ex: Reiniciar conexões, limpar cache .env, re-tentar webhooks
         return True

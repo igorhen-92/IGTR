@@ -25,6 +25,7 @@ from src.core.contracts_v2 import SystemMetadata
 from src.services.ingestion.ingestion_manager import IngestionManager
 from src.models.market import Instrument
 from src.core.database_manager import SovereignDatabaseManager
+from src.utils.time_utils import get_now_brt, format_brt
 
 OUTPUT_DIR = "evidence/diario"
 
@@ -51,7 +52,7 @@ class PipelineTrace:
     def __init__(self, decision_id):
         self.decision_id = decision_id
         self.steps = []
-        self.ts_start = datetime.now()
+        self.ts_start = get_now_brt()
 
     def log(self, etapa, entrada, saida, descartados=0, detalhes=""):
         self.steps.append({
@@ -60,7 +61,7 @@ class PipelineTrace:
             "saida": saida,
             "descartados": descartados,
             "detalhes": detalhes,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": get_now_brt().isoformat()
         })
         print(f"[PIPELINE] {etapa}: {entrada} entrada -> {saida} saida ({descartados} desc) {detalhes}")
 
@@ -80,7 +81,7 @@ class DailyOperationalOrchestrator:
         self.control_plane = SetupControlPlane()
         self.allocation_engine = AllocationEngine()
         self.ai_consultant = OpenAIConsultant()
-        self.decision_id = f"DEC-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
+        self.decision_id = f"DEC-{get_now_brt().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
         self.trace = PipelineTrace(self.decision_id)
 
         # Pro Libraries (now alive)
@@ -355,7 +356,7 @@ class DailyOperationalOrchestrator:
                 f"IGTR INSTITUCIONAL V4\n"
                 f"==============================\n"
                 f"DECISAO: {self.decision_id}\n"
-                f"DATA: {datetime.now().strftime('%d/%m/%Y %H:%M')}\n"
+                f"DATA: {format_brt()} (Horário de Brasília)\n"
                 f"==============================\n"
                 f"RESULTADO: NAO OPERAR\n"
                 f"\n"
@@ -387,7 +388,7 @@ class DailyOperationalOrchestrator:
             "IGTR INSTITUCIONAL V4\n"
             "==============================\n"
             f"DECISAO: {self.decision_id}\n"
-            f"DATA: {datetime.now().strftime('%d/%m/%Y %H:%M')}\n"
+            f"DATA: {format_brt()} (Horário de Brasília)\n"
             f"ATIVOS: {len(shortlist)}\n"
             "==============================\n"
             "\n"
@@ -495,7 +496,7 @@ class DailyOperationalOrchestrator:
                 status = f"ERROR_{str(e)}"
         else:
             status = "SKIPPED"
-        delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": datetime.now().isoformat()})
+        delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": get_now_brt().isoformat()})
 
     def _sync_to_dashboard(self, shortlist):
         decisions_path = "src/dashboard/data/hml/latest_decisions.json"
@@ -518,7 +519,7 @@ class DailyOperationalOrchestrator:
                 "capital_real": item.get("capital_real_utilizado"),
                 "quality_score": item.get("quality_score"),
                 "rr_ratio": item.get("risk_reward_ratio_real"),
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": get_now_brt().isoformat(),
             })
         with open(decisions_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)

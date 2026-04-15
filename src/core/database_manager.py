@@ -1,10 +1,13 @@
 import os
 import uuid
-from datetime import datetime
 from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey, Boolean
-from sqlalchemy.orm import sessionmaker, declarative_base, relationship
+from sqlalchemy.orm import sessionmaker, relationship
+from src.models.base import Base
+from src.utils.time_utils import get_now_brt
 
-Base = declarative_base()
+# Import models here to ensure they are registered with Base metadata
+import src.models.market
+import src.models.ops
 
 # =============================================================================
 # TABELA 1: EVOLUTION JOBS (existente)
@@ -19,7 +22,7 @@ class EvolutionJob(Base):
     current_phase = Column(Integer, default=1)
     current_wave = Column(Integer, default=1)
     status = Column(String, default='PENDING') # PENDING, RUNNING, COMPLETED, FAILED
-    started_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, default=get_now_brt)
     finished_at = Column(DateTime)
     retry_count = Column(Integer, default=0)
     error_log = Column(Text)
@@ -40,7 +43,7 @@ class EvolutionWaveResult(Base):
     gpt_m2_suggestion = Column(Text)
     parecer_diretoria = Column(Text)
     best_variant_name = Column(String)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=get_now_brt)
 
 # =============================================================================
 # TABELA 3: DAILY OPERATIONAL DECISIONS (existente - metadados do dia)
@@ -50,7 +53,7 @@ class DailyOperationalDecision(Base):
     __tablename__ = 'daily_operational_decisions'
     
     decision_id = Column(String, primary_key=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=get_now_brt)
     assets_count = Column(Integer)
     shortlist_assets = Column(JSON) # List of top 3
     full_report_json = Column(JSON) # All 66 assets
@@ -65,7 +68,7 @@ class DecisionRecord(Base):
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=get_now_brt)
     asset = Column(String, nullable=False)
     setup_id = Column(String, nullable=False)
     regime = Column(String)
@@ -101,7 +104,7 @@ class DPlus1Review(Base):
     resultado_real = Column(Float)     # PnL em R$
     resultado_percentual = Column(Float)
     classificacao = Column(String)     # BOM, NEUTRO, RUIM
-    timestamp_review = Column(DateTime, default=datetime.utcnow)
+    timestamp_review = Column(DateTime, default=get_now_brt)
     fonte_preco = Column(String, default='yfinance')
 
 # =============================================================================
@@ -117,7 +120,7 @@ class FeedbackResult(Base):
     real_pnl = Column(Float)
     real_outcome = Column(String) # GAIN, LOSS, BREAKEVEN
     robustness_delta = Column(Float)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=get_now_brt)
 
 # =============================================================================
 # SOVEREIGN DATABASE MANAGER
@@ -182,7 +185,7 @@ class SovereignDatabaseManager:
             job.status = status
             if error: job.error_log = error
             if status == 'COMPLETED' or status == 'FAILED':
-                job.finished_at = datetime.utcnow()
+                job.finished_at = get_now_brt()
             session.commit()
         session.close()
 
@@ -280,7 +283,7 @@ class SovereignDatabaseManager:
             FROM decision_records dr
             LEFT JOIN dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
             WHERE d1.id IS NULL
-            AND dr.timestamp < NOW() - INTERVAL '12 hours'
+            AND dr.timestamp < (NOW() AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '12 hours'
             ORDER BY dr.timestamp DESC
         """))
         rows = result.fetchall()
