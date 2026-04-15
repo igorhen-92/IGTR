@@ -60,18 +60,19 @@ class DailyOperationalOrchestrator:
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
         
-        # Operação 100% Soberana: Filtragem Direta pelo Control Plane no DB
         if not active_setup_ids:
             return []
             
         placeholders = ','.join(['?'] * len(active_setup_ids))
         query = f"SELECT * FROM signals_v3_5 WHERE sinal_metodo IN ({placeholders}) ORDER BY timestamp DESC"
         
-        # Executa via engine do SQLAlchemy para suportar SQLite ou Postgres automaticamente
-        with db.engine.connect() as conn:
-            import pandas as pd
-            df = pd.read_sql(query, conn, params=tuple(active_setup_ids))
+        import pandas as pd
+        try:
+            df = pd.read_sql(query, db.engine, params=tuple(active_setup_ids))
             signals = df.to_dict('records')
+        except Exception as e:
+            print(f"⚠️ Erro ao buscar sinais: {e}")
+            signals = []
         
         return signals
 
