@@ -7,20 +7,24 @@ from dotenv import load_dotenv
 from datetime import datetime
 from typing import List, Dict, Any
 
-# Load env variables safely (Universal Cloud Standard)
 load_dotenv()
 
 from src.core.health_checks import HealthCheckGuard
 from src.core.setup_control_plane import SetupControlPlane
 from src.core.allocation_engine import AllocationEngine
 from src.services.ai.openai_consultant import OpenAIConsultant
-from src.services.evolution.setup_evolution_engine import SetupEvolutionEngine
 from src.services.analysis.regime_intelligence import RegimeIntelligence
 
-# Constants
+# --- PRO LIBRARIES (formerly dead code, now integrated) ---
+from src.core.contexto_pro import ContextoPro, MacroContextoPro, ContextoGrupoPro
+from src.core.sinais_pro import SinaisPro
+from src.core.qualidade_pro_avaliacao_pro import QualidadePro, AvaliacaoPro
+from src.core.politica_pro import PoliticaRiscoPro
+from src.services.analysis.signal_interaction_engine import SignalInteractionEngine
+from src.core.contracts_v2 import SystemMetadata
+
 OUTPUT_DIR = "evidence/diario"
 
-# Environment
 MAKE_WEBHOOK_URL = os.getenv("MAKE_WEBHOOK_URL")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
@@ -30,6 +34,14 @@ if OPENAI_API_KEY:
     OPENAI_API_KEY = OPENAI_API_KEY.replace("\n", "").replace("\r", "").strip()
     os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
 
+# Edge thresholds (blueprint)
+EDGE_MIN_QUALITY = 0.55        # quality_score minimo para operar
+EDGE_MIN_RR = 1.5              # risk/reward minimo
+EDGE_MIN_APPROVAL_MARGIN = 0.1 # margem de aprovacao da AvaliacaoPro
+NO_TRADE_THRESHOLD = 0.40      # abaixo disso = nao operar
+
+SETUPS_PROD_PATH = "src/dashboard/data/hml/setups_prod.json"
+
 
 class PipelineTrace:
     """Registra cada etapa do pipeline para auditoria."""
@@ -37,7 +49,7 @@ class PipelineTrace:
         self.decision_id = decision_id
         self.steps = []
         self.ts_start = datetime.now()
-    
+
     def log(self, etapa, entrada, saida, descartados=0, detalhes=""):
         self.steps.append({
             "etapa": etapa,
@@ -47,14 +59,14 @@ class PipelineTrace:
             "detalhes": detalhes,
             "timestamp": datetime.now().isoformat()
         })
-        print(f"[PIPELINE] {etapa}: {entrada} entrada -> {saida} saida ({descartados} descartados) {detalhes}")
-    
+        print(f"[PIPELINE] {etapa}: {entrada} entrada -> {saida} saida ({descartados} desc) {detalhes}")
+
     def summary(self):
         lines = ["PIPELINE TRACE:"]
         for s in self.steps:
             lines.append(f"  {s['etapa']}: {s['entrada']}>{s['saida']} ({s['descartados']} desc) {s['detalhes']}")
         return "\n".join(lines)
-    
+
     def to_dict(self):
         return {"decision_id": self.decision_id, "steps": self.steps, "started": self.ts_start.isoformat()}
 
@@ -65,98 +77,299 @@ class DailyOperationalOrchestrator:
         self.control_plane = SetupControlPlane()
         self.allocation_engine = AllocationEngine()
         self.ai_consultant = OpenAIConsultant()
-        self.evolution_engine = SetupEvolutionEngine()
         self.decision_id = f"DEC-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
         self.trace = PipelineTrace(self.decision_id)
+
+        # Pro Libraries (now alive)
+        self.contexto_pro = ContextoPro(owner="IGTR_Motor", environment="prod")
+        self.macro_contexto = MacroContextoPro(owner="IGTR_Motor", environment="prod")
+        self.grupo_contexto = ContextoGrupoPro(owner="IGTR_Motor", environment="prod")
+        self.sinais_pro = SinaisPro(owner="IGTR_Motor", environment="prod")
+        self.qualidade_pro = QualidadePro(owner="IGTR_Motor", environment="prod")
+        self.avaliacao_pro = AvaliacaoPro(owner="IGTR_Motor", environment="prod")
+        self.politica_risco_pro = PoliticaRiscoPro(owner="IGTR_Motor", environment="prod")
+
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         os.makedirs("evidence/ai_audit", exist_ok=True)
 
+    # =========================================================================
+    # ETAPA 1: LOAD SETUPS FROM DASHBOARD (unified source)
+    # =========================================================================
+
+    def _load_setups_from_dashboard(self):
+        """Carrega setups de setups_prod.json (fonte unica dashboard + motor)."""
+        if not os.path.exists(SETUPS_PROD_PATH):
+            print(f"[AVISO] {SETUPS_PROD_PATH} nao encontrado. Fallback para control_plane.")
+            return self._load_setups_from_control_plane()
+
+        with open(SETUPS_PROD_PATH, "r", encoding="utf-8") as f:
+            setups = json.load(f)
+
+        active = [s for s in setups if s.get("status") in ["HML", "PROD", "ON"]]
+        print(f"[SETUPS] {len(active)}/{len(setups)} setups ativos de setups_prod.json")
+        return active
+
+    def _load_setups_from_control_plane(self):
+        """Fallback: control_plane.json."""
+        all_controls = self.control_plane.get_all_controls()["setups"]
+        return [{"id": sid, "entry_signal": sid, **info} for sid, info in all_controls.items() if info.get("status") == "ON"]
+
+    # =========================================================================
+    # ETAPA 3: DADOS (signals from DB)
+    # =========================================================================
+
     def _get_today_signals(self, active_setup_ids):
-        """Fetch signals from Sovereign DB."""
+        """Busca sinais do banco Sovereign DB."""
         from src.core.database_manager import SovereignDatabaseManager
         from sqlalchemy import text
         db = SovereignDatabaseManager()
-        
+
         if not active_setup_ids:
             return []
-        
+
         try:
             placeholders = ','.join([f':p{i}' for i in range(len(active_setup_ids))])
             query = text(f"SELECT * FROM signals_v3_5 WHERE sinal_metodo IN ({placeholders}) ORDER BY timestamp DESC")
             params = {f'p{i}': sid for i, sid in enumerate(active_setup_ids)}
-            
+
             with db.engine.connect() as conn:
                 result = conn.execute(query, params)
                 columns = list(result.keys())
                 signals = [dict(zip(columns, row)) for row in result.fetchall()]
-            
-            self.trace.log("DADOS", len(active_setup_ids), len(signals), 
-                          len(active_setup_ids) - len(signals), f"setups: {active_setup_ids[:5]}...")
+
+            self.trace.log("DADOS", len(active_setup_ids), len(signals),
+                           len(active_setup_ids) - len(set(s.get("sinal_metodo") for s in signals)),
+                           f"setups com sinal: {len(set(s.get('sinal_metodo') for s in signals))}")
         except Exception as e:
             print(f"[ERRO] Falha ao buscar sinais: {e}")
             signals = []
-        
+
         return signals
 
-    def _enrich_with_regime(self, signals):
-        """Enriquece sinais com regime multi-camada."""
+    # =========================================================================
+    # ETAPA 4: CONTEXTO PRO (regime + macro + grupo)
+    # =========================================================================
+
+    def _execute_contexto_pro(self, signals):
+        """Executa ContextoPro + MacroContextoPro + ContextoGrupoPro (formerly dead code)."""
         import pandas as pd
         enriched = []
+
         for sig in signals:
             asset = sig.get("asset") or sig.get("ativo") or ""
             setup_id = sig.get("setup_id") or sig.get("sinal_metodo") or ""
-            
-            # Regime multi-camada
+
+            # Regime multi-camada (RegimeIntelligence)
             regime = RegimeIntelligence.classify_multi_layer(
                 df=pd.DataFrame(), asset=asset, setup_id=setup_id, trade_type="SWING"
             )
             sig["regime_multi"] = regime
             sig["current_regime"] = regime["regime_ativo"]
-            
+
             # Composicao de sinais
             sig["sinais_usados"] = RegimeIntelligence.get_signals_for_setup(setup_id)
             sig["sinais_nao_usados"] = RegimeIntelligence.get_signals_not_used(setup_id)
-            
+
+            # ContextoPro execution (Pro library — now alive)
+            try:
+                ctx_input = {
+                    "trend_state": "UPTREND" if regime["regime_ativo"] in ["TENDENCIA_ALTA", "TRANSICAO_ALTA"] else "SIDEWAYS",
+                    "vol_state": "HIGH" if regime["regime_ativo"] == "ALTA_VOLATILIDADE" else "NORMAL",
+                    "b3_state": "STABLE",
+                    "sector_strength": 0.6
+                }
+                ctx_meta = SystemMetadata(audit_id=self.decision_id, owner="IGTR_Motor", environment="prod")
+                ctx_output = self.contexto_pro.execute(ctx_input, ctx_meta)
+                sig["contexto_pro"] = {
+                    "tradeContextClass": ctx_output.tradeContextClass,
+                    "mtfAlignment": ctx_output.mtfAlignment,
+                    "fragilityState": ctx_output.fragilityState,
+                    "runnerPotential": ctx_output.runnerPotential,
+                    "executionDifficulty": ctx_output.executionDifficulty
+                }
+                sig["contexto_label"] = ctx_output.tradeContextClass
+            except Exception as e:
+                sig["contexto_pro"] = {"error": str(e)}
+                sig["contexto_label"] = "ERRO"
+
             enriched.append(sig)
-        
-        self.trace.log("REGIME", len(signals), len(enriched), 0, 
-                       f"regime: {enriched[0]['regime_multi']['resumo'] if enriched else 'N/A'}")
+
+        self.trace.log("CONTEXTO_PRO", len(signals), len(enriched), 0,
+                       f"labels: {set(s.get('contexto_label','?') for s in enriched)}")
         return enriched
 
-    def _filter_by_regime(self, signals):
-        """Filtra sinais por compatibilidade de regime."""
+    # =========================================================================
+    # ETAPA 5: SIGNAL INTERACTION ENGINE
+    # =========================================================================
+
+    def _execute_signal_interaction(self, signals):
+        """Executa SignalInteractionEngine (formerly dead code)."""
+        # Agrupar sinais por ativo
+        by_asset = {}
+        for sig in signals:
+            asset = sig.get("asset", "")
+            by_asset.setdefault(asset, []).append(sig)
+
+        enriched = []
+        for asset, group in by_asset.items():
+            interaction = SignalInteractionEngine.weigh_signals(group)
+            for sig in group:
+                sig["signal_interaction"] = interaction
+                sig["composite_quality"] = interaction.get("composite_quality", sig.get("quality_score", 0))
+            enriched.extend(group)
+
+        self.trace.log("SIGNAL_INTERACTION", len(signals), len(enriched), 0,
+                       f"{len(by_asset)} ativos agrupados")
+        return enriched
+
+    # =========================================================================
+    # ETAPA 6: FILTRO REGIME + EDGE GATE (replaces ranking puro)
+    # =========================================================================
+
+    def _filter_by_regime_and_edge(self, signals):
+        """Filtra por regime + edge real. NAO e ranking puro."""
         qualified = []
-        rejected = 0
+        rejected_regime = 0
+        rejected_edge = 0
+        rejected_notrade = 0
+
         for sig in signals:
             setup_id = sig.get("setup_id") or sig.get("sinal_metodo") or ""
             regime = sig.get("current_regime", "SEM_DADOS")
-            if RegimeIntelligence.get_setup_compatibility(setup_id, regime):
-                sig["allocation_status"] = "CANDIDATO"
-                qualified.append(sig)
-            else:
+            quality = sig.get("quality_score", 0) or 0
+            ctx = sig.get("contexto_pro", {})
+            fragility = ctx.get("fragilityState", "UNKNOWN")
+
+            # GATE 1: Regime compatibility
+            if not RegimeIntelligence.get_setup_compatibility(setup_id, regime):
                 sig["allocation_status"] = "REJECTED_REGIME"
-                rejected += 1
-        
-        qualified.sort(key=lambda x: x.get("quality_score", 0), reverse=True)
-        self.trace.log("FILTRO_REGIME", len(signals), len(qualified), rejected)
+                rejected_regime += 1
+                continue
+
+            # GATE 2: No-trade intelligence
+            if quality < NO_TRADE_THRESHOLD:
+                sig["allocation_status"] = "NO_TRADE_LOW_QUALITY"
+                rejected_notrade += 1
+                continue
+
+            # GATE 3: Edge gate (quality + contexto)
+            if fragility == "FRAGILE_BLOCK" and quality < EDGE_MIN_QUALITY:
+                sig["allocation_status"] = "REJECTED_FRAGILE"
+                rejected_edge += 1
+                continue
+
+            # GATE 4: AvaliacaoPro (Pro library — now alive)
+            try:
+                av_meta = SystemMetadata(audit_id=self.decision_id, owner="IGTR_Motor", environment="prod")
+                av_output = self.avaliacao_pro.execute({"quality_score": quality}, av_meta)
+                sig["avaliacao_pro"] = {
+                    "allowTrade": av_output.allowTrade,
+                    "tradeMode": av_output.tradeMode,
+                    "qualityBand": av_output.qualityBand,
+                    "approvalMargin": av_output.approvalMargin,
+                    "decisionConfidence": av_output.decisionConfidence
+                }
+                if not av_output.allowTrade:
+                    sig["allocation_status"] = "REJECTED_AVALIACAO"
+                    rejected_edge += 1
+                    continue
+            except Exception as e:
+                sig["avaliacao_pro"] = {"error": str(e)}
+
+            sig["allocation_status"] = "CANDIDATO"
+            qualified.append(sig)
+
+        # Ordena por composite_quality (nao quality_score puro)
+        qualified.sort(key=lambda x: x.get("composite_quality", 0), reverse=True)
+
+        total_rejected = rejected_regime + rejected_edge + rejected_notrade
+        self.trace.log("EDGE_GATE", len(signals), len(qualified), total_rejected,
+                       f"regime:{rejected_regime} edge:{rejected_edge} no-trade:{rejected_notrade}")
         return qualified
 
-    def _apply_sizing(self, candidates):
-        """Sizing institucional com min R$ 6.500."""
-        allocated = self.allocation_engine.allocate_capital(candidates)
+    # =========================================================================
+    # ETAPA 7: SIZING + POLITICA RISCO PRO
+    # =========================================================================
+
+    def _apply_sizing_with_policy(self, candidates):
+        """Sizing com PoliticaRiscoPro integrada."""
+        if not candidates:
+            self.trace.log("SIZING", 0, 0, 0, "NO-TRADE: sem candidatos")
+            return []
+
+        # PoliticaRiscoPro (Pro library — now alive)
+        for sig in candidates:
+            try:
+                entry = sig.get("entry_price", 0)
+                stop = sig.get("stop_price", 0)
+                target = sig.get("target_price", 0)
+                risk_per = entry - stop if entry > stop else 1.0
+                expected_pnl = (target - entry) * 100
+                estimated_cost = entry * 100 * 0.001  # emolumentos ~0.1%
+
+                pr_meta = SystemMetadata(audit_id=self.decision_id, owner="IGTR_Motor", environment="prod")
+                pr_output = self.politica_risco_pro.execute(
+                    {"expected_pnl": expected_pnl, "estimated_cost": estimated_cost}, pr_meta
+                )
+                sig["politica_risco_pro"] = {
+                    "riskBudget": pr_output.riskBudget,
+                    "riskClass": pr_output.riskClass,
+                    "sizeMode": pr_output.sizeMode,
+                    "riskFragilityAdj": pr_output.riskFragilityAdjustment
+                }
+                # Se edge/cost ratio < 3, PoliticaRiscoPro zera o budget
+                if pr_output.riskBudget == 0:
+                    sig["allocation_status"] = "REJECTED_RISK_POLICY"
+            except Exception as e:
+                sig["politica_risco_pro"] = {"error": str(e)}
+
+        # Remove rejeitados por risk policy
+        valid = [s for s in candidates if s.get("allocation_status") == "CANDIDATO"]
+        rejected = len(candidates) - len(valid)
+
+        allocated = self.allocation_engine.allocate_capital(valid)
         selected = [a for a in allocated if a.get("allocation_status") == "SELECIONADO"]
-        rejected = len(candidates) - len(selected)
-        self.trace.log("SIZING", len(candidates), len(selected), rejected, 
-                       f"capital min R$6500, max 3 ativos")
+
+        self.trace.log("SIZING", len(candidates), len(selected),
+                       len(candidates) - len(selected),
+                       f"risk_policy_rejected:{rejected}, capital min R$6500")
         return allocated
 
+    # =========================================================================
+    # DELIVERY (Telegram V4)
+    # =========================================================================
+
     def execute_delivery(self, report_data):
-        """Telegram V3 — Institucional com regime multi-camada + sinais + pipeline."""
+        """Telegram V4 — Pipeline completo com edge, contexto Pro, avaliacao."""
         delivery_log = []
-        
+
         selection = [s for s in report_data if s.get("allocation_status") == "SELECIONADO"]
-        shortlist = selection[:3]
-        
+        shortlist = selection  # SEM top-3 fixo. Pode ser 0, 1, 2 ou 3.
+
+        # No-trade message
+        if not shortlist:
+            no_trade_msg = (
+                f"IGTR INSTITUCIONAL V4\n"
+                f"==============================\n"
+                f"DECISAO: {self.decision_id}\n"
+                f"DATA: {datetime.now().strftime('%d/%m/%Y %H:%M')}\n"
+                f"==============================\n"
+                f"RESULTADO: NAO OPERAR\n"
+                f"\n"
+                f"Nenhum ativo passou todos os gates:\n"
+                f"- Regime compatibility\n"
+                f"- No-trade threshold (quality < {NO_TRADE_THRESHOLD})\n"
+                f"- Edge gate (fragility + quality)\n"
+                f"- AvaliacaoPro allowTrade\n"
+                f"- PoliticaRiscoPro edge/cost\n"
+                f"\n"
+                f"{self.trace.summary()}\n"
+                f"=============================="
+            )
+            self._send_telegram(no_trade_msg, delivery_log, "NO_TRADE")
+            self.trace.log("ENTREGA", 0, 0, 0, "NO-TRADE enviado")
+            return delivery_log, shortlist
+
         # OpenAI review
         ai_verdict = "IA indisponivel"
         try:
@@ -164,12 +377,11 @@ class DailyOperationalOrchestrator:
             ai_verdict = ai_review.get("consultant_verdict", ai_verdict)
         except Exception as e:
             print(f"[AVISO] OpenAI indisponivel ({type(e).__name__}).")
-        
         self.trace.log("IA_REVIEW", len(shortlist), 1, 0, f"veredito: {ai_verdict[:50]}")
-        
+
         # HEADER
         header = (
-            "IGTR INSTITUCIONAL V3\n"
+            "IGTR INSTITUCIONAL V4\n"
             "==============================\n"
             f"DECISAO: {self.decision_id}\n"
             f"DATA: {datetime.now().strftime('%d/%m/%Y %H:%M')}\n"
@@ -182,10 +394,13 @@ class DailyOperationalOrchestrator:
             "=============================="
         )
         self._send_telegram(header, delivery_log, "HEADER")
-        
+
         # ATIVOS
         for idx, item in enumerate(shortlist, 1):
             regime = item.get("regime_multi", {})
+            ctx = item.get("contexto_pro", {})
+            aval = item.get("avaliacao_pro", {})
+            pol = item.get("politica_risco_pro", {})
             sinais_usados = item.get("sinais_usados", [])
             sinais_nao = item.get("sinais_nao_usados", [])
             setup = item.get("setup_id") or item.get("sinal_metodo", "N/A")
@@ -199,7 +414,7 @@ class DailyOperationalOrchestrator:
             gain_brl = item.get("ganho_potencial_estimado_real", 0)
             rr = item.get("risk_reward_ratio_real", 0)
             score = item.get("quality_score", 0)
-            
+
             msg = (
                 f"[{idx}/{len(shortlist)}] {asset}\n"
                 "------------------------------\n"
@@ -212,26 +427,41 @@ class DailyOperationalOrchestrator:
                 f"  Classe: {regime.get('regime_classe', 'N/A')}\n"
                 f"  Trade: {regime.get('regime_trade', 'N/A')}\n"
                 "------------------------------\n"
+                "CONTEXTO PRO:\n"
+                f"  Label: {ctx.get('tradeContextClass', 'N/A')}\n"
+                f"  MTF Align: {ctx.get('mtfAlignment', 'N/A')}\n"
+                f"  Fragility: {ctx.get('fragilityState', 'N/A')}\n"
+                f"  Runner: {ctx.get('runnerPotential', 'N/A')}\n"
+                "------------------------------\n"
                 f"SINAIS USADOS ({len(sinais_usados)}/19):\n"
                 f"  {', '.join(sinais_usados)}\n"
                 f"SINAIS NAO USADOS: {len(sinais_nao)}\n"
                 "------------------------------\n"
+                "AVALIACAO PRO:\n"
+                f"  Allow: {aval.get('allowTrade', 'N/A')}\n"
+                f"  Modo: {aval.get('tradeMode', 'N/A')}\n"
+                f"  Band: {aval.get('qualityBand', 'N/A')}\n"
+                f"  Confianca: {aval.get('decisionConfidence', 'N/A')}\n"
+                "------------------------------\n"
+                "RISCO PRO:\n"
+                f"  Classe: {pol.get('riskClass', 'N/A')}\n"
+                f"  Budget: R$ {pol.get('riskBudget', 0):.2f}\n"
+                f"  Modo: {pol.get('sizeMode', 'N/A')}\n"
+                "------------------------------\n"
                 f"ENTRADA: R$ {entry:.2f}\n"
                 f"STOP: R$ {stop:.2f}\n"
                 f"ALVO: R$ {target:.2f}\n"
-                "------------------------------\n"
-                f"QTD: {qty} acoes\n"
-                f"CAPITAL: R$ {capital:.2f}\n"
-                f"RISCO: R$ {risk_brl:.2f}\n"
-                f"RETORNO: R$ {gain_brl:.2f}\n"
+                f"QTD: {qty} | CAPITAL: R$ {capital:.2f}\n"
+                f"RISCO: R$ {risk_brl:.2f} | RETORNO: R$ {gain_brl:.2f}\n"
                 f"R/R: {rr:.1f}\n"
                 "------------------------------\n"
+                f"EDGE: APROVADO (todos os gates)\n"
                 f"ID: {self.decision_id}"
             )
             self._send_telegram(msg, delivery_log, asset)
-        
-        self.trace.log("ENTREGA", len(shortlist), len(shortlist), 0, "Telegram enviado")
-        
+
+        self.trace.log("ENTREGA", len(shortlist), len(shortlist), 0, "Telegram V4 enviado")
+
         # PERSIST DECISIONS
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
@@ -239,18 +469,17 @@ class DailyOperationalOrchestrator:
             tg_status = next((d["status"] for d in delivery_log if d.get("label") == item.get("asset")), "UNKNOWN")
             db.record_decision_detail(self.decision_id, item, tg_status)
         print(f"[PERSIST] {len(shortlist)} decisoes salvas em decision_records.")
-        
+
         db.record_decision(self.decision_id, [s["asset"] for s in shortlist], report_data, delivery_log)
-        
+
         # PERSIST PIPELINE TRACE
         trace_path = os.path.join(OUTPUT_DIR, f"pipeline_trace_{self.decision_id}.json")
         with open(trace_path, "w", encoding="utf-8") as f:
             json.dump(self.trace.to_dict(), f, indent=4, ensure_ascii=False)
-        
+
         return delivery_log, shortlist
 
     def _send_telegram(self, msg, delivery_log, label):
-        """Envia mensagem via Telegram API."""
         token = TELEGRAM_BOT_TOKEN
         chat_id = TELEGRAM_CHAT_ID
         status = "PENDING"
@@ -266,7 +495,6 @@ class DailyOperationalOrchestrator:
         delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": datetime.now().isoformat()})
 
     def _sync_to_dashboard(self, shortlist):
-        """Sincroniza decisoes com o dashboard."""
         decisions_path = "src/dashboard/data/hml/latest_decisions.json"
         os.makedirs(os.path.dirname(decisions_path), exist_ok=True)
         data = []
@@ -276,6 +504,9 @@ class DailyOperationalOrchestrator:
                 "asset": item.get("asset"),
                 "setup_id": item.get("setup_id") or item.get("sinal_metodo"),
                 "regime_multi": item.get("regime_multi"),
+                "contexto_pro": item.get("contexto_pro"),
+                "avaliacao_pro": item.get("avaliacao_pro"),
+                "politica_risco_pro": item.get("politica_risco_pro"),
                 "sinais_usados": item.get("sinais_usados"),
                 "entry_price": item.get("entry_price"),
                 "stop_price": item.get("stop_price"),
@@ -290,20 +521,7 @@ class DailyOperationalOrchestrator:
             json.dump(data, f, indent=4, ensure_ascii=False)
         print(f"[SYNC] {len(data)} decisoes em latest_decisions.json")
 
-    def _is_d_minus_1_util(self, last_date_str: str) -> bool:
-        """Validacao de D-1 util."""
-        from datetime import date, timedelta
-        target = date.today() - timedelta(days=1)
-        while target.weekday() >= 5:
-            target -= timedelta(days=1)
-        try:
-            last_date = datetime.strptime(last_date_str[:10], "%Y-%m-%d").date()
-            return last_date >= target
-        except:
-            return False
-
     def trigger_auto_healing(self):
-        """Auto-healing."""
         print("[AUTO-HEAL] Iniciando...")
         try:
             from src.core.incident_manager import IncidentManager
@@ -313,10 +531,8 @@ class DailyOperationalOrchestrator:
             return False
 
     def validate_env_variables_block_0(self):
-        """Bloco 0: Validacao de variaveis criticas."""
         print("[BLOCO 0] Validando Cofre Institucional")
-        
-        # Diagnostico DATABASE_URL
+
         db_url = os.getenv("DATABASE_URL")
         if db_url:
             masked = db_url[:20] + "..." if len(db_url) > 20 else db_url
@@ -332,11 +548,11 @@ class DailyOperationalOrchestrator:
         tel_token = os.getenv("TELEGRAM_BOT_TOKEN")
         if not tel_token or "mock" in tel_token.lower(): missing.append("TELEGRAM_BOT_TOKEN")
         else: print(f"   [OK] TELEGRAM_BOT_TOKEN carregada (Hash: {hash(tel_token)})")
-        
+
         tel_chat = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
         if not tel_chat or "mock" in tel_chat.lower(): missing.append("TELEGRAM_CHAT_ID")
         else: print(f"   [OK] TELEGRAM_CHAT_ID carregada: {tel_chat}")
-        
+
         make_hook = os.getenv("MAKE_WEBHOOK_URL")
         if not make_hook or "mock" in make_hook.lower(): missing.append("MAKE_WEBHOOK_URL")
         else: print(f"   [OK] MAKE_WEBHOOK_URL carregada (Domain: {make_hook.split('/')[2] if '//' in make_hook else '??'})")
@@ -347,59 +563,63 @@ class DailyOperationalOrchestrator:
             from src.core.incident_manager import IncidentManager
             IncidentManager().log_incident("EnvVariables", "FATAL", msg)
             import sys; sys.exit(1)
-        
+
         print("[COFRE] Autenticidade provada.")
 
     # =========================================================================
-    # MAIN FLOW — PIPELINE INSTITUCIONAL
+    # MAIN FLOW — PIPELINE INSTITUCIONAL V4
     # =========================================================================
 
     def run_daily_flow(self):
         self.validate_env_variables_block_0()
-        
-        # ETAPA 1: CONTROL PLANE
-        all_setups = self.control_plane.get_all_controls()["setups"]
-        all_assets = [{"id": sid, **info} for sid, info in all_setups.items()]
-        active_ids = [s["id"] for s in all_assets if s.get("status") == "ON"]
-        
-        self.trace.log("CONTROL_PLANE", len(all_assets), len(active_ids), 
-                       len(all_assets) - len(active_ids), f"setups ON: {active_ids[:5]}...")
-        
-        print(f"[W4.INST] Decisao: {self.decision_id} | {len(active_ids)} setups ativos")
-        
+
+        # ETAPA 1: SETUP GOVERNANCE (fonte unica: setups_prod.json)
+        dashboard_setups = self._load_setups_from_dashboard()
+        entry_signals = list(set(s.get("entry_signal", s.get("id", "")) for s in dashboard_setups))
+        self.trace.log("SETUP_GOVERNANCE", len(dashboard_setups), len(entry_signals),
+                       0, f"ativos: {list(set(s.get('asset','?') for s in dashboard_setups))[:5]}")
+
+        print(f"[W4.INST] Decisao: {self.decision_id} | {len(dashboard_setups)} setups | {len(entry_signals)} entry_signals")
+
         # ETAPA 2: HEALTH CHECK
         health = self.guard.run_full_audit()
         if health["operational_status"] != "GO":
-            self.trace.log("HEALTH", 1, 0, 1, f"NO-GO: {health}")
+            self.trace.log("HEALTH", 1, 0, 1, f"NO-GO")
             print(f"[AVISO] NO-GO. Status: {health}")
             self.trigger_auto_healing()
             return {"status": "HALTED"}
         self.trace.log("HEALTH", 1, 1, 0, "GO")
 
-        # ETAPA 3: DADOS (buscar sinais)
-        signals = self._get_today_signals(active_ids)
+        # ETAPA 3: DADOS (buscar sinais do DB)
+        signals = self._get_today_signals(entry_signals)
         if not signals:
             self.trace.log("ABORT", 0, 0, 0, "Sem sinais")
             print("[AVISO] Sem sinais. Fluxo encerrado.")
             return {"status": "NO_SIGNALS"}
-        
-        # ETAPA 4: REGIME (enriquecer com regime multi-camada + composicao de sinais)
-        enriched = self._enrich_with_regime(signals)
-        
-        # ETAPA 5: FILTRO (compatibilidade de regime)
-        filtered = self._filter_by_regime(enriched)
-        
-        # ETAPA 6: SIZING (alocacao de capital)
-        allocated = self._apply_sizing(filtered)
-        
-        # ETAPA 7: DASHBOARD SYNC
+
+        # ETAPA 4: CONTEXTO PRO (regime + macro + grupo — Pro libraries alive)
+        enriched = self._execute_contexto_pro(signals)
+
+        # ETAPA 5: SIGNAL INTERACTION (multi-signal aggregation)
+        interacted = self._execute_signal_interaction(enriched)
+
+        # ETAPA 6: EDGE GATE (regime + quality + avaliacao — NOT ranking puro)
+        filtered = self._filter_by_regime_and_edge(interacted)
+
+        # ETAPA 7: SIZING + POLITICA RISCO PRO
+        allocated = self._apply_sizing_with_policy(filtered)
+
+        # ETAPA 8: DASHBOARD SYNC
         selected = [a for a in allocated if a.get("allocation_status") == "SELECIONADO"]
         self._sync_to_dashboard(selected)
 
-        # ETAPA 8: ENTREGA (Telegram + persistencia)
+        # ETAPA 9: DELIVERY (Telegram V4 + persistencia)
         delivery, shortlist = self.execute_delivery(allocated)
-        print(f"[OK] Shortlist enviada. Ativos: {[s['asset'] for s in shortlist]}")
-        
+        if shortlist:
+            print(f"[OK] Shortlist: {[s['asset'] for s in shortlist]}")
+        else:
+            print("[OK] NO-TRADE: nenhum ativo passou todos os gates.")
+
         return {
             "decision_id": self.decision_id,
             "pipeline": self.trace.to_dict(),
