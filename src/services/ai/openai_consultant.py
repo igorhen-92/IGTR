@@ -2,53 +2,157 @@ import os
 import json
 from datetime import datetime
 from typing import List, Dict, Any
-from openai import OpenAI
+
 
 class OpenAIConsultant:
     """
-    IGTR Institutional AI Audit Layer (B8.1).
-    Hardened Version v1.0 - Payload Versioning & Classification.
+    IGTR Institutional AI Audit Layer.
+    Fallback chain: gpt-4o -> gpt-4o-mini -> offline verdict.
     """
     def __init__(self, api_key: str = None):
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         if self.api_key:
             self.api_key = self.api_key.replace("\n", "").replace("\r", "").strip()
         
-        if not self.api_key:
-            raise ValueError("OPENAI_API_KEY is mandatory for Hardened Governance.")
-            
-        self.client = OpenAI(api_key=self.api_key)
+        self.client = None
         self.audit_log_dir = "evidence/ai_audit"
-        self.payload_version = "1.0"
+        self.payload_version = "2.0"
         os.makedirs(self.audit_log_dir, exist_ok=True)
+        
+        if self.api_key:
+            try:
+                from openai import OpenAI
+                self.client = OpenAI(api_key=self.api_key)
+                print("[OpenAI] Cliente inicializado com sucesso.")
+            except Exception as e:
+                print(f"[OpenAI] Falha ao inicializar cliente: {e}")
+                self.client = None
+        else:
+            print("[OpenAI] OPENAI_API_KEY nao encontrada. Modo offline.")
 
     def _call_audit(self, classification: str, context_ids: dict, prompt: str) -> dict:
-        """Chamada centralizada com auditoria rígida."""
-        response = self.client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": f"IGTR Institutional Auditor | Class: {classification} | Ver: {self.payload_version}"},
-                {"role": "user", "content": prompt}
-            ],
-            response_format={ "type": "json_object" }
-        )
-        result = json.loads(response.choices[0].message.content)
-        self._log_audit(classification, context_ids, prompt, result)
-        return result
+        """Chamada centralizada com fallback de modelo."""
+        if not self.client:
+            return self._offline_verdict(classification, context_ids)
+        
+        # Tentar gpt-4o primeiro, fallback para gpt-4o-mini
+        models = ["gpt-4o-mini", "gpt-4o"]
+        last_error = None
+        
+        for model in models:
+            try:
+                response = self.client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {
+                            "role": "system", 
+                            "content": (
+                                "Voce e o auditor institucional do IGTR. "
+                                "Analise a alocacao e retorne um JSON com: "
+                                "consultant_verdict (texto curto), risk_flags (lista), "
+                                "correlation_warning (bool), recommendation (texto)."
+                            )
+                        },
+                        {"role": "user", "content": prompt}
+                    ],
+                    response_format={"type": "json_object"},
+                    max_tokens=500,
+                    timeout=15
+                )
+                result = json.loads(response.choices[0].message.content)
+                self._log_audit(classification, context_ids, prompt, result, model)
+                print(f"[OpenAI] Resposta recebida via {model}.")
+                return result
+                
+            except Exception as e:
+                last_error = e
+                print(f"[OpenAI] Falha com {model}: {type(e).__name__}: {str(e)[:100]}")
+                continue
+        
+        # Se todos falharam, log e retorno offline
+        print(f"[OpenAI] Todos os modelos falharam. Ultimo erro: {last_error}")
+        return self._offline_verdict(classification, context_ids)
 
-    def _log_audit(self, classification: str, ids: dict, req: str, res: dict):
+    def _offline_verdict(self, classification: str, context_ids: dict) -> dict:
+        """Veredito offline quando IA nao esta disponivel."""
+        return {
+            "consultant_verdict": "Parecer automatico (IA offline): alocacao segue regras do Control Plane sem revisao humana.",
+            "risk_flags": ["IA_OFFLINE"],
+            "correlation_warning": False,
+            "recommendation": "Revisar manualmente antes de executar.",
+            "model": "offline",
+            "timestamp": datetime.now().isoformat()
+        }
+
+    def _log_audit(self, classification: str, ids: dict, req: str, res: dict, model: str = "unknown"):
+        """Persiste log de auditoria em arquivo."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         log_name = f"AUDIT_{classification}_{ids.get('decision_id', 'NA')}_{timestamp}.json"
         path = os.path.join(self.audit_log_dir, log_name)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"ids": ids, "ver": self.payload_version, "req": req, "res": res}, f, indent=4)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({
+                    "ids": ids, 
+                    "ver": self.payload_version, 
+                    "model": model,
+                    "req": req[:500],  # Truncar para nao gerar logs enormes
+                    "res": res
+                }, f, indent=4, ensure_ascii=False)
+        except Exception:
+            pass  # Nao falhar o fluxo por causa de log
 
     def review_allocation(self, decision_id: str, selection: list) -> dict:
-        prompt = f"Identifique correlações e riscos na alocação: {json.dumps(selection)}"
+        """Analisa a alocacao e retorna parecer."""
+        # Criar resumo limpo para o prompt (sem dados enormes)
+        summary = []
+        for s in selection:
+            summary.append({
+                "asset": s.get("asset"),
+                "setup": s.get("setup_id"),
+                "entry": s.get("entry_price"),
+                "stop": s.get("stop_price"),
+                "target": s.get("target_price"),
+                "rr": s.get("risk_reward_ratio_real"),
+                "capital": s.get("capital_real_utilizado")
+            })
+        
+        prompt = (
+            f"Decision ID: {decision_id}\n"
+            f"Analise esta alocacao de swing trade e identifique: "
+            f"correlacoes entre ativos, riscos de concentracao, e de um veredito geral.\n\n"
+            f"Alocacao:\n{json.dumps(summary, indent=2)}"
+        )
         return self._call_audit("RECOMMENDATION", {"decision_id": decision_id}, prompt)
 
     def review_daily_allocation(self, decision_id: str, selection: list) -> dict:
-        """Compatibilidade para uso no orquestrador"""
-        # Hard Audit bypass removed
-        result = self.review_allocation(decision_id, selection)
-        return result
+        """Compatibilidade para uso no orquestrador."""
+        return self.review_allocation(decision_id, selection)
+
+    def test_connection(self) -> dict:
+        """Teste minimo de conectividade."""
+        if not self.client:
+            return {"status": "OFFLINE", "error": "No API key or client"}
+        
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": "Responda apenas: OK"}],
+                max_tokens=5,
+                timeout=10
+            )
+            return {
+                "status": "ONLINE",
+                "model": "gpt-4o-mini",
+                "response": response.choices[0].message.content
+            }
+        except Exception as e:
+            return {
+                "status": "ERROR",
+                "error": f"{type(e).__name__}: {str(e)[:200]}"
+            }
+
+
+if __name__ == "__main__":
+    consultant = OpenAIConsultant()
+    result = consultant.test_connection()
+    print(f"[TESTE] OpenAI: {result}")

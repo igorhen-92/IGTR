@@ -230,15 +230,15 @@ class DailyOperationalOrchestrator:
             )
             self._send_telegram(msg, delivery_log, asset)
         
-        # D+1 PERSISTENCE
-        self._persist_dplus1(shortlist)
-        
-        # DASHBOARD SYNC
-        self._sync_to_dashboard(shortlist)
-        
-        # DECISION RECORD
+        # DECISION RECORDS (formal, por ativo)
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
+        for item in shortlist:
+            tg_status = next((d["status"] for d in delivery_log if d.get("label") == item.get("asset")), "UNKNOWN")
+            db.record_decision_detail(self.decision_id, item, tg_status)
+        print(f"[PERSIST] {len(shortlist)} decisoes salvas em decision_records.")
+        
+        # DECISION SUMMARY (metadados do dia)
         db.record_decision(self.decision_id, [s["asset"] for s in shortlist], report_data, delivery_log)
             
         return delivery_log, shortlist

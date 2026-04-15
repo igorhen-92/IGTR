@@ -1,10 +1,14 @@
 import os
 import uuid
 from datetime import datetime
-from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey
+from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey, Boolean
 from sqlalchemy.orm import sessionmaker, declarative_base, relationship
 
 Base = declarative_base()
+
+# =============================================================================
+# TABELA 1: EVOLUTION JOBS (existente)
+# =============================================================================
 
 class EvolutionJob(Base):
     __tablename__ = 'evolution_jobs'
@@ -20,6 +24,10 @@ class EvolutionJob(Base):
     retry_count = Column(Integer, default=0)
     error_log = Column(Text)
 
+# =============================================================================
+# TABELA 2: EVOLUTION WAVE RESULTS (existente)
+# =============================================================================
+
 class EvolutionWaveResult(Base):
     __tablename__ = 'evolution_wave_results'
     
@@ -34,6 +42,10 @@ class EvolutionWaveResult(Base):
     best_variant_name = Column(String)
     timestamp = Column(DateTime, default=datetime.utcnow)
 
+# =============================================================================
+# TABELA 3: DAILY OPERATIONAL DECISIONS (existente - metadados do dia)
+# =============================================================================
+
 class DailyOperationalDecision(Base):
     __tablename__ = 'daily_operational_decisions'
     
@@ -43,6 +55,58 @@ class DailyOperationalDecision(Base):
     shortlist_assets = Column(JSON) # List of top 3
     full_report_json = Column(JSON) # All 66 assets
     delivery_status = Column(JSON) # Telegram/Make results
+
+# =============================================================================
+# TABELA 4: DECISION RECORDS (NOVA — registro formal de cada ativo decidido)
+# =============================================================================
+
+class DecisionRecord(Base):
+    __tablename__ = 'decision_records'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False, index=True)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+    asset = Column(String, nullable=False)
+    setup_id = Column(String, nullable=False)
+    regime = Column(String)
+    quality_score = Column(Float)
+    entry_price = Column(Float)
+    stop_price = Column(Float)
+    target_price = Column(Float)
+    quantidade = Column(Integer)
+    capital_real = Column(Float)
+    risco_estimado = Column(Float)
+    retorno_potencial = Column(Float)
+    rr_ratio = Column(Float)
+    motivo_resumido = Column(Text)
+    telegram_status = Column(String, default='PENDING')
+    pipeline_run_id = Column(String)
+
+# =============================================================================
+# TABELA 5: D+1 REVIEWS (NOVA — acompanhamento dia seguinte)
+# =============================================================================
+
+class DPlus1Review(Base):
+    __tablename__ = 'dplus1_reviews'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False, index=True)
+    asset = Column(String, nullable=False)
+    preco_d0 = Column(Float)  # entry_price original
+    preco_d1 = Column(Float)  # preco real no D+1
+    mfe = Column(Float)       # Maximum Favorable Excursion (melhor preco a favor)
+    mae = Column(Float)       # Maximum Adverse Excursion (pior preco contra)
+    atingiu_stop = Column(Boolean, default=False)
+    atingiu_alvo = Column(Boolean, default=False)
+    resultado_real = Column(Float)     # PnL em R$
+    resultado_percentual = Column(Float)
+    classificacao = Column(String)     # BOM, NEUTRO, RUIM
+    timestamp_review = Column(DateTime, default=datetime.utcnow)
+    fonte_preco = Column(String, default='yfinance')
+
+# =============================================================================
+# TABELA 6: FEEDBACK RESULTS (existente)
+# =============================================================================
 
 class FeedbackResult(Base):
     __tablename__ = 'feedback_results'
@@ -55,18 +119,21 @@ class FeedbackResult(Base):
     robustness_delta = Column(Float)
     timestamp = Column(DateTime, default=datetime.utcnow)
 
+# =============================================================================
+# SOVEREIGN DATABASE MANAGER
+# =============================================================================
+
 class SovereignDatabaseManager:
     """
-    W4.INST.1: Gerenciador de Banco de Dados Institucional pronto para Cloud.
+    Gerenciador de Banco de Dados Institucional pronto para Cloud.
     Suporta SQLite local ou Postgres/Supabase via DATABASE_URL.
     """
     def __init__(self):
-        # Fallback para SQLite se DATABASE_URL não estiver presente
         self.db_url = os.getenv("DATABASE_URL") or "sqlite:///igtr_sovereign.db"
         self.engine = create_engine(self.db_url)
         self.Session = sessionmaker(bind=self.engine)
         
-        # Garantir criação de tabelas
+        # Garantir criacao de TODAS as tabelas (incluindo novas)
         Base.metadata.create_all(self.engine)
 
     def get_session(self):
@@ -111,6 +178,7 @@ class SovereignDatabaseManager:
         session.close()
 
     def record_decision(self, decision_id, shortlist, full_report, delivery):
+        """Registra metadados da decisao diaria."""
         session = self.get_session()
         decision = DailyOperationalDecision(
             decision_id=decision_id,
@@ -123,7 +191,78 @@ class SovereignDatabaseManager:
         session.commit()
         session.close()
 
+    def record_decision_detail(self, decision_id, item, telegram_status="SUCCESS"):
+        """Registra cada ativo individualmente na decision_records."""
+        session = self.get_session()
+        record = DecisionRecord(
+            decision_id=decision_id,
+            asset=item.get("asset"),
+            setup_id=item.get("setup_id"),
+            regime=item.get("current_regime", "LATERAL"),
+            quality_score=item.get("quality_score"),
+            entry_price=item.get("entry_price"),
+            stop_price=item.get("stop_price"),
+            target_price=item.get("target_price"),
+            quantidade=item.get("quantidade_sugerida"),
+            capital_real=item.get("capital_real_utilizado"),
+            risco_estimado=item.get("perda_maxima_estimada_real"),
+            retorno_potencial=item.get("ganho_potencial_estimado_real"),
+            rr_ratio=item.get("risk_reward_ratio_real"),
+            motivo_resumido=(
+                f"{item.get('setup_id')} ON | "
+                f"Regime {item.get('current_regime', 'LATERAL')} compativel | "
+                f"Score {item.get('quality_score', 0):.2f} | "
+                f"R/R {item.get('risk_reward_ratio_real', 0):.1f}"
+            ),
+            telegram_status=telegram_status,
+            pipeline_run_id=decision_id
+        )
+        session.add(record)
+        session.commit()
+        session.close()
+
+    def record_dplus1_review(self, decision_id, asset, preco_d0, preco_d1,
+                              mfe, mae, atingiu_stop, atingiu_alvo,
+                              resultado_real, resultado_pct, classificacao):
+        """Registra review D+1 para um ativo."""
+        session = self.get_session()
+        review = DPlus1Review(
+            decision_id=decision_id,
+            asset=asset,
+            preco_d0=preco_d0,
+            preco_d1=preco_d1,
+            mfe=mfe,
+            mae=mae,
+            atingiu_stop=atingiu_stop,
+            atingiu_alvo=atingiu_alvo,
+            resultado_real=resultado_real,
+            resultado_percentual=resultado_pct,
+            classificacao=classificacao
+        )
+        session.add(review)
+        session.commit()
+        session.close()
+
+    def get_pending_dplus1(self):
+        """Busca decisoes que ainda nao tiveram D+1 review."""
+        session = self.get_session()
+        from sqlalchemy import text
+        result = session.execute(text("""
+            SELECT dr.decision_id, dr.asset, dr.entry_price, dr.stop_price, 
+                   dr.target_price, dr.quantidade, dr.timestamp
+            FROM decision_records dr
+            LEFT JOIN dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
+            WHERE d1.id IS NULL
+            AND dr.timestamp < datetime('now', '-12 hours')
+            ORDER BY dr.timestamp DESC
+        """))
+        rows = result.fetchall()
+        session.close()
+        return [dict(zip(['decision_id', 'asset', 'entry_price', 'stop_price', 
+                          'target_price', 'quantidade', 'timestamp'], row)) for row in rows]
+
 if __name__ == "__main__":
-    # Teste de Inicialização
     mgr = SovereignDatabaseManager()
-    print("✅ SovereignDatabaseManager Inicializado e Tabelas Criadas.")
+    print("[OK] SovereignDatabaseManager inicializado.")
+    print("[OK] Tabelas: evolution_jobs, evolution_wave_results, daily_operational_decisions,")
+    print("     decision_records, dplus1_reviews, feedback_results")
