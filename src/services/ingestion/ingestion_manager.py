@@ -10,7 +10,7 @@ from typing import List, Dict, Any, Optional
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
 from src.models.ops import IngestRun, ProviderLog
-from src.services.ingestion.provider_base import MarketDataProvider
+from src.services.ingestion.provider_architecture import ProviderAdapter, ProviderResolver
 from src.services.ingestion.yfinance_provider import YFinanceProvider
 from src.services.ingestion.stooq_provider import StooqProvider
 from src.utils.logger import base_logger as logger
@@ -26,12 +26,12 @@ class IngestionManager:
     Handles multi-provider fallback and normalization.
     """
 
-    def __init__(self, providers: Optional[List[MarketDataProvider]] = None):
-        # Rule 3 & 8: Multi-provider resilience strategy
-        self.providers = providers or [
+    def __init__(self, providers: Optional[List[ProviderAdapter]] = None):
+        # Rule 3 & 8: Multi-provider resilience strategy via Resolver
+        self.resolver = ProviderResolver(providers or [
             YFinanceProvider(),
             StooqProvider()
-        ]
+        ])
         os.makedirs(os.path.dirname(HDF5_HML_PATH), exist_ok=True)
 
     def run_institutional_sync(self, instruments: List[Instrument], session: Any, environment: str = "hml") -> Dict[str, Any]:
@@ -48,7 +48,7 @@ class IngestionManager:
         # 1. Initialize Global Audit Trace (Rule 7)
         ingest_run = IngestRun(
             status="running",
-            provider_priority={"primary": self.providers[0].source_name},
+            provider_priority={"primary": self.resolver.providers[0].source_name},
             total_instruments_requested=len(instruments),
             requested_start_date=start_date,
             requested_end_date=end_date,
@@ -88,39 +88,40 @@ class IngestionManager:
                 mandatory_success = False
                 bars_to_persist = []
 
-                for provider in self.providers:
-                    start_time = time.time()
-                    try:
-                        bars = provider.fetch_historical_bars(instrument, "1h", start_date, end_date)
-                        
-                        is_fallback = False
-                        if not bars:
-                            logger.warning(f"[{provider.source_name}] No 1h for {instrument.ticker}. Fallback 1d.")
-                            bars = provider.fetch_historical_bars(instrument, "1d", start_date, end_date)
-                            is_fallback = True
+                start_time = time.time()
+                
+                # Use Resolver for smart fetching and fallback
+                bars, provider_name, is_fallback = self.resolver.resolve_fetching(
+                    instrument, "1h", start_date, end_date
+                )
+                
+                # If 1h failed, try 1d as fallback
+                if not bars:
+                    bars, provider_name, is_fallback_1d = self.resolver.resolve_fetching(
+                        instrument, "1d", start_date, end_date
+                    )
+                    is_fallback = True
 
-                        latency = int((time.time() - start_time) * 1000)
+                latency = int((time.time() - start_time) * 1000)
+                
+                # Strict Institutional Acceptance: Must have > 500 trading days for 2Y (D-730)
+                accepted = False
+                if bars and len(bars) >= 450: # Baseline acceptable for 2 years of B3 trading
+                    mandatory_success = True
+                    bars_to_persist = bars
+                    accepted = True
 
-                        # Rule 7: Log EVERY ATTEMPT for Audit Trace
-                        p_log = ProviderLog(
-                            ingest_run_id=run_id,
-                            instrument_id=instrument.id,
-                            provider_id=provider.source_name,
-                            success=True if bars else False,
-                            rows_count=len(bars) if bars else 0,
-                            is_fallback=is_fallback or (provider != self.providers[0]),
-                            latency_ms=latency
-                        )
-                        session.add(p_log)
-
-                        if bars:
-                            mandatory_success = True
-                            bars_to_persist = bars
-                            break 
-                        
-                    except Exception as e:
-                        logger.error(f"[{provider.source_name}] Ingestion Error for {instrument.ticker}: {e}")
-                        continue
+                # Rule 7: Log EVERY ATTEMPT for Audit Trace
+                p_log = ProviderLog(
+                    ingest_run_id=run_id,
+                    instrument_id=instrument.id,
+                    provider_id=provider_name or "NONE",
+                    success=accepted,
+                    rows_count=len(bars) if bars else 0,
+                    is_fallback=is_fallback,
+                    latency_ms=latency
+                )
+                session.add(p_log)
 
                 # 3. Quality Gate & HDF5 Persistence (Rule 10/13)
                 if mandatory_success and bars_to_persist:

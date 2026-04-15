@@ -6,14 +6,14 @@ import yfinance as yf
 
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
-from src.services.ingestion.provider_base import MarketDataProvider
+from src.services.ingestion.provider_architecture import ProviderAdapter, ProviderResultNormalizer
 from src.utils.logger import base_logger as logger
 from src.utils.resilience import retry
 
 
-class YFinanceProvider(MarketDataProvider):
+class YFinanceProvider(ProviderAdapter):
     """
-    Refined implementation of MarketDataProvider using Yahoo Finance.
+    Refined implementation of ProviderAdapter using Yahoo Finance.
     Adheres to Institutional Rule 2 & 6.
     """
 
@@ -34,7 +34,7 @@ class YFinanceProvider(MarketDataProvider):
         Enforces Rule 4 (D-1) by validating end date in the caller,/
         but also performs local safety checks.
         """
-        logger.info(f"[{self.source_name}] Requesting {instrument.ticker} ({timeframe}) window: {start.date()} to {end.date()}")
+        # logger.info(...) removed to prevent command-line spam. Handled at highest verbosity or audit layer.
 
         # Rule 2: Institutional Ticker Identity (5 characters)
         # Any .SA suffix is handled strictly internally
@@ -53,13 +53,13 @@ class YFinanceProvider(MarketDataProvider):
             )
             
             if df.empty:
-                logger.warning(f"[{self.source_name}] Zero bars returned for {symbol}.")
+                # Log reduced to trace/debug level, failing silently to be managed by FailurePolicy.
                 return []
 
             # Clean Data (Rule 10): Handle MultiIndex columns (yf 0.2.40+)
             # If the ticker is the top level index, flatten it to get Open, High, Low, Close, Volume
             if isinstance(df.columns, pd.MultiIndex):
-                logger.debug(f"[{self.source_name}] MultiIndex detected for {symbol}. Selecting price level...")
+                # Flatten it implicitly
                 # Usually (Price, Ticker). We want Price (Level 0) or Ticker (Level 1)?
                 # Standard yf returns (Price, Ticker). Let's drop Ticker level.
                 df.columns = df.columns.get_level_values(0)
@@ -85,13 +85,13 @@ class YFinanceProvider(MarketDataProvider):
                     c = float(row['Close'])
                     v = float(row['Volume'] or 0)
 
-                    # Rule 10: Structural Integrity Check
-                    if h < (l - 0.0001) or h < (o - 0.0001) or h < (c - 0.0001) or l > (o + 0.0001) or l > (c + 0.0001):
+                    # Normalização rigorosa em BRT e validação
+                    if not ProviderResultNormalizer.validate_integrity(o, h, l, c):
                         continue
 
                     bar = MarketBar(
                         instrument_id=instrument.id,
-                        time=pd.to_datetime(timestamp).to_pydatetime(),
+                        time=ProviderResultNormalizer.normalize_time(pd.to_datetime(timestamp).to_pydatetime()),
                         timeframe=timeframe,
                         open=o,
                         high=h,
@@ -105,9 +105,9 @@ class YFinanceProvider(MarketDataProvider):
                     logger.debug(f"[{self.source_name}] Row normalization error for {symbol}: {e}")
                     continue
 
-            logger.info(f"[{self.source_name}] Delivered {len(bars)} canonical bars for {instrument.ticker}.")
+            # Silenced verbose iteration log
             return bars
 
         except Exception as e:
-            logger.error(f"[{self.source_name}] Critical failure fetching {symbol}: {e}")
+            # Policy traps error upstairs, just throw generic debug if wanted.
             raise

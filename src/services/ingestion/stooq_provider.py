@@ -7,11 +7,11 @@ from typing import List, Optional
 
 from src.models.market import Instrument
 from src.models.market_data import MarketBar
-from src.services.ingestion.provider_base import MarketDataProvider
+from src.services.ingestion.provider_architecture import ProviderAdapter, ProviderResultNormalizer
 from src.utils.logger import base_logger as logger
 from src.utils.resilience import retry
 
-class StooqProvider(MarketDataProvider):
+class StooqProvider(ProviderAdapter):
     """
     Sovereign Stooq Provider (Rule 2, 8).
     High-resilience fallback for B3 historical data via CSV download.
@@ -34,7 +34,7 @@ class StooqProvider(MarketDataProvider):
         Stooq uses ticker.br for B3 stocks.
         """
         if timeframe != "1d":
-            logger.warning(f"[{self.source_name}] Only 1d is supported for free CSV download. Requested {timeframe}.")
+            pass # Silent policy: Stooq simply cannot process anything except 1d right now
 
         # Stooq is case-sensitive for some B3 tickers; Use Uppercase (Rule 8)
         symbol = instrument.ticker.upper()
@@ -42,7 +42,6 @@ class StooqProvider(MarketDataProvider):
             symbol = f"{symbol}.BR"
 
         url = f"https://stooq.com/q/d/l/?s={symbol}&i=d"
-        logger.info(f"[{self.source_name}] Requesting {symbol} via {url}")
 
         # Browser-mimic headers to avoid 403 (Rule 8)
         headers = {
@@ -53,8 +52,8 @@ class StooqProvider(MarketDataProvider):
             response = requests.get(url, headers=headers, timeout=15)
             response.raise_for_status()
             
-            if "Not Found" in response.text or len(response.text) < 100:
-                logger.warning(f"[{self.source_name}] Zero data or Not Found for {symbol}.")
+            if "Not Found" in response.text or "exceeded" in response.text.lower() or len(response.text) < 100:
+                # Silently fail, ProviderHealthRegistry and Policy will handle blocking this provider or warning
                 return []
 
             df = pd.read_csv(StringIO(response.text))
@@ -73,13 +72,12 @@ class StooqProvider(MarketDataProvider):
                     o, h, l, c = float(row['Open']), float(row['High']), float(row['Low']), float(row['Close'])
                     v = float(row['Volume'] or 0)
 
-                    # Integrity (Rule 10)
-                    if h < (l - 0.0001) or h < (o - 0.0001) or h < (c - 0.0001) or l > (o + 0.0001) or l > (c + 0.0001):
+                    if not ProviderResultNormalizer.validate_integrity(o, h, l, c):
                         continue
 
                     bar = MarketBar(
                         instrument_id=instrument.id,
-                        time=row['Date'].to_pydatetime(),
+                        time=ProviderResultNormalizer.normalize_time(row['Date'].to_pydatetime()),
                         timeframe="1d",
                         open=o,
                         high=h,
@@ -92,9 +90,8 @@ class StooqProvider(MarketDataProvider):
                 except Exception:
                     continue
 
-            logger.info(f"[{self.source_name}] Captured {len(bars)} bars for {instrument.ticker}.")
             return bars
 
         except Exception as e:
-            logger.error(f"[{self.source_name}] Critical failure for {symbol}: {e}")
-            return []
+            # Caught by FailurePolicy
+            raise
