@@ -32,9 +32,9 @@ class RegimeIntelligence:
     def get_setup_compatibility(setup_id: str, current_regime: str) -> bool:
         """Define se um setup pode operar no regime atual."""
         matrix = {
-            "IBREAK_V12": ["BULL_TREND", "HIGH_VOL"],
-            "NR7_EXP": ["BULL_TREND", "BEAR_TREND"],
-            "PULLBACK_V8": ["BULL_TREND"],
-            "TRIPLE_SCREEN_V4": ["BULL_TREND", "BEAR_TREND"]
+            "IBREAK_V12": ["BULL_TREND", "HIGH_VOL", "LATERAL"],
+            "NR7_EXP": ["BULL_TREND", "BEAR_TREND", "LATERAL"],
+            "PULLBACK_V8": ["BULL_TREND", "LATERAL"],
+            "TRIPLE_SCREEN_V4": ["BULL_TREND", "BEAR_TREND", "LATERAL"]
         }
         return current_regime in matrix.get(setup_id, [])
