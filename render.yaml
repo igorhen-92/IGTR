@@ -25,11 +25,11 @@ services:
           name: igtr-db
           property: connectionString
 
-  # 3. Job Diario — Envio Telegram (18:00 BRT = 21:00 UTC, seg-sex)
+  # 3. Cron Job: Ingestao 07:00 BRT (10:00 UTC)
   - type: cron
-    name: igtr-daily-suggestion
+    name: igtr-price-sync-07h
     env: python
-    schedule: "0 21 * * 1-5"
+    schedule: "0 10 * * 1-5"
     buildCommand: pip install -r requirements.txt
     startCommand: python src/scripts/force_postgres_backfill.py && python src/core/daily_operational_flow.py
     envVars:
@@ -38,11 +38,11 @@ services:
           name: igtr-db
           property: connectionString
 
-  # 4. Ingestao de Precos — 22h BRT (01:00 UTC, seg-sex)
+  # 4. Cron Job: Ingestao 10:00 BRT (13:00 UTC)
   - type: cron
-    name: igtr-price-sync-22h
+    name: igtr-price-sync-10h
     env: python
-    schedule: "0 1 * * 2-6"
+    schedule: "0 13 * * 1-5"
     buildCommand: pip install -r requirements.txt
     startCommand: python src/scripts/force_postgres_backfill.py
     envVars:
@@ -51,26 +51,13 @@ services:
           name: igtr-db
           property: connectionString
 
-  # 5. Ingestao de Precos — 7h BRT (10:00 UTC, seg-sex)
+  # 5. Cron Job: Ingestao 19:00 BRT (22:00 UTC)
   - type: cron
-    name: igtr-price-sync-7h
-    env: python
-    schedule: "0 10 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/force_postgres_backfill.py
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
-
-  # 6. D+1 Review — 19h BRT (22:00 UTC, seg-sex)
-  - type: cron
-    name: igtr-dplus1-review
+    name: igtr-price-sync-19h
     env: python
     schedule: "0 22 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/dplus1_review_worker.py
+    startCommand: python src/scripts/force_postgres_backfill.py && python src/scripts/dplus1_review_worker.py
     envVars:
       - key: DATABASE_URL
         fromDatabase:

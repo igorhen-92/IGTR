@@ -1,0 +1,93 @@
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from src.models.base import Base, TimestampMixin
+
+class MetricRegistry(Base, TimestampMixin):
+    """Registry das métricas institucionais."""
+    __tablename__ = "metric_registry"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    metric_name: Mapped[str] = mapped_column(String(100), index=True, unique=True)
+    definition: Mapped[str] = mapped_column(String(500))
+    threshold_good: Mapped[Optional[float]] = mapped_column(Float)
+    threshold_alert: Mapped[Optional[float]] = mapped_column(Float)
+    threshold_bad: Mapped[Optional[float]] = mapped_column(Float)
+    threshold_blocking: Mapped[Optional[float]] = mapped_column(Float)
+    owner_role: Mapped[str] = mapped_column(String(50))
+
+class Setup(Base, TimestampMixin):
+    """Modelo base de um Setup Operacional."""
+    __tablename__ = "setups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_code: Mapped[str] = mapped_column(String(50), index=True, unique=True)
+    nome: Mapped[str] = mapped_column(String(100))
+    tipo: Mapped[str] = mapped_column(String(50)) # TREND, MEAN_REVERSION, ALFA
+    objetivo: Mapped[str] = mapped_column(String(500))
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+class SetupVersion(Base, TimestampMixin):
+    """Versões mutáveis de uma lógica sob Setup Base."""
+    __tablename__ = "setup_versions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_id: Mapped[int] = mapped_column(ForeignKey("setups.id", ondelete="CASCADE"), index=True)
+    version: Mapped[str] = mapped_column(String(20), index=True)
+    status: Mapped[str] = mapped_column(String(30)) # LAB, PROD, OFF, MAINTENANCE
+    execution_mode: Mapped[str] = mapped_column(String(30))
+    default_interval: Mapped[str] = mapped_column(String(20))
+    min_score_to_enter: Mapped[Optional[float]] = mapped_column(Float)
+    min_liquidity_required: Mapped[Optional[float]] = mapped_column(Float)
+    rules_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    weights_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    veto_rules_json: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class SetupRadarBinding(Base, TimestampMixin):
+    """Vincula setups aos radares de dados."""
+    __tablename__ = "setup_radar_bindings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    radar_version_id: Mapped[str] = mapped_column(String(100))
+    peso: Mapped[float] = mapped_column(Float, default=1.0)
+    obrigatorio: Mapped[bool] = mapped_column(Boolean, default=True)
+    veto_capable: Mapped[bool] = mapped_column(Boolean, default=False)
+
+class ExecutionConfig(Base, TimestampMixin):
+    """Configurações de Execução por setup_version."""
+    __tablename__ = "execution_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    execution_interval: Mapped[str] = mapped_column(String(20))
+    mode: Mapped[str] = mapped_column(String(50))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+class SetupMetric(Base, TimestampMixin):
+    """Métricas dinâmicas processadas para as versões de setup."""
+    __tablename__ = "setup_metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    metric_name: Mapped[str] = mapped_column(String(100))
+    metric_value: Mapped[float] = mapped_column(Float)
+    metric_window: Mapped[str] = mapped_column(String(50))
+    metric_status: Mapped[str] = mapped_column(String(30))
+    source_run_id: Mapped[Optional[str]] = mapped_column(String(100))
+    calculated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class MetricContract(Base, TimestampMixin):
+    """Contratos de tolerância por versão de setup."""
+    __tablename__ = "metric_contracts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    metric_name: Mapped[str] = mapped_column(String(100))
+    minimum_required: Mapped[Optional[float]] = mapped_column(Float)
+    alert_threshold: Mapped[Optional[float]] = mapped_column(Float)
+    blocking_threshold: Mapped[Optional[float]] = mapped_column(Float)
+    contract_status: Mapped[str] = mapped_column(String(30))

@@ -4,16 +4,26 @@ from src.models.market_data import MarketBar
 from src.models.ops import (
     AdvisoryResult,
     DecisionRun,
+    IngestRun,
     PipelineRun,
+    ProviderLog,
+    QuoteSnapshot,
     ScoreResult,
     SignalResult,
     TaskRun,
 )
+from src.models.governance import GovernanceDecision, SystemChangesLog, ArchitectureDecisionRecord
+from src.models.setups import MetricRegistry, Setup, SetupVersion, SetupRadarBinding, ExecutionConfig, SetupMetric, MetricContract
+from src.models.execution import Decision, RankingSnapshot, NonTradeRanking, AssetState, ReportSnapshot, TelegramDelivery, TestRun, ValidationReport
+from src.models.trades import Position, ClosedTrade, ExecutionQuality
 
-# Future models can be added here
 __all__ = [
     "Base",
     "Market", "Instrument", "Universe", "UniverseInstrument",
     "MarketBar",
-    "PipelineRun", "DecisionRun", "TaskRun", "SignalResult", "ScoreResult", "AdvisoryResult"
+    "PipelineRun", "DecisionRun", "IngestRun", "TaskRun", "SignalResult", "ScoreResult", "AdvisoryResult", "ProviderLog", "QuoteSnapshot",
+    "GovernanceDecision", "SystemChangesLog", "ArchitectureDecisionRecord",
+    "MetricRegistry", "Setup", "SetupVersion", "SetupRadarBinding", "ExecutionConfig", "SetupMetric", "MetricContract",
+    "Decision", "RankingSnapshot", "NonTradeRanking", "AssetState", "ReportSnapshot", "TelegramDelivery", "TestRun", "ValidationReport",
+    "Position", "ClosedTrade", "ExecutionQuality"
 ]

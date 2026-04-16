@@ -46,13 +46,27 @@ def run_backfill():
     conn.commit()
     print(f"    -> Resolvidos {len(instrument_map)} IDs.")
 
-    # 3. Download e Insercao
-    print("\n[3] Buscando Histórico Real (D-730, 1h) via YFinance...")
+    # 3. Registrar Execucoes Institucionais no Banco (Pipeline e Ingest)
+    cur.execute("""
+        INSERT INTO pipeline_runs (pipeline_name, started_at, status, correlation_id, records_processed, created_at, updated_at)
+        VALUES ('force_postgres_backfill_v2', %s, 'running', 'PLAN_A_DIRECT', 0, %s, %s) RETURNING id;
+    """, (now, now, now))
+    pipeline_run_id = cur.fetchone()[0]
+
+    cur.execute("""
+        INSERT INTO ingest_runs (provider_id, started_at, status, rows_ingested, errors_count, created_at, updated_at)
+        VALUES ('yfinance_v17', %s, 'running', 0, 0, %s, %s) RETURNING id;
+    """, (now, now, now))
+    ingest_run_id = cur.fetchone()[0]
+    conn.commit()
+
+    # 4. Download e Insercao
+    print(f"\n[3] Buscando Histórico Real (D-730, 1h) via YFinance (Pipeline ID: {pipeline_run_id})...")
     total_bars = 0
-    now = datetime.now(timezone.utc)
+    errors_count = 0
     
     query = """
-    INSERT INTO market_bars (instrument_id, time, timeframe, open, high, low, close, volume, source, created_at, updated_at)
+    INSERT INTO market_bars (instrument_id, time, timeframe, open, high, low, close, volume, source, created_at, updated_at, pipeline_run_id)
     VALUES %s
     ON CONFLICT (instrument_id, time, timeframe) DO UPDATE SET
         open = EXCLUDED.open,
@@ -60,7 +74,8 @@ def run_backfill():
         low = EXCLUDED.low,
         close = EXCLUDED.close,
         volume = EXCLUDED.volume,
-        updated_at = EXCLUDED.updated_at;
+        updated_at = EXCLUDED.updated_at,
+        pipeline_run_id = EXCLUDED.pipeline_run_id;
     """
 
     for ticker in INSTITUTIONAL_UNIVERSE_68:
@@ -91,8 +106,9 @@ def run_backfill():
                     float(row['Close']),
                     float(row['Volume']),
                     'pg_direct',
-                    now,
-                    now
+                    now, # created_at
+                    now, # updated_at
+                    pipeline_run_id
                 ))
                 
             if records:
@@ -102,16 +118,36 @@ def run_backfill():
                 print(f"OK ({len(records)} barras upserted)")
             else:
                 print("FALHA NA EXTRACAO DE REGISTROS.")
+                errors_count += 1
                 
         except Exception as e:
             print(f"ERRO: {e}")
+            errors_count += 1
             conn.rollback()
 
         # Resfriamento pra não tomar block por API requests (importante para 68 requests seguidas)
         time.sleep(2.5)
 
+    # 5. Finalizar Execuções Institucionais
+    now = datetime.now(timezone.utc)
+    target_status = 'success' if errors_count == 0 else 'partial'
+    
+    cur.execute("""
+        UPDATE pipeline_runs 
+        SET status = %s, finished_at = %s, records_processed = %s, updated_at = %s
+        WHERE id = %s;
+    """, (target_status, now, total_bars, now, pipeline_run_id))
+    
+    cur.execute("""
+        UPDATE ingest_runs 
+        SET status = %s, finished_at = %s, rows_ingested = %s, errors_count = %s, updated_at = %s
+        WHERE id = %s;
+    """, (target_status, now, total_bars, errors_count, now, ingest_run_id))
+    conn.commit()
+
     print(f"\n=== BACKFILL CONCLUIDO ===")
     print(f"   -> Foram injetadas/atualizadas {total_bars} velas históricas de 1 hora na tabela market_bars.")
+    print(f"   -> PipelineRun ID: {pipeline_run_id} | IngestRun ID: {ingest_run_id} | Status: {target_status}")
     
     cur.close()
     conn.close()
