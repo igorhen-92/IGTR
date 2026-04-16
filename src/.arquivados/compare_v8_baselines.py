@@ -63,8 +63,9 @@ def execute_comparative_audit():
     report.append(f"🚀 GANHO ESTRUTURAL COMPROVADO: Sharpe Proxy expandiu {round(lift, 2)}%. Volatilidade Tail (DD) reduziu {round(dd_reduction, 2)}%.")
     report.append("✅ COMPARAÇÃO MATEMÁTICA CONCLUÍDA.")
 
-    with open("C:/Users/igorh/OneDrive/Documentos/IGTR/baseline_math.txt", "w", encoding="utf-8") as f:
+    with open("C:/Projetos/IGTR/baseline_math.txt", "w", encoding="utf-8") as f:
         f.write("\n".join(report))
 
 if __name__ == "__main__":
     execute_comparative_audit()
+

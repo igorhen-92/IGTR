@@ -1,7 +1,7 @@
 import sqlite3, json, os
 
 def extract_real_data():
-    db_path = 'c:/Users/igorh/OneDrive/Documentos/IGTR/igtr_sovereign.db'
+    db_path = 'C:/Projetos/IGTR/igtr_sovereign.db'
     if not os.path.exists(db_path):
         print(f"❌ Erro: DB não encontrado em {db_path}")
         return
@@ -30,3 +30,4 @@ def extract_real_data():
 
 if __name__ == "__main__":
     extract_real_data()
+

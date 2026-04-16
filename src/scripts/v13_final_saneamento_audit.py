@@ -109,7 +109,7 @@ def run_v13_final_audit():
         "overfit_audit": gov.get_overfit_kpis_audit()
     }
     
-    path = "C:/Users/igorh/OneDrive/Documentos/IGTR/v13_final_evidence.json"
+    path = "C:/Projetos/IGTR/v13_final_evidence.json"
     with open(path, "w") as f:
         json.dump(final_evidence, f, indent=4)
         
@@ -117,3 +117,4 @@ def run_v13_final_audit():
 
 if __name__ == "__main__":
     run_v13_final_audit()
+

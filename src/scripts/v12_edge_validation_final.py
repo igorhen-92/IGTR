@@ -113,7 +113,7 @@ def run_final_edge_audit():
         }
     }
     
-    output_path = "C:/Users/igorh/OneDrive/Documentos/IGTR/edge_audit_results.json"
+    output_path = "C:/Projetos/IGTR/edge_audit_results.json"
     with open(output_path, "w") as f:
         json.dump(results, f, indent=4)
         
@@ -123,3 +123,4 @@ def run_final_edge_audit():
 
 if __name__ == "__main__":
     run_final_edge_audit()
+

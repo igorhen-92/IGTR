@@ -87,7 +87,7 @@ def run_comparative_benchmark():
         }
     }
     
-    with open("C:/Users/igorh/OneDrive/Documentos/IGTR/superiority_proof.json", "w") as f:
+    with open("C:/Projetos/IGTR/superiority_proof.json", "w") as f:
         json.dump(matrix, f, indent=4)
         
     print("\n🏁 Benchmark Finalizado. Resultados salvos em superiority_proof.json.")
@@ -96,3 +96,4 @@ def run_comparative_benchmark():
 
 if __name__ == "__main__":
     run_comparative_benchmark()
+

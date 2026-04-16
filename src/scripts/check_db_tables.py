@@ -1,7 +1,7 @@
 import sqlite3
 
 def check_db():
-    db_path = 'c:/Users/igorh/OneDrive/Documentos/IGTR/igtr_sovereign.db'
+    db_path = 'C:/Projetos/IGTR/igtr_sovereign.db'
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
@@ -11,3 +11,4 @@ def check_db():
 
 if __name__ == "__main__":
     check_db()
+

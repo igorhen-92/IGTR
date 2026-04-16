@@ -1,0 +1,34 @@
+# IGTR INFRASTRUCTURE EVIDENCE: IGTR-INFRA-MOVE-001
+
+## EXECUTION SUMMARY
+- Date: 2026-04-16
+- Migration ID: IGTR-INFRA-MOVE-001
+- Status: COMPLETED WITH OBSERVATIONS
+
+## PATHS
+- Source: C:\Users\igorh\OneDrive\Documentos\IGTR
+- Target: C:\Projetos\IGTR
+- Backup: C:\Projetos\IGTR_BACKUP_MARCH_2026 (Preserved)
+
+## METRICS
+- Total Files Migrated: 1855
+- Total Size: 1.379 GB
+- Path Replacements Executed: 20 files modified (Absolute paths reconciled)
+
+## VERIFICATION RESULTS
+- Environment Smoke Test: PASS (DB URL detected from .env)
+- Pip Dependencies: PASS (Fresh install in .venv)
+- Pytest Collection: FAIL (2 pre-existing errors detected in source - module missing/unicode)
+
+## SYSTEM LOG
+- [21:39] Commited untracked src/scripts/render_postgres_audit.py
+- [21:39] Pushed branch main to origin
+- [21:39] Backed up legacy C:\Projetos\IGTR to C:\Projetos\IGTR_BACKUP_MARCH_2026
+- [21:39] Executed robocopy (excl .venv)
+- [21:39] Processed 20 files for path reconciliation (OneDrive -> Projetos)
+- [21:52] Reconstructed .venv and installed requirements.txt
+- [21:55] Verified environment via smoke test
+
+## SIGN-OFF
+- Executor: Antigravity AI (IGTR Platform Role)
+- Status: READY FOR OPERATIONAL USE

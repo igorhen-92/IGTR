@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 def migrate_v11_4():
     # Path relative to project root or absolute - SILO PROD
-    data_path = r"C:\Users\igorh\OneDrive\Documentos\IGTR\src\dashboard\data\prod\setups_prod.json"
+    data_path = r"C:\Projetos\IGTR\src\dashboard\data\prod\setups_prod.json"
     if not os.path.exists(data_path):
         print(f"❌ Erro: Arquivo {data_path} não encontrado.")
         return
@@ -183,3 +183,4 @@ def migrate_v11_4():
 
 if __name__ == "__main__":
     migrate_v11_4()
+
