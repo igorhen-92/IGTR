@@ -15,7 +15,7 @@ services:
 
   # 2. Motor de Evolucao (Background Worker)
   - type: worker
-    name: igtr-evolution-engine
+    name: igtr-worker
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: python -m src.workers.evolution_worker
@@ -31,7 +31,7 @@ services:
     env: python
     schedule: "0 21 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/seed_production_proof.py && python src/core/daily_operational_flow.py
+    startCommand: python src/scripts/force_postgres_backfill.py && python src/core/daily_operational_flow.py
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -44,7 +44,7 @@ services:
     env: python
     schedule: "0 1 * * 2-6"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/seed_production_proof.py
+    startCommand: python src/scripts/force_postgres_backfill.py
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -57,7 +57,7 @@ services:
     env: python
     schedule: "0 10 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/seed_production_proof.py
+    startCommand: python src/scripts/force_postgres_backfill.py
     envVars:
       - key: DATABASE_URL
         fromDatabase:
