@@ -1,0 +1,271 @@
+﻿
+============================================================
+  BLOCO 2A: SCHEMA ingest_runs
+  SQL: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'ingest_runs' ORDER BY ordinal_position;
+============================================================
+  COLUMNS: ['column_name', 'data_type']
+  ROWS RETURNED: 11
+  [0] ('id', 'integer')
+  [1] ('provider_id', 'character varying')
+  [2] ('started_at', 'timestamp with time zone')
+  [3] ('finished_at', 'timestamp with time zone')
+  [4] ('status', 'character varying')
+  [5] ('rows_ingested', 'integer')
+  [6] ('errors_count', 'integer')
+  [7] ('metadata_json', 'json')
+  [8] ('created_at', 'timestamp with time zone')
+  [9] ('updated_at', 'timestamp with time zone')
+  [10] ('provider_priority', 'json')
+
+============================================================
+  BLOCO 2B: COUNT market_bars
+  SQL: SELECT COUNT(*) FROM market_bars;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (345648,)
+
+============================================================
+  BLOCO 2C: MIN/MAX time market_bars
+  SQL: SELECT MIN(time), MAX(time) FROM market_bars;
+============================================================
+  COLUMNS: ['min', 'max']
+  ROWS RETURNED: 1
+  [0] (datetime.datetime(2023, 5, 15, 13, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 2D: DISTINCT instruments in market_bars
+  SQL: SELECT COUNT(DISTINCT instrument_id) FROM market_bars;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (68,)
+
+============================================================
+  BLOCO 2E: COUNT ingest_runs
+  SQL: SELECT COUNT(*) FROM ingest_runs;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (4,)
+
+============================================================
+  BLOCO 2F: TAIL ingest_runs (5 rows)
+  SQL: SELECT * FROM ingest_runs ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'provider_id', 'started_at', 'finished_at', 'status', 'rows_ingested', 'errors_count', 'metadata_json', 'created_at', 'updated_at', 'provider_priority']
+  ROWS RETURNED: 4
+  [0] (7, 'render_fix_validator', datetime.datetime(2026, 4, 17, 15, 16, 30, 362428, tzinfo=datetime.timezone.utc), None, 'success', 0, 0, {'validation': 'hard_gate_v2'}, datetime.datetime(2026, 4, 17, 15, 16, 33, 458219, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 15, 16, 33, 458219, tzinfo=datetime.timezone.utc), {'primary': 'yfinance', 'secondary': 'stooq'})
+  [1] (6, 'yfinance_v17', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), None, 'success', 1500, 0, None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), None)
+  [2] (5, 'yfinance_v17', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), None, 'success', 1500, 0, None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), None)
+  [3] (4, 'yfinance_v17', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), None, 'success', 1500, 0, None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), None)
+
+============================================================
+  BLOCO 2G: TAIL market_bars (5 rows)
+  SQL: SELECT instrument_id, time, timeframe, open, high, low, close, volume, source FROM market_bars ORDER BY time DESC LIMIT 5;
+============================================================
+  COLUMNS: ['instrument_id', 'time', 'timeframe', 'open', 'high', 'low', 'close', 'volume', 'source']
+  ROWS RETURNED: 5
+  [0] (12, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('11.81000042'), Decimal('11.82999992'), Decimal('11.76000023'), Decimal('11.80000019'), Decimal('419400.00000000'), 'pg_direct')
+  [1] (10, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('49.79999924'), Decimal('49.90000153'), Decimal('49.61999893'), Decimal('49.86999893'), Decimal('1539600.00000000'), 'pg_direct')
+  [2] (79, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('20.53000069'), Decimal('20.55999947'), Decimal('20.37000084'), Decimal('20.46999931'), Decimal('77400.00000000'), 'pg_direct')
+  [3] (78, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('41.68999863'), Decimal('41.70000076'), Decimal('41.59999847'), Decimal('41.68000031'), Decimal('537900.00000000'), 'pg_direct')
+  [4] (77, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('33.97000122'), Decimal('34.09999847'), Decimal('33.90999985'), Decimal('34.09999847'), Decimal('1487300.00000000'), 'pg_direct')
+
+============================================================
+  BLOCO 3A: decision_runs (5 rows)
+  SQL: SELECT * FROM decision_runs ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'timestamp', 'setup_version_id', 'execution_interval', 'execution_mode', 'universe_id', 'system_state', 'run_status', 'correlation_id', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3B: decisions (5 rows)
+  SQL: SELECT * FROM decisions ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'decision_run_id', 'instrument_id', 'setup_version_id', 'score_final', 'classificacao', 'confidence', 'action_type', 'trade_box_json', 'explanation_json', 'risk_summary_json', 'ranking_position', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, 4, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3C: ranking_snapshots (5 rows)
+  SQL: SELECT * FROM ranking_snapshots ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'decision_run_id', 'instrument_id', 'ranking_type', 'ranking_position', 'score_final', 'rank_change', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, 4, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3D: report_snapshots (5 rows)
+  SQL: SELECT * FROM report_snapshots ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'decision_run_id', 'report_type', 'channel', 'rendered_payload', 'sent_at', 'delivery_status', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, 4, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3E: telegram_deliveries (5 rows)
+  SQL: SELECT * FROM telegram_deliveries ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'decision_run_id', 'report_snapshot_id', 'request_payload', 'response_payload', 'retry_count', 'final_status', 'completed_at', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, 4, 4, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 3, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 2, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3F: positions (5 rows)
+  SQL: SELECT * FROM positions ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'instrument_id', 'setup_version_id', 'origin_decision_id', 'opened_at', 'entry_price', 'stop_price', 'target_json', 'current_state', 'trade_status', 'created_at', 'updated_at']
+  ROWS RETURNED: 3
+  [0] (4, 10, None, 4, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 10, None, 3, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 10, None, 2, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3G: closed_trades (5 rows)
+  SQL: SELECT * FROM closed_trades ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'position_id', 'closed_at', 'exit_price', 'pnl', 'pnl_r', 'hold_time', 'close_reason', 'created_at', 'updated_at']
+  ROWS RETURNED: 0
+
+============================================================
+  BLOCO 3H: test_runs (5 rows)
+  SQL: SELECT * FROM test_runs ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'suite_name', 'started_at', 'finished_at', 'run_status', 'environment', 'version_reference', 'created_at', 'updated_at']
+  ROWS RETURNED: 4
+  [0] (4, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 'LAB Evolution Wave 1', datetime.datetime(2026, 4, 16, 11, 16, 39, 783399, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 47, 692283, tzinfo=datetime.timezone.utc), 'PASSED', 'LAB_LOCAL', None, datetime.datetime(2026, 4, 16, 11, 16, 39, 783399, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 40, 615926, tzinfo=datetime.timezone.utc))
+  [3] (1, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+============================================================
+  BLOCO 3I: validation_reports (5 rows)
+  SQL: SELECT * FROM validation_reports ORDER BY id DESC LIMIT 5;
+============================================================
+  COLUMNS: ['id', 'report_type', 'generated_at', 'environment', 'version_reference', 'summary_status', 'report_payload', 'created_at', 'updated_at']
+  ROWS RETURNED: 0
+
+============================================================
+  BLOCO EXTRA: setups COUNT
+  SQL: SELECT COUNT(*) FROM setups;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (71,)
+
+============================================================
+  BLOCO EXTRA: setup_versions COUNT
+  SQL: SELECT COUNT(*) FROM setup_versions;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (76,)
+
+============================================================
+  BLOCO EXTRA: setup_metrics COUNT
+  SQL: SELECT COUNT(*) FROM setup_metrics;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (1067,)
+
+============================================================
+  BLOCO EXTRA: governance_decisions COUNT
+  SQL: SELECT COUNT(*) FROM governance_decisions;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (52,)
+
+============================================================
+  BLOCO EXTRA: system_changes_log COUNT
+  SQL: SELECT COUNT(*) FROM system_changes_log;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (81,)
+
+============================================================
+  BLOCO EXTRA: evolution_waves COUNT
+  SQL: SELECT COUNT(*) FROM evolution_waves;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (208,)
+
+============================================================
+  BLOCO EXTRA: evolution_variants COUNT
+  SQL: SELECT COUNT(*) FROM evolution_variants;
+============================================================
+  COLUMNS: ['count']
+  ROWS RETURNED: 1
+  [0] (1040,)
+
+============================================================
+  BLOCO EXTRA: ALL TABLES in public schema
+  SQL: SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;
+============================================================
+  COLUMNS: ['table_name']
+  ROWS RETURNED: 46
+  [0] ('advisory_results',)
+  [1] ('ai_request_logs',)
+  [2] ('architecture_decision_records',)
+  [3] ('asset_states',)
+  [4] ('closed_trades',)
+  [5] ('daily_operational_decisions',)
+  [6] ('decision_records',)
+  [7] ('decision_runs',)
+  [8] ('decisions',)
+  [9] ('dplus1_reviews',)
+  [10] ('evolution_jobs',)
+  [11] ('evolution_variants',)
+  [12] ('evolution_wave_results',)
+  [13] ('evolution_waves',)
+  [14] ('execution_configs',)
+  [15] ('execution_quality',)
+  [16] ('feedback_results',)
+  [17] ('governance_decisions',)
+  [18] ('ingest_runs',)
+  [19] ('instruments',)
+  [20] ('market_bars',)
+  [21] ('market_context_snapshots',)
+  [22] ('markets',)
+  [23] ('metric_contracts',)
+  [24] ('metric_registry',)
+  [25] ('non_trade_rankings',)
+  [26] ('pipeline_runs',)
+  [27] ('positions',)
+  [28] ('provider_logs',)
+  [29] ('quote_snapshots',)
+  [30] ('ranking_snapshots',)
+  [31] ('report_snapshots',)
+  [32] ('score_results',)
+  [33] ('sector_context',)
+  [34] ('setup_metrics',)
+  [35] ('setup_radar_bindings',)
+  [36] ('setup_versions',)
+  [37] ('setups',)
+  [38] ('signal_results',)
+  [39] ('system_changes_log',)
+  [40] ('task_runs',)
+  [41] ('telegram_deliveries',)
+  [42] ('test_runs',)
+  [43] ('universe_instruments',)
+  [44] ('universes',)
+  [45] ('validation_reports',)
+
+============================================================
+  HARD EVIDENCE AUDIT COMPLETE
+============================================================

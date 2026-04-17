@@ -91,3 +91,38 @@ class MetricContract(Base, TimestampMixin):
     alert_threshold: Mapped[Optional[float]] = mapped_column(Float)
     blocking_threshold: Mapped[Optional[float]] = mapped_column(Float)
     contract_status: Mapped[str] = mapped_column(String(30))
+
+class EvolutionWave(Base, TimestampMixin):
+    """Ondas de evolução (Bloco 7)."""
+    __tablename__ = "evolution_waves"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id"), index=True)
+    wave_number: Mapped[int] = mapped_column(Integer)
+    goal: Mapped[set] = mapped_column(String(200)) # Baseline, Refinement, etc.
+    status: Mapped[str] = mapped_column(String(30)) # RUNNING, COMPLETED, FAILED
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+class EvolutionVariant(Base, TimestampMixin):
+    """Variações individuais testadas em uma onda (Bloco 7)."""
+    __tablename__ = "evolution_variants"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    wave_id: Mapped[int] = mapped_column(ForeignKey("evolution_waves.id"), index=True)
+    variant_name: Mapped[str] = mapped_column(String(100))
+    metrics_json: Mapped[dict] = mapped_column(JSON)
+    parameters_json: Mapped[dict] = mapped_column(JSON)
+    sharpe_ratio: Mapped[float] = mapped_column(Float)
+    is_shortlisted: Mapped[bool] = mapped_column(Boolean, default=False)
+
+class AIRequestLog(Base, TimestampMixin):
+    """Log de auditoria IA (Bloco 6)."""
+    __tablename__ = "ai_request_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("setup_versions.id"), nullable=True)
+    evolution_wave_id: Mapped[Optional[int]] = mapped_column(ForeignKey("evolution_waves.id"), nullable=True)
+    model: Mapped[str] = mapped_column(String(50))
+    prompt_summary: Mapped[str] = mapped_column(String(1000))
+    response_json: Mapped[dict] = mapped_column(JSON)
+    tokens_used: Mapped[Optional[int]] = mapped_column(Integer)

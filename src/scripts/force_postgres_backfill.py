@@ -13,8 +13,9 @@ sys.path.append(os.getcwd())
 from src.core.universe import INSTITUTIONAL_UNIVERSE_68
 
 def run_backfill():
-    dotenv_path = r'C:\Projetos\IGTR\infra\Config\.env'
-    load_dotenv(dotenv_path)
+    # Load .env locally; on Render, DATABASE_URL is injected as env var
+    load_dotenv('.env')
+    load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', 'infra', 'Config', '.env'))
     db_url = os.getenv('DATABASE_URL')
     
     if not db_url:
@@ -24,6 +25,7 @@ def run_backfill():
     print("=== INICIANDO BACKFILL DIRETO (D-730, 1h) NO POSTGRES ===")
     conn = psycopg2.connect(db_url)
     cur = conn.cursor()
+    now = datetime.now(timezone.utc)
     
     # 1. Auto-limpeza
     print("\n[1] Executando auto-limpeza (dados < D-730)...")

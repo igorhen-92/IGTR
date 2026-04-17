@@ -50,11 +50,13 @@ class IngestionManager:
         # 1. Initialize Global Audit Trace (Rule 7)
         ingest_run = IngestRun(
             status="running",
-            provider_priority={"primary": self.resolver.providers[0].source_name},
-            total_instruments_requested=len(instruments),
-            requested_start_date=start_date,
-            requested_end_date=end_date,
-            started_at=get_now_brt()
+            provider_id=self.resolver.providers[0].source_name,
+            started_at=get_now_brt(),
+            metadata_json={
+                "total_instruments_requested": len(instruments),
+                "requested_start_date": start_date.isoformat(),
+                "requested_end_date": end_date.isoformat()
+            }
         )
         session.add(ingest_run)
         
@@ -149,7 +151,8 @@ class IngestionManager:
         # 4. Final Audit Seal (Rule 7/15)
         ingest_run.status = "success" if results["failed_mandatory"] == 0 else "partial"
         ingest_run.finished_at = get_now_brt()
-        ingest_run.total_instruments_captured = results["captured"]
+        ingest_run.rows_ingested = results["captured"]
+        ingest_run.errors_count = results["failed_mandatory"]
         
         try:
             session.commit()

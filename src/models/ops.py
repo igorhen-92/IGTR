@@ -55,6 +55,7 @@ class IngestRun(Base, TimestampMixin):
     
     rows_ingested: Mapped[int] = mapped_column(Integer, default=0)
     errors_count: Mapped[int] = mapped_column(Integer, default=0)
+    provider_priority: Mapped[Optional[dict]] = mapped_column(JSON)
     metadata_json: Mapped[Optional[dict]] = mapped_column(JSON)
 
 
