@@ -5,7 +5,6 @@ services:
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT
-
     healthCheckPath: /api/v4/cockpit/views
     envVars:
       - key: DATABASE_URL
@@ -25,39 +24,86 @@ services:
           name: igtr-db
           property: connectionString
 
-  # 3. Cron Job: Ingestao 07:00 BRT (10:00 UTC)
+  # ---------------------------------------------------------------------------
+  # BLOCK 2: CRONS DE SINCRONIZAÇÃO (Update Market Data)
+  # ---------------------------------------------------------------------------
+
+  # Job 07:00 BRT -> 10:00 UTC
   - type: cron
-    name: igtr-price-sync-07h
+    name: igtr-sync-07h
     env: python
     schedule: "0 10 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/force_postgres_backfill.py && python src/core/daily_operational_flow.py
+    startCommand: python -m src.scripts.force_postgres_backfill && python -m src.core.daily_operational_flow
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: igtr-db
           property: connectionString
 
-  # 4. Cron Job: Ingestao 10:00 BRT (13:00 UTC)
+  # Job 12:00 BRT -> 15:00 UTC
   - type: cron
-    name: igtr-price-sync-10h
+    name: igtr-sync-12h
     env: python
-    schedule: "0 13 * * 1-5"
+    schedule: "0 15 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/force_postgres_backfill.py
+    startCommand: python -m src.scripts.force_postgres_backfill
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: igtr-db
           property: connectionString
 
-  # 5. Cron Job: Ingestao 19:00 BRT (22:00 UTC)
+  # Job 19:00 BRT -> 22:00 UTC
   - type: cron
-    name: igtr-price-sync-19h
+    name: igtr-sync-19h
     env: python
     schedule: "0 22 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python src/scripts/force_postgres_backfill.py && python src/scripts/dplus1_review_worker.py
+    startCommand: python -m src.scripts.force_postgres_backfill && python -m src.workers.dplus1_review_worker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: igtr-db
+          property: connectionString
+
+  # ---------------------------------------------------------------------------
+  # BLOCK 2B: CRONS DE HIGIENE (Independent Housekeeping Rule 13)
+  # ---------------------------------------------------------------------------
+
+  # Cleanup 08:00 BRT -> 11:00 UTC
+  - type: cron
+    name: igtr-hygiene-08h
+    env: python
+    schedule: "0 11 * * 1-5"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m src.scripts.market_data_housekeeping
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: igtr-db
+          property: connectionString
+
+  # Cleanup 13:00 BRT -> 16:00 UTC
+  - type: cron
+    name: igtr-hygiene-13h
+    env: python
+    schedule: "0 16 * * 1-5"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m src.scripts.market_data_housekeeping
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: igtr-db
+          property: connectionString
+
+  # Cleanup 20:00 BRT -> 23:00 UTC
+  - type: cron
+    name: igtr-hygiene-20h
+    env: python
+    schedule: "0 23 * * 1-5"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m src.scripts.market_data_housekeeping
     envVars:
       - key: DATABASE_URL
         fromDatabase:

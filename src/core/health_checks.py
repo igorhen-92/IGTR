@@ -1,6 +1,12 @@
 import os
 import json
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
+
+# Load environment variables for DB connectivity
+load_dotenv('.env')
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', 'infra', 'Config', '.env'))
+
 from src.utils.time_utils import get_now_brt
 from sqlalchemy import text
 
@@ -30,9 +36,50 @@ class HealthCheckGuard:
     def check_market_data_freshness(self) -> dict:
         """
         Block 18: Guarantee data up to D-1 business day.
-        Checks for market data in HDF5 file or in the sovereign DB.
+        Prioritizes the sovereign DB (Postgres) over local HDF5.
         """
-        # Strategy 1: Check HDF5 file timestamp
+        now = get_now_brt()
+        
+        # Institutional D-1 Business Day adjustment
+        if now.weekday() == 0:  # Monday looks for Friday
+            d_minus_1 = now - timedelta(days=3)
+        elif now.weekday() == 6:  # Sunday looks for Friday
+            d_minus_1 = now - timedelta(days=2)
+        else:
+            d_minus_1 = now - timedelta(days=1)
+        d_minus_1_cutoff = d_minus_1.replace(hour=0, minute=0, second=0, microsecond=0)
+
+        # Strategy 1: Check sovereign DB (Official Source of Truth)
+        try:
+            from sqlalchemy import inspect
+            import pytz
+            engine = self._get_engine()
+            inspector = inspect(engine)
+            
+            if "market_bars" in inspector.get_table_names():
+                with engine.connect() as conn:
+                    ts_result = conn.execute(text("SELECT MAX(time) FROM market_bars"))
+                    max_dt = ts_result.scalar()
+                    
+                    if max_dt:
+                        if max_dt.tzinfo is None:
+                            max_dt = pytz.utc.localize(max_dt).astimezone(pytz.timezone("America/Sao_Paulo"))
+                        else:
+                            max_dt = max_dt.astimezone(pytz.timezone("America/Sao_Paulo"))
+                            
+                        status = "HEALTHY" if max_dt >= d_minus_1_cutoff else "STALE"
+                        return {
+                            "status": status,
+                            "max_timestamp": int(max_dt.timestamp()),
+                            "max_datetime": max_dt.isoformat(),
+                            "cutoff_required": d_minus_1_cutoff.isoformat(),
+                            "is_fresh": status == "HEALTHY",
+                            "source": "database"
+                        }
+        except Exception:
+            pass
+
+        # Strategy 2: Check HDF5 file (Legacy/Fallback)
         hdf5_path = "src/dashboard/data/hml/market_ticks_base_2Y.hdf5"
         if os.path.exists(hdf5_path):
             try:
@@ -45,59 +92,18 @@ class HealthCheckGuard:
                             import pytz
                             last_sync = pytz.utc.localize(last_sync).astimezone(pytz.timezone("America/Sao_Paulo"))
                         
-                        now = get_now_brt()
-                        hours_ago = (now - last_sync).total_seconds() / 3600
-                        
-                        # D-1 Business Day adjustment
-                        if now.weekday() == 0:  # Monday
-                            d_minus_1 = now - timedelta(days=3)
-                        elif now.weekday() == 6:  # Sunday
-                            d_minus_1 = now - timedelta(days=2)
-                        else:
-                            d_minus_1 = now - timedelta(days=1)
-                        d_minus_1_cutoff = d_minus_1.replace(hour=0, minute=0, second=0, microsecond=0)
-                        
                         status = "HEALTHY" if last_sync >= d_minus_1_cutoff else "STALE"
                         return {
                             "status": status,
                             "max_timestamp": int(last_sync.timestamp()),
                             "max_datetime": last_sync.isoformat(),
                             "cutoff_required": d_minus_1_cutoff.isoformat(),
-                            "is_fresh": status == "HEALTHY"
+                            "is_fresh": status == "HEALTHY",
+                            "source": "hdf5"
                         }
             except Exception:
-                pass  # Fall through to Strategy 2
+                pass
 
-        # Strategy 2: Check sovereign DB for any recent data
-        try:
-            from sqlalchemy import inspect
-            engine = self._get_engine()
-            inspector = inspect(engine)
-            
-            if "candles_1h" in inspector.get_table_names():
-                with engine.connect() as conn:
-                    ts_result = conn.execute(text("SELECT MAX(timestamp) FROM candles_1h"))
-                    max_ts = ts_result.scalar()
-                    if max_ts:
-                        max_dt = datetime.fromtimestamp(max_ts, tz=pytz.timezone("America/Sao_Paulo"))
-                        now = get_now_brt()
-                        if now.weekday() == 0:
-                            d_minus_1 = now - timedelta(days=3)
-                        elif now.weekday() == 6:
-                            d_minus_1 = now - timedelta(days=2)
-                        else:
-                            d_minus_1 = now - timedelta(days=1)
-                        d_minus_1_cutoff = d_minus_1.replace(hour=0, minute=0, second=0, microsecond=0)
-                        status = "HEALTHY" if max_dt >= d_minus_1_cutoff else "STALE"
-                        return {
-                            "status": status,
-                            "max_timestamp": max_ts,
-                            "max_datetime": max_dt.isoformat(),
-                            "cutoff_required": d_minus_1_cutoff.isoformat(),
-                            "is_fresh": status == "HEALTHY"
-                        }
-        except Exception:
-            pass
 
         # No market data source found at all
         return {
