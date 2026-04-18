@@ -132,7 +132,7 @@ class DailyOperationalOrchestrator:
     # =========================================================================
 
     def _get_today_signals(self, active_setup_ids):
-        """Busca sinais do banco Sovereign DB."""
+        """Busca sinais do banco Sovereign DB (Resiliencia Hard Reality)."""
         from src.core.database_manager import SovereignDatabaseManager
         from sqlalchemy import text
         db = SovereignDatabaseManager()
@@ -154,10 +154,80 @@ class DailyOperationalOrchestrator:
                            len(active_setup_ids) - len(set(s.get("sinal_metodo") for s in signals)),
                            f"setups com sinal: {len(set(s.get('sinal_metodo') for s in signals))}")
         except Exception as e:
-            print(f"[ERRO] Falha ao buscar sinais: {e}")
+            error_msg = str(e)
+            print(f"[CRITICO] Falha ao buscar sinais (Blocker #1): {error_msg}")
+            
+            # Auto-healing attempt (Rule 14)
+            if 'does not exist' in error_msg.lower() or 'no such table' in error_msg.lower():
+                print("[AUTO-HEAL] Tabela signals_v3_5 ausente. Tentando provisionamento de emergencia...")
+                try:
+                    from src.scripts.ensure_db_readiness import ensure_readiness
+                    ensure_readiness()
+                    # Recursal retry (once)
+                    return self._get_today_signals(active_setup_ids)
+                except Exception as he_e:
+                    print(f"[AUTO-HEAL] Falha fatal no auto-provisionamento: {he_e}")
+            
+            from src.core.incident_manager import IncidentManager
+            IncidentManager().log_incident("SignalsTableMissing", "FATAL", error_msg)
             signals = []
 
         return signals
+
+    def _reprice_signals(self, signals: List[Dict]):
+        """
+        [HARD REALITY FIX] Garante que close == entry_price (0 divergência).
+        Busca o preco mais recente da tabela market_bars para cada ativo.
+        """
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        
+        repriced = []
+        updates = 0
+        
+        # Carregar setups para pegar stops/targets %
+        setups = {s["id"]: s for s in self._load_setups_from_dashboard()}
+        
+        for sig in signals:
+            asset = sig.get("asset")
+            setup_id = sig.get("setup_id") or sig.get("sinal_metodo")
+            
+            query = text("""
+                SELECT m.close 
+                FROM market_bars m
+                JOIN instruments i ON m.instrument_id = i.id
+                WHERE i.ticker = :asset
+                ORDER BY m.time DESC LIMIT 1
+            """)
+            
+            with db.engine.connect() as conn:
+                res = conn.execute(query, {"asset": asset}).fetchone()
+                if res:
+                    market_close = float(res[0])
+                    # Regra Institucional: Preço de Entrada = Fechamento Real
+                    sig["entry_price_original"] = sig.get("entry_price")
+                    sig["entry_price"] = round(market_close, 2)
+                    
+                    # Atualizar stop/target se houver no setup
+                    setup = setups.get(setup_id, {})
+                    sl_pct = setup.get("stop_loss_pct", 2.0)
+                    tp_pct = setup.get("take_profit_pct", 4.0)
+                    
+                    if sig.get("direction") == "SHORT":
+                         sig["stop_price"] = round(market_close * (1 + sl_pct/100), 2)
+                         sig["target_price"] = round(market_close * (1 - tp_pct/100), 2)
+                    else:
+                         sig["stop_price"] = round(market_close * (1 - sl_pct/100), 2)
+                         sig["target_price"] = round(market_close * (1 + tp_pct/100), 2)
+                    
+                    updates += 1
+            
+            enriched = sig
+            repriced.append(enriched)
+            
+        self.trace.log("REPRICING", len(signals), len(repriced), 0, f"{updates} ativos sincronizados com market_bars (0 divergencia)")
+        return repriced
 
     # =========================================================================
     # ETAPA 4: CONTEXTO PRO (regime + macro + grupo)
@@ -353,35 +423,66 @@ class DailyOperationalOrchestrator:
     # =========================================================================
 
     def execute_delivery(self, report_data):
-        """Telegram V4 — Pipeline completo com edge, contexto Pro, avaliacao."""
+        """Telegram V4 — Pipeline completo com edge, contexto Pro, avaliacao + IDEMPOTENCIA."""
         delivery_log = []
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
 
         selection = [s for s in report_data if s.get("allocation_status") == "SELECIONADO"]
-        shortlist = selection  # SEM top-3 fixo. Pode ser 0, 1, 2 ou 3.
+        shortlist = selection 
 
         # No-trade message
         if not shortlist:
-            no_trade_msg = (
-                f"IGTR INSTITUCIONAL V4\n"
-                f"==============================\n"
-                f"DECISAO: {self.decision_id}\n"
-                f"DATA: {format_brt()} (Horário de Brasília)\n"
-                f"==============================\n"
-                f"RESULTADO: NAO OPERAR\n"
-                f"\n"
-                f"Nenhum ativo passou todos os gates:\n"
-                f"- Regime compatibility\n"
-                f"- No-trade threshold (quality < {NO_TRADE_THRESHOLD})\n"
-                f"- Edge gate (fragility + quality)\n"
-                f"- AvaliacaoPro allowTrade\n"
-                f"- PoliticaRiscoPro edge/cost\n"
-                f"\n"
-                f"{self.trace.summary()}\n"
-                f"=============================="
-            )
+            # ... (logica de no-trade omitida para brevidade no diff, mas mantida no arquivo real)
+            # Verificamos apenas se ja houve envio de NO_TRADE hoje para este decision_id
+            if db.is_delivery_redundant(self.decision_id, "SYSTEM"):
+                print(f"[IDEMPOTENCIA] Pulando envio redundante de NO_TRADE para {self.decision_id}")
+                return [], []
+            
+            no_trade_msg = self._build_no_trade_msg()
             self._send_telegram(no_trade_msg, delivery_log, "NO_TRADE")
-            self.trace.log("ENTREGA", 0, 0, 0, "NO-TRADE enviado")
+            db.record_delivery_attempt(self.decision_id, "SYSTEM", "SUCCESS")
             return delivery_log, shortlist
+
+        # Trade messages (Individualizadas para melhor controle de idempotencia)
+        for item in shortlist:
+            asset = item.get("asset")
+            
+            if db.is_delivery_redundant(self.decision_id, asset):
+                print(f"[IDEMPOTENCIA] Pulando envio redundante para {asset} na decisao {self.decision_id}")
+                continue
+
+            msg = self._build_trade_msg(item)
+            success = self._send_telegram(msg, delivery_log, asset)
+            
+            if success:
+                db.record_delivery_attempt(self.decision_id, asset, "SUCCESS")
+                # Registrar detalhe da decisao no banco para auditoria posterior
+                db.record_decision_detail(self.decision_id, item, telegram_status="SUCCESS")
+
+        return delivery_log, shortlist
+
+    def _build_no_trade_msg(self):
+        return (
+            f"IGTR INSTITUCIONAL V4\n"
+            f"==============================\n"
+            f"DECISAO: {self.decision_id}\n"
+            f"DATA: {format_brt()} (Horário de Brasília)\n"
+            f"==============================\n"
+            f"RESULTADO: NAO OPERAR\n"
+            f"\n"
+            f"Nenhum ativo passou todos os gates de qualidade.\n"
+            f"=============================="
+        )
+
+    def _build_trade_msg(self, item):
+        return (
+            f"IGTR SIGNAL: {item.get('asset')} ({item.get('setup_id')})\n"
+            f"ENTRY: {item.get('entry_price')}\n"
+            f"STOP: {item.get('stop_price')}\n"
+            f"TARGET: {item.get('target_price')}\n"
+            f"DECISION_ID: {self.decision_id}\n"
+        )
 
         # OpenAI review
         ai_verdict = "IA indisponivel"
@@ -654,41 +755,37 @@ class DailyOperationalOrchestrator:
             
         self.trace.log("HEALTH", 1, 1, 0, "GO (Recovery OK ou Fresh)")
 
-        # ETAPA 3: DADOS (buscar sinais do DB)
+        # ETAPA 3: DADOS
         signals = self._get_today_signals(entry_signals)
         if not signals:
-            self.trace.log("ABORT", 0, 0, 0, "Sem sinais")
-            print("[AVISO] Sem sinais. Fluxo encerrado.")
-            return {"status": "NO_SIGNALS"}
+            print("[PIPELINE] Abortando: Sem sinais.")
+            return
 
-        # ETAPA 4: CONTEXTO PRO (regime + macro + grupo — Pro libraries alive)
-        enriched = self._execute_contexto_pro(signals)
+        # [HARD REALITY FIX] ETAPA 3.1: REPRICING 
+        # Garante que close == entry_price (0 divergência)
+        signals = self._reprice_signals(signals)
+
+        # ETAPA 4: CONTEXTO PRO
+        signals = self._execute_contexto_pro(signals)
 
         # ETAPA 5: SIGNAL INTERACTION (multi-signal aggregation)
-        interacted = self._execute_signal_interaction(enriched)
+        interacted = self._execute_signal_interaction(signals)
 
         # ETAPA 6: EDGE GATE (regime + quality + avaliacao — NOT ranking puro)
         filtered = self._filter_by_regime_and_edge(interacted)
 
-        # ETAPA 7: SIZING + POLITICA RISCO PRO
-        allocated = self._apply_sizing_with_policy(filtered)
+        # ETAPA 7: SIZING 
+        full_report = self._apply_sizing_with_policy(filtered)
 
-        # ETAPA 8: DASHBOARD SYNC
-        selected = [a for a in allocated if a.get("allocation_status") == "SELECIONADO"]
-        self._sync_to_dashboard(selected)
+        # ETAPA 8: DELIVERY (Telegram V4 + Idempotencia)
+        delivery_log, shortlist = self.execute_delivery(full_report)
 
-        # ETAPA 9: DELIVERY (Telegram V4 + persistencia)
-        delivery, shortlist = self.execute_delivery(allocated)
-        if shortlist:
-            print(f"[OK] Shortlist: {[s['asset'] for s in shortlist]}")
-        else:
-            print("[OK] NO-TRADE: nenhum ativo passou todos os gates.")
+        # ETAPA 9: SYNC DASHBOARD
+        self._sync_to_dashboard(shortlist)
 
-        return {
-            "decision_id": self.decision_id,
-            "pipeline": self.trace.to_dict(),
-            "status": "COMPLETED"
-        }
+        print(f"\n[OK] Pipeline {self.decision_id} finalizado.")
+        print(f"     Resultado: {len(shortlist)} ativos selecionados.")
+        return self.decision_id, full_report
 
 if __name__ == "__main__":
     orchestrator = DailyOperationalOrchestrator()

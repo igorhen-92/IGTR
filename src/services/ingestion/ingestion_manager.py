@@ -46,6 +46,7 @@ class IngestionManager:
         start_date = end_date - datetime.timedelta(days=BASELINE_DAYS)
 
         logger.info(f"[IngestionManager] Institutional Sync Started ({len(instruments)} Asset Target)")
+        print(f"[SYNC] Iniciando Sincronização Institucional ({len(instruments)} ativos)...")
 
         # 1. Initialize Global Audit Trace (Rule 7)
         ingest_run = IngestRun(
@@ -88,7 +89,8 @@ class IngestionManager:
             h5_file_obj = h5py.File(HDF5_HML_PATH, 'a')
 
         with h5_file_obj as f:
-            for instrument in instruments:
+            for i, instrument in enumerate(instruments, 1):
+                print(f"[SYNC] [{i}/{len(instruments)}] Processando {instrument.ticker}...")
                 mandatory_success = False
                 bars_to_persist = []
 
@@ -133,6 +135,7 @@ class IngestionManager:
                     from src.services.data_quality.reconciliation_service import DataQualityReconciler
                     if DataQualityReconciler.validate_series_consistency(bars_to_persist):
                         self._persist_to_hdf5(f, instrument.ticker, bars_to_persist)
+                        print(f"  [OK] {instrument.ticker}: {len(bars_to_persist)} barras capturadas e persistidas.")
                         # Blueprint Hard Reality: Force Postgres Persistence to show market data isn't empty
                         try:
                             session.add_all(bars_to_persist)

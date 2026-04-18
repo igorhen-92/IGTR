@@ -15,6 +15,361 @@
         "TRIPLE_SCREEN_V4": {
             "status": "OFF",
             "capital_limit_brl": 30000
+        },
+        "S_W6_CEAB3_SHORT_373": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W2_BRFS3_SHORT_167": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W3_BBDC3_SHORT_373": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_RENT3_SHORT_394": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_ITUB4_SHORT_308": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W3_YDUQ3_LONG_106": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W3_BBAS3_SHORT_46": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_MGLU3_SHORT_239": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W6_RENT3_SHORT_480": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_VALE3_SHORT_278": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W6_YDUQ3_LONG_294": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_B3SA3_SHORT_104": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_BPAC11_SHORT_743": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W7_YDUQ3_LONG_89": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_YDUQ3_LONG_732": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_ABEV3_SHORT_189": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_WEGE3_SHORT_459": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W7_BPAC11_SHORT_514": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W6_ABEV3_SHORT_47": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_B3SA3_LONG_163": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W3_CEAB3_SHORT_08": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_YDUQ3_LONG_374": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W4_ITUB4_SHORT_626": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_BRAP4_SHORT_569": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W1_CCRO3_LONG_766": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_CCRO3_SHORT_456": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_ITUB4_SHORT_737": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W4_BRKM5_SHORT_757": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W2_BPAC11_SHORT_165": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_BRKM5_SHORT_314": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W4_RENT3_SHORT_634": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W8_CCRO3_SHORT_514": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W2_PETR4_SHORT_671": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W4_CCRO3_SHORT_439": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W2_BRFS3_SHORT_706": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W7_YDUQ3_LONG_481": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_CCRO3_LONG_792": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_RENT3_SHORT_674": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_MGLU3_SHORT_23": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_ABEV3_SHORT_330": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_CCRO3_SHORT_170": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_BBSE3_SHORT_17": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W3_VALE3_LONG_501": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W8_CCRO3_LONG_629": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W3_CEAB3_LONG_201": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W3_B3SA3_SHORT_53": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_BPAC11_LONG_284": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W5_YDUQ3_LONG_101": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_YDUQ3_LONG_577": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W8_BRFS3_SHORT_382": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_RENT3_SHORT_227": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_PETR4_SHORT_517": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_ITUB4_SHORT_404": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_PETR4_SHORT_201": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_CCRO3_SHORT_464": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W5_BBSE3_SHORT_348": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W6_YDUQ3_SHORT_152": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_BBDC4_SHORT_375": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_BRFS3_SHORT_662": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W4_BRKM5_SHORT_255": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W3_YDUQ3_LONG_294": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W3_ABEV3_SHORT_297": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_BBDC3_SHORT_414": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W8_MGLU3_SHORT_347": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W7_BRKM5_SHORT_383": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W1_BBDC3_SHORT_364": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W4_BBDC4_LONG_384": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W7_MGLU3_SHORT_586": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.182398"
+        },
+        "S_W6_YDUQ3_LONG_56": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "S_W2_ABEV3_SHORT_639": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
+        },
+        "V_IGTR_SWING_CORE_1_2": {
+            "status": "ON",
+            "type": "SWING",
+            "registered": "2026-04-18T03:32:03.180919"
         }
     },
     "modules": {

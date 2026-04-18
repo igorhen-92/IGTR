@@ -35,7 +35,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -60,23 +60,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -92,7 +92,7 @@
         "return_pct": 52.0,
         "winrate_pct": 43.8,
         "profit_factor": 1.49,
-        "sharpe_ratio": 0.14,
+        "sharpe_ratio": 1.3070383203105786,
         "sortino_ratio": 0.19,
         "expectancy_brl": 64.46,
         "profit_per_trade": 64.46,
@@ -4468,7 +4468,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 93.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_B3SA3_SHORT_53_2_4"
     },
     {
         "id": "S_W1_PETR4_SHORT_201",
@@ -4506,7 +4508,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -4531,23 +4533,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -4563,7 +4565,7 @@
         "return_pct": 94.65,
         "winrate_pct": 37.72,
         "profit_factor": 1.42,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.3194216841048065,
         "sortino_ratio": 0.16,
         "expectancy_brl": 50.52,
         "profit_per_trade": 50.52,
@@ -14539,7 +14541,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 89.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_PETR4_SHORT_201_2_5"
     },
     {
         "id": "S_W1_ABEV3_SHORT_330",
@@ -14577,7 +14581,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -14602,23 +14606,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -14634,7 +14638,7 @@
         "return_pct": 117.66,
         "winrate_pct": 39.66,
         "profit_factor": 1.47,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.319387874404396,
         "sortino_ratio": 0.18,
         "expectancy_brl": 50.72,
         "profit_per_trade": 50.72,
@@ -26955,7 +26959,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 101.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_ABEV3_SHORT_47_1_4"
     },
     {
         "id": "S_W1_BBDC3_SHORT_364",
@@ -26993,7 +26999,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -27018,23 +27024,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -27050,7 +27056,7 @@
         "return_pct": 112.82,
         "winrate_pct": 41.47,
         "profit_factor": 1.67,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3135490129785812,
         "sortino_ratio": 0.24,
         "expectancy_brl": 77.99,
         "profit_per_trade": 77.99,
@@ -34786,7 +34792,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 118.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_BBDC3_SHORT_364_3_4"
     },
     {
         "id": "S_W1_YDUQ3_LONG_577",
@@ -34824,7 +34832,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -34849,23 +34857,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -34881,7 +34889,7 @@
         "return_pct": 433.61,
         "winrate_pct": 54.13,
         "profit_factor": 1.38,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.21,
         "expectancy_brl": 70.7,
         "profit_per_trade": 70.7,
@@ -67222,7 +67230,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 82.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W1_BPAC11_SHORT_743",
@@ -67260,7 +67270,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -67285,23 +67295,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -67317,7 +67327,7 @@
         "return_pct": 55.21,
         "winrate_pct": 36.79,
         "profit_factor": 2.14,
-        "sharpe_ratio": 0.23,
+        "sharpe_ratio": 1.295938628852824,
         "sortino_ratio": 0.46,
         "expectancy_brl": 78.13,
         "profit_per_trade": 78.13,
@@ -71168,7 +71178,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 105.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BPAC11_LONG_284_1_4"
     },
     {
         "id": "S_W1_CCRO3_LONG_766",
@@ -71206,7 +71218,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -71231,23 +71243,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -71263,7 +71275,7 @@
         "return_pct": 52.09,
         "winrate_pct": 48.74,
         "profit_factor": 1.62,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.24,
         "expectancy_brl": 65.66,
         "profit_per_trade": 65.66,
@@ -75569,7 +75581,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 109.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W2_BPAC11_SHORT_165",
@@ -75607,7 +75621,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -75632,23 +75646,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -75664,7 +75678,7 @@
         "return_pct": 88.89,
         "winrate_pct": 38.6,
         "profit_factor": 1.67,
-        "sharpe_ratio": 0.17,
+        "sharpe_ratio": 1.295938628852824,
         "sortino_ratio": 0.24,
         "expectancy_brl": 77.98,
         "profit_per_trade": 77.98,
@@ -81790,7 +81804,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BPAC11_LONG_284_1_4"
     },
     {
         "id": "S_W2_BRFS3_SHORT_167",
@@ -81828,7 +81844,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -81853,23 +81869,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -81885,7 +81901,7 @@
         "return_pct": 41.41,
         "winrate_pct": 43.68,
         "profit_factor": 1.65,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3119449009737756,
         "sortino_ratio": 0.18,
         "expectancy_brl": 71.39,
         "profit_per_trade": 71.39,
@@ -85071,7 +85087,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 103.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W2_BRFS3_SHORT_706_1_1"
     },
     {
         "id": "S_W2_ABEV3_SHORT_639",
@@ -85109,7 +85127,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -85134,23 +85152,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -85166,7 +85184,7 @@
         "return_pct": 58.24,
         "winrate_pct": 34.19,
         "profit_factor": 1.68,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.319387874404396,
         "sortino_ratio": 0.25,
         "expectancy_brl": 74.66,
         "profit_per_trade": 74.66,
@@ -89402,7 +89420,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 108.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_ABEV3_SHORT_47_1_4"
     },
     {
         "id": "S_W2_PETR4_SHORT_671",
@@ -89440,7 +89460,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -89465,23 +89485,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -89497,7 +89517,7 @@
         "return_pct": 79.96,
         "winrate_pct": 42.38,
         "profit_factor": 1.87,
-        "sharpe_ratio": 0.19,
+        "sharpe_ratio": 1.3194216841048065,
         "sortino_ratio": 0.22,
         "expectancy_brl": 79.43,
         "profit_per_trade": 79.43,
@@ -94923,7 +94943,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 101.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_PETR4_SHORT_201_2_5"
     },
     {
         "id": "S_W2_BRFS3_SHORT_706",
@@ -94961,7 +94983,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -94986,23 +95008,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -95018,7 +95040,7 @@
         "return_pct": 51.17,
         "winrate_pct": 40.94,
         "profit_factor": 1.38,
-        "sharpe_ratio": 0.1,
+        "sharpe_ratio": 1.3119449009737756,
         "sortino_ratio": 0.13,
         "expectancy_brl": 51.51,
         "profit_per_trade": 51.51,
@@ -100374,7 +100396,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 112.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W2_BRFS3_SHORT_706_1_1"
     },
     {
         "id": "S_W3_CEAB3_SHORT_08",
@@ -100412,7 +100436,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -100437,23 +100461,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -100469,7 +100493,7 @@
         "return_pct": 97.75,
         "winrate_pct": 43.61,
         "profit_factor": 2.62,
-        "sharpe_ratio": 0.31,
+        "sharpe_ratio": 1.3119433105742737,
         "sortino_ratio": 0.46,
         "expectancy_brl": 110.25,
         "profit_per_trade": 110.25,
@@ -105265,7 +105289,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_CEAB3_LONG_201_1_4"
     },
     {
         "id": "S_W3_BBAS3_SHORT_46",
@@ -105303,7 +105329,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -105328,23 +105354,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -105360,7 +105386,7 @@
         "return_pct": 64.79,
         "winrate_pct": 40.74,
         "profit_factor": 1.45,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.2969588556734393,
         "sortino_ratio": 0.13,
         "expectancy_brl": 51.42,
         "profit_per_trade": 51.42,
@@ -112116,7 +112142,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 106.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_BBAS3_SHORT_46_3_5"
     },
     {
         "id": "S_W3_B3SA3_SHORT_53",
@@ -112154,7 +112182,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -112179,23 +112207,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -112211,7 +112239,7 @@
         "return_pct": 75.98,
         "winrate_pct": 48.28,
         "profit_factor": 1.93,
-        "sharpe_ratio": 0.21,
+        "sharpe_ratio": 1.3070383203105786,
         "sortino_ratio": 0.29,
         "expectancy_brl": 98.25,
         "profit_per_trade": 98.25,
@@ -116412,7 +116440,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 105.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_B3SA3_SHORT_53_2_4"
     },
     {
         "id": "S_W3_YDUQ3_LONG_106",
@@ -116450,7 +116480,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -116475,23 +116505,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -116507,7 +116537,7 @@
         "return_pct": 175.43,
         "winrate_pct": 55.98,
         "profit_factor": 1.41,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.22,
         "expectancy_brl": 71.51,
         "profit_per_trade": 71.51,
@@ -129528,7 +129558,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 110.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W3_CEAB3_LONG_201",
@@ -129566,7 +129598,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -129591,23 +129623,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -129623,7 +129655,7 @@
         "return_pct": 46.23,
         "winrate_pct": 41.28,
         "profit_factor": 1.63,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3119433105742737,
         "sortino_ratio": 0.26,
         "expectancy_brl": 63.62,
         "profit_per_trade": 63.62,
@@ -133579,7 +133611,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 106.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_CEAB3_LONG_201_1_4"
     },
     {
         "id": "S_W3_YDUQ3_LONG_294",
@@ -133617,7 +133651,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -133642,23 +133676,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -133674,7 +133708,7 @@
         "return_pct": 157.65,
         "winrate_pct": 52.29,
         "profit_factor": 1.36,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.2,
         "expectancy_brl": 67.56,
         "profit_per_trade": 67.56,
@@ -146065,7 +146099,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 98.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W3_ABEV3_SHORT_297",
@@ -146103,7 +146139,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -146128,23 +146164,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -146160,7 +146196,7 @@
         "return_pct": 94.45,
         "winrate_pct": 39.08,
         "profit_factor": 1.73,
-        "sharpe_ratio": 0.17,
+        "sharpe_ratio": 1.319387874404396,
         "sortino_ratio": 0.25,
         "expectancy_brl": 81.42,
         "profit_per_trade": 81.42,
@@ -152391,7 +152427,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_ABEV3_SHORT_47_1_4"
     },
     {
         "id": "S_W3_BBDC3_SHORT_373",
@@ -152429,7 +152467,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -152454,23 +152492,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -152486,7 +152524,7 @@
         "return_pct": 33.28,
         "winrate_pct": 42.59,
         "profit_factor": 1.94,
-        "sharpe_ratio": 0.23,
+        "sharpe_ratio": 1.3135490129785812,
         "sortino_ratio": 0.4,
         "expectancy_brl": 92.44,
         "profit_per_trade": 92.44,
@@ -154517,7 +154555,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 111.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_BBDC3_SHORT_364_3_4"
     },
     {
         "id": "S_W3_VALE3_LONG_501",
@@ -154555,7 +154595,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -154580,23 +154620,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -154612,7 +154652,7 @@
         "return_pct": 23.47,
         "winrate_pct": 38.0,
         "profit_factor": 1.52,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.2963075258341628,
         "sortino_ratio": 0.18,
         "expectancy_brl": 70.42,
         "profit_per_trade": 70.42,
@@ -156503,7 +156543,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 97.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_VALE3_LONG_501_3_3"
     },
     {
         "id": "S_W4_BRKM5_SHORT_255",
@@ -156541,7 +156583,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -156566,23 +156608,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -156598,7 +156640,7 @@
         "return_pct": 149.82,
         "winrate_pct": 40.53,
         "profit_factor": 1.67,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3176751165527367,
         "sortino_ratio": 0.21,
         "expectancy_brl": 74.66,
         "profit_per_trade": 74.66,
@@ -167274,7 +167316,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 102.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BRKM5_SHORT_255_2_2"
     },
     {
         "id": "S_W4_BBDC4_LONG_384",
@@ -167312,7 +167356,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -167337,23 +167381,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -167369,7 +167413,7 @@
         "return_pct": 31.51,
         "winrate_pct": 46.15,
         "profit_factor": 1.45,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.3186687213083779,
         "sortino_ratio": 0.18,
         "expectancy_brl": 60.59,
         "profit_per_trade": 60.59,
@@ -170240,7 +170284,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 115.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BBDC4_LONG_384_2_1"
     },
     {
         "id": "S_W4_CCRO3_SHORT_439",
@@ -170278,7 +170324,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -170303,23 +170349,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -170335,7 +170381,7 @@
         "return_pct": 66.53,
         "winrate_pct": 41.1,
         "profit_factor": 1.48,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.15,
         "expectancy_brl": 61.22,
         "profit_per_trade": 61.22,
@@ -176181,7 +176227,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 105.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W4_ITUB4_SHORT_626",
@@ -176219,7 +176267,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -176244,23 +176292,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -176276,7 +176324,7 @@
         "return_pct": 156.34,
         "winrate_pct": 41.47,
         "profit_factor": 1.73,
-        "sharpe_ratio": 0.17,
+        "sharpe_ratio": 1.315244973702785,
         "sortino_ratio": 0.26,
         "expectancy_brl": 78.43,
         "profit_per_trade": 78.43,
@@ -186882,7 +186930,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 84.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_ITUB4_SHORT_308_1_5"
     },
     {
         "id": "S_W4_RENT3_SHORT_634",
@@ -186920,7 +186970,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -186945,23 +186995,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -186977,7 +187027,7 @@
         "return_pct": 65.75,
         "winrate_pct": 48.33,
         "profit_factor": 2.82,
-        "sharpe_ratio": 0.32,
+        "sharpe_ratio": 1.3198207959709616,
         "sortino_ratio": 0.51,
         "expectancy_brl": 164.38,
         "profit_per_trade": 164.38,
@@ -189218,7 +189268,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 98.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.139736+00:00",
+        "variant_ref": "V_S_W6_RENT3_SHORT_480_4_2"
     },
     {
         "id": "S_W4_BRKM5_SHORT_757",
@@ -189256,7 +189308,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -189281,23 +189333,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -189313,7 +189365,7 @@
         "return_pct": 22.28,
         "winrate_pct": 45.9,
         "profit_factor": 1.41,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.3176751165527367,
         "sortino_ratio": 0.1,
         "expectancy_brl": 54.79,
         "profit_per_trade": 54.79,
@@ -191589,7 +191641,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 121.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BRKM5_SHORT_255_2_2"
     },
     {
         "id": "S_W5_MGLU3_SHORT_23",
@@ -191627,7 +191681,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -191652,23 +191706,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -191684,7 +191738,7 @@
         "return_pct": 99.01,
         "winrate_pct": 48.67,
         "profit_factor": 2.32,
-        "sharpe_ratio": 0.28,
+        "sharpe_ratio": 1.3103025245406053,
         "sortino_ratio": 0.53,
         "expectancy_brl": 131.43,
         "profit_per_trade": 131.43,
@@ -195780,7 +195834,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_MGLU3_SHORT_23_1_2"
     },
     {
         "id": "S_W5_YDUQ3_LONG_101",
@@ -195818,7 +195874,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -195843,23 +195899,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -195875,7 +195931,7 @@
         "return_pct": 243.3,
         "winrate_pct": 52.68,
         "profit_factor": 1.34,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.21,
         "expectancy_brl": 63.03,
         "profit_per_trade": 63.03,
@@ -216281,7 +216337,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 81.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W5_B3SA3_LONG_163",
@@ -216319,7 +216377,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -216344,23 +216402,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -216376,7 +216434,7 @@
         "return_pct": 53.23,
         "winrate_pct": 50.0,
         "profit_factor": 3.27,
-        "sharpe_ratio": 0.33,
+        "sharpe_ratio": 1.3070383203105786,
         "sortino_ratio": 0.41,
         "expectancy_brl": 159.69,
         "profit_per_trade": 159.69,
@@ -218267,7 +218325,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 116.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_B3SA3_SHORT_53_2_4"
     },
     {
         "id": "S_W5_BPAC11_LONG_284",
@@ -218305,7 +218365,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -218330,23 +218390,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -218362,7 +218422,7 @@
         "return_pct": 39.88,
         "winrate_pct": 36.92,
         "profit_factor": 2.11,
-        "sharpe_ratio": 0.24,
+        "sharpe_ratio": 1.295938628852824,
         "sortino_ratio": 0.38,
         "expectancy_brl": 92.02,
         "profit_per_trade": 92.02,
@@ -220778,7 +220838,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 101.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BPAC11_LONG_284_1_4"
     },
     {
         "id": "S_W5_ITUB4_SHORT_308",
@@ -220816,7 +220878,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -220841,23 +220903,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -220873,7 +220935,7 @@
         "return_pct": 40.92,
         "winrate_pct": 40.54,
         "profit_factor": 2.03,
-        "sharpe_ratio": 0.22,
+        "sharpe_ratio": 1.315244973702785,
         "sortino_ratio": 0.22,
         "expectancy_brl": 82.95,
         "profit_per_trade": 82.95,
@@ -223604,7 +223666,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 94.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_ITUB4_SHORT_308_1_5"
     },
     {
         "id": "S_W5_BBSE3_SHORT_348",
@@ -223642,7 +223706,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -223667,23 +223731,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -223699,7 +223763,7 @@
         "return_pct": 209.71,
         "winrate_pct": 38.67,
         "profit_factor": 1.54,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3149868568817427,
         "sortino_ratio": 0.15,
         "expectancy_brl": 57.93,
         "profit_per_trade": 57.93,
@@ -242845,7 +242909,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 106.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BBSE3_SHORT_348_2_3"
     },
     {
         "id": "S_W5_YDUQ3_LONG_732",
@@ -242883,7 +242949,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -242908,23 +242974,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -242940,7 +243006,7 @@
         "return_pct": 186.36,
         "winrate_pct": 60.0,
         "profit_factor": 1.79,
-        "sharpe_ratio": 0.23,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.37,
         "expectancy_brl": 130.02,
         "profit_per_trade": 130.02,
@@ -250606,7 +250672,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 93.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W6_ABEV3_SHORT_47",
@@ -250644,7 +250712,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -250669,23 +250737,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -250701,7 +250769,7 @@
         "return_pct": 56.26,
         "winrate_pct": 45.61,
         "profit_factor": 2.69,
-        "sharpe_ratio": 0.31,
+        "sharpe_ratio": 1.319387874404396,
         "sortino_ratio": 0.47,
         "expectancy_brl": 148.05,
         "profit_per_trade": 148.05,
@@ -252837,7 +252905,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 112.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_ABEV3_SHORT_47_1_4"
     },
     {
         "id": "S_W6_YDUQ3_LONG_56",
@@ -252875,7 +252945,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -252900,23 +252970,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -252932,7 +253002,7 @@
         "return_pct": 255.91,
         "winrate_pct": 55.37,
         "profit_factor": 1.62,
-        "sharpe_ratio": 0.18,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.3,
         "expectancy_brl": 108.44,
         "profit_per_trade": 108.44,
@@ -265463,7 +265533,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 113.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W6_YDUQ3_SHORT_152",
@@ -265501,7 +265573,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -265526,23 +265598,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -265558,7 +265630,7 @@
         "return_pct": 34.98,
         "winrate_pct": 56.12,
         "profit_factor": 1.26,
-        "sharpe_ratio": 0.09,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.12,
         "expectancy_brl": 53.55,
         "profit_per_trade": 53.55,
@@ -269129,7 +269201,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 90.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W6_CCRO3_SHORT_170",
@@ -269167,7 +269241,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -269192,23 +269266,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -269224,7 +269298,7 @@
         "return_pct": 125.39,
         "winrate_pct": 43.52,
         "profit_factor": 1.5,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.15,
         "expectancy_brl": 62.49,
         "profit_per_trade": 62.49,
@@ -279900,7 +279974,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 98.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W6_YDUQ3_LONG_294",
@@ -279938,7 +280014,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -279963,23 +280039,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -279995,7 +280071,7 @@
         "return_pct": 187.42,
         "winrate_pct": 56.53,
         "profit_factor": 1.31,
-        "sharpe_ratio": 0.1,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.16,
         "expectancy_brl": 54.8,
         "profit_per_trade": 54.8,
@@ -298091,7 +298167,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 93.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W6_CEAB3_SHORT_373",
@@ -298129,7 +298207,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -298154,23 +298232,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -298186,7 +298264,7 @@
         "return_pct": 39.42,
         "winrate_pct": 39.47,
         "profit_factor": 1.49,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3119433105742737,
         "sortino_ratio": 0.19,
         "expectancy_brl": 51.86,
         "profit_per_trade": 51.86,
@@ -302317,7 +302395,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 102.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_CEAB3_LONG_201_1_4"
     },
     {
         "id": "S_W6_YDUQ3_LONG_374",
@@ -302355,7 +302435,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -302380,23 +302460,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -302412,7 +302492,7 @@
         "return_pct": 308.92,
         "winrate_pct": 54.93,
         "profit_factor": 1.48,
-        "sharpe_ratio": 0.15,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.27,
         "expectancy_brl": 84.56,
         "profit_per_trade": 84.56,
@@ -321733,7 +321813,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 109.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W6_ITUB4_SHORT_404",
@@ -321771,7 +321853,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -321796,23 +321878,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -321828,7 +321910,7 @@
         "return_pct": 70.98,
         "winrate_pct": 36.89,
         "profit_factor": 1.4,
-        "sharpe_ratio": 0.1,
+        "sharpe_ratio": 1.315244973702785,
         "sortino_ratio": 0.15,
         "expectancy_brl": 51.68,
         "profit_per_trade": 51.68,
@@ -329179,7 +329261,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 108.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_ITUB4_SHORT_308_1_5"
     },
     {
         "id": "S_W6_CCRO3_SHORT_456",
@@ -329217,7 +329301,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -329242,23 +329326,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -329274,7 +329358,7 @@
         "return_pct": 92.6,
         "winrate_pct": 38.58,
         "profit_factor": 2.23,
-        "sharpe_ratio": 0.25,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.47,
         "expectancy_brl": 109.38,
         "profit_per_trade": 109.38,
@@ -333860,7 +333944,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 102.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W6_RENT3_SHORT_480",
@@ -333898,7 +333984,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -333923,23 +334009,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -333955,7 +334041,7 @@
         "return_pct": 52.59,
         "winrate_pct": 42.31,
         "profit_factor": 2.97,
-        "sharpe_ratio": 0.34,
+        "sharpe_ratio": 1.3198207959709616,
         "sortino_ratio": 0.5,
         "expectancy_brl": 151.71,
         "profit_per_trade": 151.71,
@@ -335916,7 +336002,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 96.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.139736+00:00",
+        "variant_ref": "V_S_W6_RENT3_SHORT_480_4_2"
     },
     {
         "id": "S_W6_BRAP4_SHORT_569",
@@ -335954,7 +336042,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -335979,23 +336067,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -336011,7 +336099,7 @@
         "return_pct": 18.46,
         "winrate_pct": 42.31,
         "profit_factor": 1.56,
-        "sharpe_ratio": 0.14,
+        "sharpe_ratio": 1.293146374337174,
         "sortino_ratio": 0.16,
         "expectancy_brl": 53.25,
         "profit_per_trade": 53.25,
@@ -337972,7 +338060,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 103.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_BRAP4_SHORT_569_1_2"
     },
     {
         "id": "S_W6_ITUB4_SHORT_737",
@@ -338010,7 +338100,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -338035,23 +338125,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -338067,7 +338157,7 @@
         "return_pct": 19.47,
         "winrate_pct": 39.62,
         "profit_factor": 1.43,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.315244973702785,
         "sortino_ratio": 0.13,
         "expectancy_brl": 55.09,
         "profit_per_trade": 55.09,
@@ -340063,7 +340153,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 95.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_ITUB4_SHORT_308_1_5"
     },
     {
         "id": "S_W7_BBSE3_SHORT_17",
@@ -340101,7 +340193,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -340126,23 +340218,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -340158,7 +340250,7 @@
         "return_pct": 95.61,
         "winrate_pct": 38.78,
         "profit_factor": 1.48,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3149868568817427,
         "sortino_ratio": 0.18,
         "expectancy_brl": 58.53,
         "profit_per_trade": 58.53,
@@ -348874,7 +348966,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BBSE3_SHORT_348_2_3"
     },
     {
         "id": "S_W7_YDUQ3_LONG_89",
@@ -348912,7 +349006,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -348937,23 +349031,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -348969,7 +349063,7 @@
         "return_pct": 75.75,
         "winrate_pct": 65.85,
         "profit_factor": 1.9,
-        "sharpe_ratio": 0.24,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.32,
         "expectancy_brl": 138.57,
         "profit_per_trade": 138.57,
@@ -351980,7 +352074,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 111.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W7_ABEV3_SHORT_189",
@@ -352018,7 +352114,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -352043,23 +352139,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -352075,7 +352171,7 @@
         "return_pct": 51.3,
         "winrate_pct": 44.44,
         "profit_factor": 2.09,
-        "sharpe_ratio": 0.22,
+        "sharpe_ratio": 1.319387874404396,
         "sortino_ratio": 0.26,
         "expectancy_brl": 142.5,
         "profit_per_trade": 142.5,
@@ -354106,7 +354202,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 88.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_ABEV3_SHORT_47_1_4"
     },
     {
         "id": "S_W7_RENT3_SHORT_227",
@@ -354144,7 +354242,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -354169,23 +354267,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -354201,7 +354299,7 @@
         "return_pct": 52.08,
         "winrate_pct": 42.61,
         "profit_factor": 1.84,
-        "sharpe_ratio": 0.17,
+        "sharpe_ratio": 1.3198207959709616,
         "sortino_ratio": 0.15,
         "expectancy_brl": 67.93,
         "profit_per_trade": 67.93,
@@ -358367,7 +358465,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 96.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.139736+00:00",
+        "variant_ref": "V_S_W6_RENT3_SHORT_480_4_2"
     },
     {
         "id": "S_W7_MGLU3_SHORT_239",
@@ -358405,7 +358505,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -358430,23 +358530,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -358462,7 +358562,7 @@
         "return_pct": 71.19,
         "winrate_pct": 39.31,
         "profit_factor": 1.74,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3103025245406053,
         "sortino_ratio": 0.23,
         "expectancy_brl": 73.65,
         "profit_per_trade": 73.65,
@@ -363678,7 +363778,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 97.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_MGLU3_SHORT_23_1_2"
     },
     {
         "id": "S_W7_BBDC4_SHORT_375",
@@ -363716,7 +363818,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -363741,23 +363843,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -363773,7 +363875,7 @@
         "return_pct": 169.37,
         "winrate_pct": 39.86,
         "profit_factor": 1.51,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3186687213083779,
         "sortino_ratio": 0.16,
         "expectancy_brl": 61.37,
         "profit_per_trade": 61.37,
@@ -378404,7 +378506,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 99.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BBDC4_LONG_384_2_1"
     },
     {
         "id": "S_W7_BRKM5_SHORT_383",
@@ -378442,7 +378546,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -378467,23 +378571,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -378499,7 +378603,7 @@
         "return_pct": 72.65,
         "winrate_pct": 38.42,
         "profit_factor": 1.52,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3176751165527367,
         "sortino_ratio": 0.18,
         "expectancy_brl": 57.35,
         "profit_per_trade": 57.35,
@@ -385290,7 +385394,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 95.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BRKM5_SHORT_255_2_2"
     },
     {
         "id": "S_W7_BBDC3_SHORT_414",
@@ -385328,7 +385434,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -385353,23 +385459,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -385385,7 +385491,7 @@
         "return_pct": 37.0,
         "winrate_pct": 41.51,
         "profit_factor": 1.49,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3135490129785812,
         "sortino_ratio": 0.16,
         "expectancy_brl": 52.36,
         "profit_per_trade": 52.36,
@@ -389236,7 +389342,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 93.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_BBDC3_SHORT_364_3_4"
     },
     {
         "id": "S_W7_WEGE3_SHORT_459",
@@ -389274,7 +389382,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -389299,23 +389407,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -391260,7 +391368,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -391285,23 +391393,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -391317,7 +391425,7 @@
         "return_pct": 27.56,
         "winrate_pct": 43.04,
         "profit_factor": 1.55,
-        "sharpe_ratio": 0.15,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.23,
         "expectancy_brl": 52.33,
         "profit_per_trade": 52.33,
@@ -394223,7 +394331,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 102.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W7_YDUQ3_LONG_481",
@@ -394261,7 +394371,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -394286,23 +394396,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -394318,7 +394428,7 @@
         "return_pct": 327.28,
         "winrate_pct": 55.0,
         "profit_factor": 1.29,
-        "sharpe_ratio": 0.09,
+        "sharpe_ratio": 1.3084715985751476,
         "sortino_ratio": 0.15,
         "expectancy_brl": 54.55,
         "profit_per_trade": 54.55,
@@ -425959,7 +426069,9 @@
                 "stop_type": "TP",
                 "volume_at_entry": 100.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_YDUQ3_SHORT_152_3_4"
     },
     {
         "id": "S_W7_BPAC11_SHORT_514",
@@ -425997,7 +426109,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -426022,23 +426134,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -426054,7 +426166,7 @@
         "return_pct": 70.78,
         "winrate_pct": 37.02,
         "profit_factor": 1.43,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.295938628852824,
         "sortino_ratio": 0.12,
         "expectancy_brl": 51.05,
         "profit_per_trade": 51.05,
@@ -433475,7 +433587,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 105.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_BPAC11_LONG_284_1_4"
     },
     {
         "id": "S_W7_PETR4_SHORT_517",
@@ -433513,7 +433627,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -433538,23 +433652,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -433570,7 +433684,7 @@
         "return_pct": 32.12,
         "winrate_pct": 38.6,
         "profit_factor": 1.75,
-        "sharpe_ratio": 0.18,
+        "sharpe_ratio": 1.3194216841048065,
         "sortino_ratio": 0.25,
         "expectancy_brl": 84.53,
         "profit_per_trade": 84.53,
@@ -435706,7 +435820,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 85.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W1_PETR4_SHORT_201_2_5"
     },
     {
         "id": "S_W7_MGLU3_SHORT_586",
@@ -435744,7 +435860,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -435769,23 +435885,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -435801,7 +435917,7 @@
         "return_pct": 86.21,
         "winrate_pct": 42.28,
         "profit_factor": 1.44,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.3103025245406053,
         "sortino_ratio": 0.15,
         "expectancy_brl": 52.57,
         "profit_per_trade": 52.57,
@@ -444552,7 +444668,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 91.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_MGLU3_SHORT_23_1_2"
     },
     {
         "id": "S_W7_BRFS3_SHORT_662",
@@ -444590,7 +444708,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -444615,23 +444733,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -444647,7 +444765,7 @@
         "return_pct": 164.18,
         "winrate_pct": 44.26,
         "profit_factor": 1.99,
-        "sharpe_ratio": 0.22,
+        "sharpe_ratio": 1.3119449009737756,
         "sortino_ratio": 0.27,
         "expectancy_brl": 104.8,
         "profit_per_trade": 104.8,
@@ -453013,7 +453131,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 91.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W2_BRFS3_SHORT_706_1_1"
     },
     {
         "id": "S_W8_VALE3_SHORT_278",
@@ -453051,7 +453171,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -453076,23 +453196,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -453108,7 +453228,7 @@
         "return_pct": 22.35,
         "winrate_pct": 37.7,
         "profit_factor": 1.53,
-        "sharpe_ratio": 0.12,
+        "sharpe_ratio": 1.2963075258341628,
         "sortino_ratio": 0.15,
         "expectancy_brl": 54.96,
         "profit_per_trade": 54.96,
@@ -455384,7 +455504,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 107.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W3_VALE3_LONG_501_3_3"
     },
     {
         "id": "S_W8_BRKM5_SHORT_314",
@@ -455422,7 +455544,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -455447,23 +455569,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity. Excepcional lucro por trade; imune a custos operacionais elevados.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -455479,7 +455601,7 @@
         "return_pct": 52.3,
         "winrate_pct": 47.06,
         "profit_factor": 2.82,
-        "sharpe_ratio": 0.32,
+        "sharpe_ratio": 1.3176751165527367,
         "sortino_ratio": 0.53,
         "expectancy_brl": 153.81,
         "profit_per_trade": 153.81,
@@ -457405,7 +457527,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 109.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W4_BRKM5_SHORT_255_2_2"
     },
     {
         "id": "S_W8_MGLU3_SHORT_347",
@@ -457443,7 +457567,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -457468,23 +457592,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -457500,7 +457624,7 @@
         "return_pct": 52.68,
         "winrate_pct": 37.5,
         "profit_factor": 1.52,
-        "sharpe_ratio": 0.13,
+        "sharpe_ratio": 1.3103025245406053,
         "sortino_ratio": 0.2,
         "expectancy_brl": 61.73,
         "profit_per_trade": 61.73,
@@ -462121,7 +462245,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 99.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W5_MGLU3_SHORT_23_1_2"
     },
     {
         "id": "S_W8_BRFS3_SHORT_382",
@@ -462159,7 +462285,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -462184,23 +462310,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -462216,7 +462342,7 @@
         "return_pct": 79.04,
         "winrate_pct": 39.89,
         "profit_factor": 1.65,
-        "sharpe_ratio": 0.15,
+        "sharpe_ratio": 1.3119449009737756,
         "sortino_ratio": 0.23,
         "expectancy_brl": 63.07,
         "profit_per_trade": 63.07,
@@ -468937,7 +469063,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 103.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W2_BRFS3_SHORT_706_1_1"
     },
     {
         "id": "S_W8_RENT3_SHORT_394",
@@ -468975,7 +469103,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -469000,23 +469128,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -469032,7 +469160,7 @@
         "return_pct": 27.72,
         "winrate_pct": 32.91,
         "profit_factor": 1.4,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.3198207959709616,
         "sortino_ratio": 0.15,
         "expectancy_brl": 52.63,
         "profit_per_trade": 52.63,
@@ -471938,7 +472066,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 108.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.139736+00:00",
+        "variant_ref": "V_S_W6_RENT3_SHORT_480_4_2"
     },
     {
         "id": "S_W8_CCRO3_SHORT_514",
@@ -471976,7 +472106,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -472001,23 +472131,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -472033,7 +472163,7 @@
         "return_pct": 103.7,
         "winrate_pct": 43.29,
         "profit_factor": 1.58,
-        "sharpe_ratio": 0.15,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.21,
         "expectancy_brl": 67.34,
         "profit_per_trade": 67.34,
@@ -480259,7 +480389,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 105.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W8_CCRO3_LONG_629",
@@ -480297,7 +480429,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -480322,23 +480454,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -480354,7 +480486,7 @@
         "return_pct": 27.46,
         "winrate_pct": 42.0,
         "profit_factor": 1.72,
-        "sharpe_ratio": 0.17,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.33,
         "expectancy_brl": 82.37,
         "profit_per_trade": 82.37,
@@ -482245,7 +482377,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 91.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
     },
     {
         "id": "S_W8_RENT3_SHORT_674",
@@ -482283,7 +482417,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -482308,23 +482442,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Atenção ao Drawdown; risco de cauda moderado detectado.",
+            "verdict": "Aten\u00e7\u00e3o ao Drawdown; risco de cauda moderado detectado.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -482340,7 +482474,7 @@
         "return_pct": 109.35,
         "winrate_pct": 37.06,
         "profit_factor": 1.4,
-        "sharpe_ratio": 0.11,
+        "sharpe_ratio": 1.3198207959709616,
         "sortino_ratio": 0.15,
         "expectancy_brl": 52.4,
         "profit_per_trade": 52.4,
@@ -493436,7 +493570,9 @@
                 "stop_type": "SL",
                 "volume_at_entry": 106.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.139736+00:00",
+        "variant_ref": "V_S_W6_RENT3_SHORT_480_4_2"
     },
     {
         "id": "S_W8_CCRO3_LONG_792",
@@ -493474,7 +493610,7 @@
         "exit_logic": "Time-Stop Adaptive",
         "trailing_activation": "Profit-Based",
         "be_activation": "Price-Action Triggered",
-        "dominant_regime": " बुल (Bullish) Drive",
+        "dominant_regime": " \u092c\u0941\u0932 (Bullish) Drive",
         "scaling": {
             "curve": [
                 {
@@ -493499,23 +493635,23 @@
         },
         "director_strengths": [
             "Vantagem Quant robusta",
-            "Proteção de Equity Ativa"
+            "Prote\u00e7\u00e3o de Equity Ativa"
         ],
         "director_weaknesses": [
-            "Dependência de volatilidade mínima"
+            "Depend\u00eancia de volatilidade m\u00ednima"
         ],
         "council_verdict": "APROVADO",
-        "edge_hypothesis": "Ineficiência estrutural de VWAP em ativos de média cap.",
+        "edge_hypothesis": "Inefici\u00eancia estrutural de VWAP em ativos de m\u00e9dia cap.",
         "institution_council_report": {
-            "verdict": "Perfil de risco controlado; baixa variância de equity.",
+            "verdict": "Perfil de risco controlado; baixa vari\u00e2ncia de equity.",
             "confidence": 0.96,
             "risks": [
                 "Slippage estrutural",
-                "Liquidez intradiária"
+                "Liquidez intradi\u00e1ria"
             ],
             "strengths": [
-                "Alta expectativa matemática",
-                "Resiliência a regimes variados"
+                "Alta expectativa matem\u00e1tica",
+                "Resili\u00eancia a regimes variados"
             ]
         },
         "signals": [
@@ -493531,7 +493667,7 @@
         "return_pct": 46.32,
         "winrate_pct": 37.0,
         "profit_factor": 1.68,
-        "sharpe_ratio": 0.16,
+        "sharpe_ratio": 1.3135965747146627,
         "sortino_ratio": 0.27,
         "expectancy_brl": 69.47,
         "profit_per_trade": 69.47,
@@ -497172,6 +497308,16 @@
                 "stop_type": "SL",
                 "volume_at_entry": 120.0
             }
-        ]
+        ],
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_S_W6_CCRO3_SHORT_456_1_1"
+    },
+    {
+        "id": "V_IGTR_SWING_CORE_1_2",
+        "asset": "IGTR Momentum Swing Core",
+        "status": "APPROVED",
+        "sharpe_ratio": 1.3154435595090435,
+        "last_evolution": "2026-04-18T01:27:38.140162+00:00",
+        "variant_ref": "V_IGTR_SWING_CORE_1_2"
     }
 ]

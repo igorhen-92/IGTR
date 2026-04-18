@@ -1,0 +1,318 @@
+﻿TIMESTAMP EXECUCAO: 2026-04-17T21:49:00.830372+00:00
+DB HOST: dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com
+DB NAME: igtr_postgres
+
+======================================================================
+  B2-01: SCHEMA ingest_runs
+  SQL: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'ingest_runs' ORDER BY ordinal_position
+======================================================================
+  COLUMNS: ['column_name', 'data_type']
+  ROWS: 11
+  [0] ('id', 'integer')
+  [1] ('provider_id', 'character varying')
+  [2] ('started_at', 'timestamp with time zone')
+  [3] ('finished_at', 'timestamp with time zone')
+  [4] ('status', 'character varying')
+  [5] ('rows_ingested', 'integer')
+  [6] ('errors_count', 'integer')
+  [7] ('metadata_json', 'json')
+  [8] ('created_at', 'timestamp with time zone')
+  [9] ('updated_at', 'timestamp with time zone')
+  [10] ('provider_priority', 'json')
+
+======================================================================
+  B2-02: COUNT market_bars
+  SQL: SELECT COUNT(*) FROM market_bars
+======================================================================
+  COLUMNS: ['count']
+  ROWS: 1
+  [0] (345648,)
+
+======================================================================
+  B2-03: MIN/MAX time market_bars
+  SQL: SELECT MIN(time), MAX(time) FROM market_bars
+======================================================================
+  COLUMNS: ['min', 'max']
+  ROWS: 1
+  [0] (datetime.datetime(2023, 5, 15, 13, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-04: DISTINCT instruments market_bars
+  SQL: SELECT COUNT(DISTINCT instrument_id) FROM market_bars
+======================================================================
+  COLUMNS: ['count']
+  ROWS: 1
+  [0] (68,)
+
+======================================================================
+  B2-05: COUNT ingest_runs
+  SQL: SELECT COUNT(*) FROM ingest_runs
+======================================================================
+  COLUMNS: ['count']
+  ROWS: 1
+  [0] (11,)
+
+======================================================================
+  B2-06: TAIL ingest_runs
+  SQL: SELECT id, provider_id, started_at, finished_at, status, rows_ingested, errors_count, provider_priority FROM ingest_runs ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'provider_id', 'started_at', 'finished_at', 'status', 'rows_ingested', 'errors_count', 'provider_priority']
+  ROWS: 5
+  [0] (14, 'yfinance', datetime.datetime(2026, 4, 17, 21, 35, 44, 296754, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 38, 43, 596480, tzinfo=datetime.timezone.utc), 'partial', 0, 68, None)
+  [1] (13, 'yfinance', datetime.datetime(2026, 4, 17, 21, 29, 50, 622164, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 32, 46, 898795, tzinfo=datetime.timezone.utc), 'partial', 0, 68, None)
+  [2] (12, 'yfinance', datetime.datetime(2026, 4, 17, 21, 25, 6, 584634, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 28, 3, 52290, tzinfo=datetime.timezone.utc), 'partial', 0, 68, None)
+  [3] (11, 'yfinance', datetime.datetime(2026, 4, 17, 21, 21, 2, 103055, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 23, 56, 787415, tzinfo=datetime.timezone.utc), 'partial', 0, 68, None)
+  [4] (10, 'yfinance', datetime.datetime(2026, 4, 17, 21, 17, 21, 421674, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 20, 16, 999306, tzinfo=datetime.timezone.utc), 'partial', 0, 68, None)
+
+======================================================================
+  B2-07: TAIL market_bars
+  SQL: SELECT instrument_id, time, timeframe, open, high, low, close, volume, source FROM market_bars ORDER BY time DESC LIMIT 5
+======================================================================
+  COLUMNS: ['instrument_id', 'time', 'timeframe', 'open', 'high', 'low', 'close', 'volume', 'source']
+  ROWS: 5
+  [0] (12, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('11.81000042'), Decimal('11.82999992'), Decimal('11.76000023'), Decimal('11.80000019'), Decimal('419400.00000000'), 'pg_direct')
+  [1] (10, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('49.79999924'), Decimal('49.90000153'), Decimal('49.61999893'), Decimal('49.86999893'), Decimal('1539600.00000000'), 'pg_direct')
+  [2] (79, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('20.53000069'), Decimal('20.55999947'), Decimal('20.37000084'), Decimal('20.46999931'), Decimal('77400.00000000'), 'pg_direct')
+  [3] (78, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('41.68999863'), Decimal('41.70000076'), Decimal('41.59999847'), Decimal('41.68000031'), Decimal('537900.00000000'), 'pg_direct')
+  [4] (77, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), '1h', Decimal('33.97000122'), Decimal('34.09999847'), Decimal('33.90999985'), Decimal('34.09999847'), Decimal('1487300.00000000'), 'pg_direct')
+
+======================================================================
+  B2-08: decision_runs TAIL
+  SQL: SELECT * FROM decision_runs ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'timestamp', 'setup_version_id', 'execution_interval', 'execution_mode', 'universe_id', 'system_state', 'run_status', 'correlation_id', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), 1, '1h', 'PROD', None, None, 'success', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-09: decisions TAIL
+  SQL: SELECT * FROM decisions ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'decision_run_id', 'instrument_id', 'setup_version_id', 'score_final', 'classificacao', 'confidence', 'action_type', 'trade_box_json', 'explanation_json', 'risk_summary_json', 'ranking_position', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, 4, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 10, None, 0.95, 'TOP_RANK', None, 'BUY', None, None, None, None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-10: ranking_snapshots TAIL
+  SQL: SELECT * FROM ranking_snapshots ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'decision_run_id', 'instrument_id', 'ranking_type', 'ranking_position', 'score_final', 'rank_change', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, 4, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 10, 'UNIVERSAL', 1, 0.95, None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-11: report_snapshots TAIL
+  SQL: SELECT * FROM report_snapshots ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'decision_run_id', 'report_type', 'channel', 'rendered_payload', 'sent_at', 'delivery_status', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, 4, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 'TELEGRAM_BUY', 'TG', {}, None, 'SENT', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-12: telegram_deliveries TAIL
+  SQL: SELECT * FROM telegram_deliveries ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'decision_run_id', 'report_snapshot_id', 'request_payload', 'response_payload', 'retry_count', 'final_status', 'completed_at', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, 4, 4, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 3, 3, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 2, 2, None, None, 0, 'SUCCESS', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-13: positions TAIL
+  SQL: SELECT * FROM positions ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'instrument_id', 'setup_version_id', 'origin_decision_id', 'opened_at', 'entry_price', 'stop_price', 'target_json', 'current_state', 'trade_status', 'created_at', 'updated_at']
+  ROWS: 3
+  [0] (4, 10, None, 4, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 10, None, 3, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 10, None, 2, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), 150.0, None, None, 'PROFIT', 'ABERTO', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-14: closed_trades TAIL
+  SQL: SELECT * FROM closed_trades ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'position_id', 'closed_at', 'exit_price', 'pnl', 'pnl_r', 'hold_time', 'close_reason', 'created_at', 'updated_at']
+  ROWS: 0
+
+======================================================================
+  B2-15: test_runs TAIL
+  SQL: SELECT * FROM test_runs ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'suite_name', 'started_at', 'finished_at', 'run_status', 'environment', 'version_reference', 'created_at', 'updated_at']
+  ROWS: 4
+  [0] (4, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc))
+  [1] (3, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc))
+  [2] (2, 'LAB Evolution Wave 1', datetime.datetime(2026, 4, 16, 11, 16, 39, 783399, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 47, 692283, tzinfo=datetime.timezone.utc), 'PASSED', 'LAB_LOCAL', None, datetime.datetime(2026, 4, 16, 11, 16, 39, 783399, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 16, 40, 615926, tzinfo=datetime.timezone.utc))
+  [3] (1, 'Audit Blueprint', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), None, 'PASSED', 'PROD_RENDER', None, datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  B2-16: validation_reports TAIL
+  SQL: SELECT * FROM validation_reports ORDER BY id DESC LIMIT 5
+======================================================================
+  COLUMNS: ['id', 'report_type', 'generated_at', 'environment', 'version_reference', 'summary_status', 'report_payload', 'created_at', 'updated_at']
+  ROWS: 0
+
+======================================================================
+  GLOBAL: ALL TABLE COUNTS
+  SQL: SELECT 'setups' as t, COUNT(*) FROM setups
+            UNION ALL SELECT 'setup_versions', COUNT(*) FROM setup_versions
+            UNION ALL SELECT 'setup_metrics', COUNT(*) FROM setup_metrics
+       ...
+======================================================================
+  COLUMNS: ['t', 'count']
+  ROWS: 20
+  [0] ('closed_trades', 0)
+  [1] ('decision_runs', 3)
+  [2] ('decisions', 3)
+  [3] ('evolution_variants', 1040)
+  [4] ('evolution_waves', 208)
+  [5] ('governance_decisions', 52)
+  [6] ('ingest_runs', 11)
+  [7] ('instruments', 70)
+  [8] ('market_bars', 345648)
+  [9] ('pipeline_runs', 3)
+  [10] ('positions', 3)
+  [11] ('ranking_snapshots', 3)
+  [12] ('report_snapshots', 3)
+  [13] ('setup_metrics', 1067)
+  [14] ('setups', 71)
+  [15] ('setup_versions', 76)
+  [16] ('system_changes_log', 81)
+  [17] ('telegram_deliveries', 3)
+  [18] ('test_runs', 4)
+  [19] ('validation_reports', 0)
+
+======================================================================
+  HEALTH-01: Freshness Check (max time vs now)
+  SQL: SELECT MAX(time) as max_time, NOW() as db_now, NOW() - MAX(time) as staleness FROM market_bars
+======================================================================
+  COLUMNS: ['max_time', 'db_now', 'staleness']
+  ROWS: 1
+  [0] (datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 49, 1, 141035, tzinfo=datetime.timezone.utc), datetime.timedelta(days=2, seconds=10141, microseconds=141035))
+
+======================================================================
+  HEALTH-02: Barras por instrumento (top 10)
+  SQL: SELECT i.ticker, COUNT(mb.id) as bar_count, MAX(mb.time) as latest FROM market_bars mb JOIN instruments i ON mb.instrument_id = i.id GROUP BY i.ticker ORDER BY bar_count DESC LIMIT 10
+======================================================================
+  COLUMNS: ['ticker', 'bar_count', 'latest']
+  ROWS: 10
+  [0] ('ITUB4', 5096, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [1] ('ALPA4', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [2] ('BBDC4', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [3] ('B3SA3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [4] ('BBAS3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [5] ('BBDC3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [6] ('ASAI3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [7] ('BBSE3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [8] ('BPAC11', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [9] ('ABEV3', 5095, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  HEALTH-03: Barras por instrumento (bottom 10)
+  SQL: SELECT i.ticker, COUNT(mb.id) as bar_count, MAX(mb.time) as latest FROM market_bars mb JOIN instruments i ON mb.instrument_id = i.id GROUP BY i.ticker ORDER BY bar_count ASC LIMIT 10
+======================================================================
+  COLUMNS: ['ticker', 'bar_count', 'latest']
+  ROWS: 10
+  [0] ('ALOS3', 4295, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [1] ('RDOR3', 5093, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [2] ('LREN3', 5093, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [3] ('VALE3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [4] ('MILS3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [5] ('TEND3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [6] ('CEAB3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [7] ('HAPV3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [8] ('PRIO3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+  [9] ('VAMO3', 5094, datetime.datetime(2026, 4, 15, 19, 0, tzinfo=datetime.timezone.utc))
+
+======================================================================
+  HEALTH-04: Ultimo ingest_run com detalhes
+  SQL: SELECT id, provider_id, started_at, finished_at, status, rows_ingested, errors_count, metadata_json, provider_priority FROM ingest_runs ORDER BY started_at DESC LIMIT 1
+======================================================================
+  COLUMNS: ['id', 'provider_id', 'started_at', 'finished_at', 'status', 'rows_ingested', 'errors_count', 'metadata_json', 'provider_priority']
+  ROWS: 1
+  [0] (14, 'yfinance', datetime.datetime(2026, 4, 17, 21, 35, 44, 296754, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 4, 17, 21, 38, 43, 596480, tzinfo=datetime.timezone.utc), 'partial', 0, 68, {'total_instruments_requested': 68, 'requested_start_date': '2024-05-17T18:35:44.296369-03:00', 'requested_end_date': '2026-04-17T18:35:44.296369-03:00'}, None)
+
+======================================================================
+  CRON-01: Pipeline runs recentes (evidencia de cron)
+  SQL: SELECT id, pipeline_name, started_at, finished_at, status, records_processed, correlation_id FROM pipeline_runs ORDER BY started_at DESC LIMIT 10
+======================================================================
+  COLUMNS: ['id', 'pipeline_name', 'started_at', 'finished_at', 'status', 'records_processed', 'correlation_id']
+  ROWS: 3
+  [0] (7, 'mock_pipeline', datetime.datetime(2026, 4, 16, 11, 33, 6, 484106, tzinfo=datetime.timezone.utc), None, 'success', 1, 'audit_run')
+  [1] (6, 'mock_pipeline', datetime.datetime(2026, 4, 16, 11, 16, 55, 657012, tzinfo=datetime.timezone.utc), None, 'success', 1, 'audit_run')
+  [2] (5, 'mock_pipeline', datetime.datetime(2026, 4, 16, 11, 13, 3, 673362, tzinfo=datetime.timezone.utc), None, 'success', 1, 'audit_run')
+
+======================================================================
+  CRON-02: Ingest runs por dia (evidencia de recorrencia)
+  SQL: SELECT DATE(started_at) as dia, COUNT(*) as runs FROM ingest_runs GROUP BY DATE(started_at) ORDER BY dia DESC LIMIT 10
+======================================================================
+  COLUMNS: ['dia', 'runs']
+  ROWS: 2
+  [0] (datetime.date(2026, 4, 17), 8)
+  [1] (datetime.date(2026, 4, 16), 3)
+
+======================================================================
+  SCHEMA: ALL TABLES
+  SQL: SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name
+======================================================================
+  COLUMNS: ['table_name']
+  ROWS: 46
+  [0] ('advisory_results',)
+  [1] ('ai_request_logs',)
+  [2] ('architecture_decision_records',)
+  [3] ('asset_states',)
+  [4] ('closed_trades',)
+  [5] ('daily_operational_decisions',)
+  [6] ('decision_records',)
+  [7] ('decision_runs',)
+  [8] ('decisions',)
+  [9] ('dplus1_reviews',)
+  [10] ('evolution_jobs',)
+  [11] ('evolution_variants',)
+  [12] ('evolution_wave_results',)
+  [13] ('evolution_waves',)
+  [14] ('execution_configs',)
+  [15] ('execution_quality',)
+  [16] ('feedback_results',)
+  [17] ('governance_decisions',)
+  [18] ('ingest_runs',)
+  [19] ('instruments',)
+  [20] ('market_bars',)
+  [21] ('market_context_snapshots',)
+  [22] ('markets',)
+  [23] ('metric_contracts',)
+  [24] ('metric_registry',)
+  [25] ('non_trade_rankings',)
+  [26] ('pipeline_runs',)
+  [27] ('positions',)
+  [28] ('provider_logs',)
+  [29] ('quote_snapshots',)
+  [30] ('ranking_snapshots',)
+  [31] ('report_snapshots',)
+  [32] ('score_results',)
+  [33] ('sector_context',)
+  [34] ('setup_metrics',)
+  [35] ('setup_radar_bindings',)
+  [36] ('setup_versions',)
+  [37] ('setups',)
+  [38] ('signal_results',)
+  [39] ('system_changes_log',)
+  [40] ('task_runs',)
+  [41] ('telegram_deliveries',)
+  [42] ('test_runs',)
+  [43] ('universe_instruments',)
+  [44] ('universes',)
+  [45] ('validation_reports',)
+
+======================================================================
+  HOMOLOGACAO AUDIT COMPLETE
+======================================================================

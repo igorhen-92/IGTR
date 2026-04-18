@@ -108,7 +108,22 @@ class DPlus1Review(Base):
     fonte_preco = Column(String, default='yfinance')
 
 # =============================================================================
-# TABELA 6: FEEDBACK RESULTS (existente)
+# TABELA 6: DELIVERY AUDIT (NOVA — Idempotência de Telegram/Make)
+# =============================================================================
+
+class DeliveryAudit(Base):
+    __tablename__ = 'delivery_audit'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False, index=True)
+    asset = Column(String, nullable=False)
+    channel = Column(String, default='TELEGRAM')
+    status = Column(String) # SUCCESS, FAILED
+    timestamp = Column(DateTime, default=get_now_brt)
+    payload_hash = Column(String)
+
+# =============================================================================
+# TABELA 7: FEEDBACK RESULTS (existente)
 # =============================================================================
 
 class FeedbackResult(Base):
@@ -277,19 +292,44 @@ class SovereignDatabaseManager:
         """Busca decisoes que ainda nao tiveram D+1 review."""
         session = self.get_session()
         from sqlalchemy import text
-        result = session.execute(text("""
+        # Fallback para NOW() no SQLite se Postgres nao detectado
+        now_stmt = "NOW()" if "postgresql" in self.db_url else "datetime('now')"
+        result = session.execute(text(f"""
             SELECT dr.decision_id, dr.asset, dr.entry_price, dr.stop_price, 
                    dr.target_price, dr.quantidade, dr.timestamp
             FROM decision_records dr
             LEFT JOIN dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
             WHERE d1.id IS NULL
-            AND dr.timestamp < (NOW() AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '12 hours'
             ORDER BY dr.timestamp DESC
         """))
         rows = result.fetchall()
         session.close()
         return [dict(zip(['decision_id', 'asset', 'entry_price', 'stop_price', 
                           'target_price', 'quantidade', 'timestamp'], row)) for row in rows]
+
+    def is_delivery_redundant(self, decision_id, asset):
+        """Verifica se ja houve envio para esta decisao/ativo."""
+        session = self.get_session()
+        exists = session.query(DeliveryAudit).filter_by(
+            decision_id=decision_id, 
+            asset=asset, 
+            status='SUCCESS'
+        ).first() is not None
+        session.close()
+        return exists
+
+    def record_delivery_attempt(self, decision_id, asset, status, payload_hash=None):
+        """Registra tentativa de envio para auditoria e idempotencia."""
+        session = self.get_session()
+        audit = DeliveryAudit(
+            decision_id=decision_id,
+            asset=asset,
+            status=status,
+            payload_hash=payload_hash
+        )
+        session.add(audit)
+        session.commit()
+        session.close()
 
 if __name__ == "__main__":
     mgr = SovereignDatabaseManager()

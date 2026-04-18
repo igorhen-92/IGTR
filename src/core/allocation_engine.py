@@ -41,11 +41,21 @@ class AllocationEngine:
         return qualified
 
     def allocate_capital(self, ranked_signals: list) -> list:
-        """Sizing Institucional (min R$ 6.500)."""
+        """Sizing Institucional (min R$ 6.500) com Deduplicação de Ativos."""
         allocated = []
         candidates = [s for s in ranked_signals if s.get("allocation_status") == "CANDIDATO"]
         
-        for sig in candidates[:self.max_assets]:
+        selected_tickers = set()
+        
+        for sig in candidates:
+            if len(allocated) >= self.max_assets:
+                break
+                
+            asset = sig.get("asset", "").replace(".SA", "")
+            if asset in selected_tickers:
+                sig["allocation_status"] = "REJECTED_DUPLICATE_ASSET"
+                continue
+                
             entry = sig.get("entry_price", 0.0)
             if entry <= 0: continue
             
@@ -65,6 +75,7 @@ class AllocationEngine:
                 "risk_reward_ratio_real": round((target - entry) / risk_per_share if risk_per_share > 0 else 0, 2)
             })
             allocated.append(sig)
+            selected_tickers.add(asset)
             
         return allocated
 

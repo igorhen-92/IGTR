@@ -11,6 +11,7 @@ import sys
 import json
 from datetime import datetime
 from sqlalchemy import text
+from dotenv import load_dotenv
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
 
@@ -68,7 +69,7 @@ def create_signals_table(engine):
 
 def load_dashboard_setups():
     """Carrega os setups reais do dashboard (setups_prod.json)."""
-    setups_path = "src/dashboard/data/setups_prod.json"
+    setups_path = "src/dashboard/data/hml/setups_prod.json"
     if not os.path.exists(setups_path):
         print(f"[AVISO] {setups_path} nao encontrado. Usando sinais sinteticos.")
         return None
@@ -76,31 +77,31 @@ def load_dashboard_setups():
     with open(setups_path, "r", encoding="utf-8") as f:
         setups = json.load(f)
     
-    print(f"[OK] {len(setups)} setups carregados do dashboard.")
-    return setups
+    # Filtrar apenas APPROVED
+    approved = [s for s in setups if s.get("status") == "APPROVED"]
+    print(f"[OK] {len(approved)} setups APPROVED carregados do dashboard.")
+    return approved
 
 
 def generate_signals_from_dashboard(setups):
     """Gera sinais a partir dos setups reais do dashboard."""
     now = datetime.now()
     signals = []
-    seen = set()  # Evitar duplicatas por ativo+entry_signal
+    seen = set()  
     
     for s in setups:
         asset = s.get("asset", "")
-        entry_signal = s.get("entry_signal", "")
-        status = s.get("status", "")
+        setup_id = s.get("id", "")
         
-        if not asset or not entry_signal:
+        if not asset or not setup_id:
             continue
         
-        key = f"{asset}_{entry_signal}"
+        key = f"{asset}_{setup_id}"
         if key in seen:
             continue
         seen.add(key)
         
         # Extrair precos do backtest para gerar sinal realista
-        net_profit = s.get("net_profit_brl", 0) or 0
         winrate = (s.get("winrate_pct", 50) or 50) / 100.0
         profit_factor = s.get("profit_factor", 1.0) or 1.0
         robustness = s.get("robustness_score", 0.5) or 0.5
@@ -119,14 +120,14 @@ def generate_signals_from_dashboard(setups):
         signals.append({
             "timestamp": now.isoformat(),
             "asset": asset,
-            "sinal_metodo": entry_signal,
-            "setup_id": entry_signal,
+            "sinal_metodo": setup_id,
+            "setup_id": setup_id,
             "direction": "LONG",
             "entry_price": round(base_price, 2),
             "stop_price": round(base_price * 0.955, 2),
             "target_price": round(base_price * 1.085, 2),
             "quality_score": quality,
-            "timeframe": s.get("timeframe", "5m"),
+            "timeframe": s.get("timeframe", "1h"),
             "regime": s.get("dominant_regime", "BULL_TREND") or "BULL_TREND",
             "status": "ACTIVE"
         })
@@ -227,7 +228,7 @@ if __name__ == "__main__":
     print("=" * 60)
     print("IGTR PRODUCTION SEED V2 (Postgres-Compatible)")
     print("=" * 60)
-
+    load_dotenv()
     db = SovereignDatabaseManager()
     engine = db.engine
 

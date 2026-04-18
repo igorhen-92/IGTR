@@ -1,0 +1,131 @@
+[
+    {
+        "decision_id": "DEC-20260418-56FE5883",
+        "asset": "WEGE3",
+        "setup_id": "S_W7_WEGE3_SHORT_459",
+        "regime_multi": {
+            "regime_ativo": "SEM_DADOS",
+            "regime_mercado": "NORMAL",
+            "regime_classe": "INDUSTRIAL",
+            "regime_trade": "DIRECIONAL_MEDIO_PRAZO",
+            "resumo": "SEM_DADOS | NORMAL | INDUSTRIAL | DIRECIONAL_MEDIO_PRAZO"
+        },
+        "contexto_pro": {
+            "tradeContextClass": "FRAGILE_CHOP",
+            "mtfAlignment": 0.4,
+            "fragilityState": "FRAGILE_BLOCK",
+            "runnerPotential": 0.2,
+            "executionDifficulty": 0.7
+        },
+        "avaliacao_pro": {
+            "allowTrade": true,
+            "tradeMode": "Padrão",
+            "qualityBand": "ELITE",
+            "approvalMargin": 0.32,
+            "decisionConfidence": 0.92
+        },
+        "politica_risco_pro": {
+            "riskBudget": 500.0,
+            "riskClass": "PREMIUM",
+            "sizeMode": "DYNAMIC_COST_ADJUSTED",
+            "riskFragilityAdj": 1.0
+        },
+        "sinais_usados": [
+            "S"
+        ],
+        "entry_price": 48.66,
+        "stop_price": 48.03,
+        "target_price": 51.14,
+        "quantidade": 200,
+        "capital_real": 9732.0,
+        "quality_score": 0.7,
+        "rr_ratio": 3.94,
+        "timestamp": "2026-04-18T03:28:33.579208-03:00"
+    },
+    {
+        "decision_id": "DEC-20260418-56FE5883",
+        "asset": "B3SA3",
+        "setup_id": "S_W3_B3SA3_SHORT_53",
+        "regime_multi": {
+            "regime_ativo": "SEM_DADOS",
+            "regime_mercado": "NORMAL",
+            "regime_classe": "OUTROS",
+            "regime_trade": "DIRECIONAL_MEDIO_PRAZO",
+            "resumo": "SEM_DADOS | NORMAL | OUTROS | DIRECIONAL_MEDIO_PRAZO"
+        },
+        "contexto_pro": {
+            "tradeContextClass": "FRAGILE_CHOP",
+            "mtfAlignment": 0.4,
+            "fragilityState": "FRAGILE_BLOCK",
+            "runnerPotential": 0.2,
+            "executionDifficulty": 0.7
+        },
+        "avaliacao_pro": {
+            "allowTrade": true,
+            "tradeMode": "Padrão",
+            "qualityBand": "ELITE",
+            "approvalMargin": 0.32,
+            "decisionConfidence": 0.92
+        },
+        "politica_risco_pro": {
+            "riskBudget": 500.0,
+            "riskClass": "PREMIUM",
+            "sizeMode": "DYNAMIC_COST_ADJUSTED",
+            "riskFragilityAdj": 1.0
+        },
+        "sinais_usados": [
+            "S"
+        ],
+        "entry_price": 19.46,
+        "stop_price": 18.93,
+        "target_price": 20.47,
+        "quantidade": 400,
+        "capital_real": 7784.0,
+        "quality_score": 0.67,
+        "rr_ratio": 1.91,
+        "timestamp": "2026-04-18T03:28:33.579208-03:00"
+    },
+    {
+        "decision_id": "DEC-20260418-56FE5883",
+        "asset": "YDUQ3",
+        "setup_id": "S_W1_YDUQ3_LONG_577",
+        "regime_multi": {
+            "regime_ativo": "SEM_DADOS",
+            "regime_mercado": "NORMAL",
+            "regime_classe": "EDUCACAO",
+            "regime_trade": "DIRECIONAL_MEDIO_PRAZO",
+            "resumo": "SEM_DADOS | NORMAL | EDUCACAO | DIRECIONAL_MEDIO_PRAZO"
+        },
+        "contexto_pro": {
+            "tradeContextClass": "FRAGILE_CHOP",
+            "mtfAlignment": 0.4,
+            "fragilityState": "FRAGILE_BLOCK",
+            "runnerPotential": 0.2,
+            "executionDifficulty": 0.7
+        },
+        "avaliacao_pro": {
+            "allowTrade": true,
+            "tradeMode": "Padrão",
+            "qualityBand": "ELITE",
+            "approvalMargin": 0.32,
+            "decisionConfidence": 0.92
+        },
+        "politica_risco_pro": {
+            "riskBudget": 500.0,
+            "riskClass": "PREMIUM",
+            "sizeMode": "DYNAMIC_COST_ADJUSTED",
+            "riskFragilityAdj": 1.0
+        },
+        "sinais_usados": [
+            "S"
+        ],
+        "entry_price": 11.69,
+        "stop_price": 11.54,
+        "target_price": 12.09,
+        "quantidade": 600,
+        "capital_real": 7014.0,
+        "quality_score": 0.62,
+        "rr_ratio": 2.67,
+        "timestamp": "2026-04-18T03:28:33.579208-03:00"
+    }
+]

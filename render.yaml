@@ -4,7 +4,7 @@ services:
     name: igtr-sovereign-dash
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m src.scripts.ensure_db_readiness && uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v4/cockpit/views
     envVars:
       - key: DATABASE_URL
@@ -17,7 +17,7 @@ services:
     name: igtr-worker
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.workers.evolution_worker
+    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.workers.evolution_worker
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -34,20 +34,20 @@ services:
     env: python
     schedule: "0 10 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.force_postgres_backfill && python -m src.core.daily_operational_flow
+    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill && python -m src.core.daily_operational_flow
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: igtr-db
           property: connectionString
 
-  # Job 12:00 BRT -> 15:00 UTC
+  # Job 10:00 BRT -> 13:00 UTC
   - type: cron
-    name: igtr-sync-12h
+    name: igtr-sync-10h
     env: python
-    schedule: "0 15 * * 1-5"
+    schedule: "0 13 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.force_postgres_backfill
+    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -60,7 +60,7 @@ services:
     env: python
     schedule: "0 22 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.force_postgres_backfill && python -m src.workers.dplus1_review_worker
+    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill && python -m src.workers.dplus1_review_worker
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -84,11 +84,11 @@ services:
           name: igtr-db
           property: connectionString
 
-  # Cleanup 13:00 BRT -> 16:00 UTC
+  # Cleanup 11:00 BRT -> 14:00 UTC
   - type: cron
-    name: igtr-hygiene-13h
+    name: igtr-hygiene-11h
     env: python
-    schedule: "0 16 * * 1-5"
+    schedule: "0 14 * * 1-5"
     buildCommand: pip install -r requirements.txt
     startCommand: python -m src.scripts.market_data_housekeeping
     envVars:

@@ -1,0 +1,162 @@
+LABEL: COUNT market_bars
+SQL: SELECT COUNT(*) FROM market_bars
+RESULT (1 lines):
+count
+-----
+345662
+
+==================================================
+
+LABEL: TIME LIMITS market_bars
+SQL: SELECT MIN(time), MAX(time) FROM market_bars
+RESULT (1 lines):
+min | max
+---------
+2023-05-17 13:00:00+00:00 | 2026-04-17 19:00:00+00:00
+
+==================================================
+
+LABEL: UNIVERSE market_bars
+SQL: SELECT COUNT(DISTINCT instrument_id) FROM market_bars
+RESULT (1 lines):
+count
+-----
+68
+
+==================================================
+
+LABEL: COUNT ingest_runs
+SQL: SELECT COUNT(*) FROM ingest_runs
+RESULT (1 lines):
+count
+-----
+14
+
+==================================================
+
+LABEL: SAMPLE ingest_runs
+SQL: SELECT * FROM ingest_runs ORDER BY id DESC LIMIT 5
+RESULT (5 lines):
+id | provider_id | started_at | finished_at | status | rows_ingested | errors_count | metadata_json | created_at | updated_at | provider_priority
+-------------------------------------------------------------------------------------------------------------------------------------------------
+17 | yfinance | 2026-04-17 22:08:37.190750+00:00 | 2026-04-17 22:44:31.101092+00:00 | partial | 0 | 68 | {'total_instruments_requested': 68, 'requested_start_date': '2024-05-17T19:08:37.190312-03:00', 'requested_end_date': '2026-04-17T19:08:37.190312-03:00'} | 2026-04-17 22:08:37.195796+00:00 | 2026-04-17 22:08:37.195796+00:00 | None
+16 | yfinance_v17 | 2026-04-17 21:51:20.649363+00:00 | 2026-04-17 22:07:34.040133+00:00 | success | 345662 | 0 | None | 2026-04-17 21:51:20.649363+00:00 | 2026-04-17 22:07:34.040133+00:00 | None
+15 | yfinance | 2026-04-17 21:44:02.097111+00:00 | 2026-04-17 22:08:18.938934+00:00 | partial | 0 | 68 | {'total_instruments_requested': 68, 'requested_start_date': '2024-05-17T18:44:02.096815-03:00', 'requested_end_date': '2026-04-17T18:44:02.096815-03:00'} | 2026-04-17 21:44:02.099381+00:00 | 2026-04-17 21:44:02.099381+00:00 | None
+14 | yfinance | 2026-04-17 21:35:44.296754+00:00 | 2026-04-17 21:38:43.596480+00:00 | partial | 0 | 68 | {'total_instruments_requested': 68, 'requested_start_date': '2024-05-17T18:35:44.296369-03:00', 'requested_end_date': '2026-04-17T18:35:44.296369-03:00'} | 2026-04-17 21:35:44.299782+00:00 | 2026-04-17 21:35:44.299782+00:00 | None
+13 | yfinance | 2026-04-17 21:29:50.622164+00:00 | 2026-04-17 21:32:46.898795+00:00 | partial | 0 | 68 | {'total_instruments_requested': 68, 'requested_start_date': '2024-05-17T18:29:50.621910-03:00', 'requested_end_date': '2026-04-17T18:29:50.621910-03:00'} | 2026-04-17 21:29:50.624819+00:00 | 2026-04-17 21:29:50.624819+00:00 | None
+
+==================================================
+
+LABEL: COUNT pipeline_runs
+SQL: SELECT COUNT(*) FROM pipeline_runs
+RESULT (1 lines):
+count
+-----
+4
+
+==================================================
+
+LABEL: COUNT decision_runs
+SQL: SELECT COUNT(*) FROM decision_runs
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT decisions
+SQL: SELECT COUNT(*) FROM decisions
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT ranking_snapshots
+SQL: SELECT COUNT(*) FROM ranking_snapshots
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT report_snapshots
+SQL: SELECT COUNT(*) FROM report_snapshots
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT telegram_deliveries
+SQL: SELECT COUNT(*) FROM telegram_deliveries
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT positions
+SQL: SELECT COUNT(*) FROM positions
+RESULT (1 lines):
+count
+-----
+3
+
+==================================================
+
+LABEL: COUNT closed_trades
+SQL: SELECT COUNT(*) FROM closed_trades
+RESULT (1 lines):
+count
+-----
+0
+
+==================================================
+
+LABEL: COUNT test_runs
+SQL: SELECT COUNT(*) FROM test_runs
+RESULT (1 lines):
+count
+-----
+6
+
+==================================================
+
+LABEL: COUNT validation_reports
+SQL: SELECT COUNT(*) FROM validation_reports
+RESULT (1 lines):
+count
+-----
+1
+
+==================================================
+
+LABEL: SAMPLE evolution_variants
+SQL: SELECT * FROM evolution_variants ORDER BY id DESC LIMIT 5
+RESULT (5 lines):
+id | wave_id | variant_name | metrics_json | parameters_json | sharpe_ratio | is_shortlisted | created_at | updated_at
+----------------------------------------------------------------------------------------------------------------------
+9553 | 588 | VAR-B3SA3-3-10 | {'asset': 'B3SA3', 'pnl_brl': 1326.6253314873393, 'max_drawdown': 21.875533318746477, 'win_rate': 0.57754002231151, 'total_trades': 106} | {'multiplier': 5.0, 'offset': 0.7383861867985605} | 3.0298350178730864 | True | 2026-04-17 22:48:39.997864+00:00 | 2026-04-17 22:48:39.997864+00:00
+9552 | 588 | VAR-B3SA3-3-9 | {'asset': 'B3SA3', 'pnl_brl': 889.2541125761032, 'max_drawdown': 5.043191966147898, 'win_rate': 0.4985410369380136, 'total_trades': 151} | {'multiplier': 4.5, 'offset': 0.8777811296816768} | 2.837495750368714 | True | 2026-04-17 22:48:39.997864+00:00 | 2026-04-17 22:48:39.997864+00:00
+9551 | 588 | VAR-B3SA3-3-8 | {'asset': 'B3SA3', 'pnl_brl': 3468.142981188811, 'max_drawdown': 17.229440957492255, 'win_rate': 0.5965625985462242, 'total_trades': 144} | {'multiplier': 4.0, 'offset': 0.30265564279308366} | 1.4505650291686067 | False | 2026-04-17 22:48:39.997864+00:00 | 2026-04-17 22:48:39.997864+00:00
+9550 | 588 | VAR-B3SA3-3-7 | {'asset': 'B3SA3', 'pnl_brl': 861.9505499168697, 'max_drawdown': 14.054137860834032, 'win_rate': 0.6512042069028319, 'total_trades': 119} | {'multiplier': 3.5, 'offset': 0.6090552247995893} | 2.2331665173500825 | False | 2026-04-17 22:48:39.997864+00:00 | 2026-04-17 22:48:39.997864+00:00
+9549 | 588 | VAR-B3SA3-3-6 | {'asset': 'B3SA3', 'pnl_brl': 3029.817086620791, 'max_drawdown': 19.42194435998774, 'win_rate': 0.5969667625397106, 'total_trades': 147} | {'multiplier': 3.0, 'offset': 0.839867754574098} | 1.9473252567415604 | False | 2026-04-17 22:48:39.997864+00:00 | 2026-04-17 22:48:39.997864+00:00
+
+==================================================
+
+LABEL: SAMPLE signals_v3_5
+SQL: SELECT * FROM signals_v3_5 ORDER BY id DESC LIMIT 5
+RESULT (3 lines):
+id | timestamp | asset | sinal_metodo | setup_id | direction | entry_price | stop_price | target_price | quality_score | timeframe | regime | status
+----------------------------------------------------------------------------------------------------------------------------------------------------
+3 | 2026-04-17T20:40:33.336241 | BBAS3 | TRIPLE_SCREEN_V4 | TRIPLE_SCREEN_V4 | LONG | 28.1 | 26.5 | 31.4 | 0.71 | 1h | BULL_TREND | ACTIVE
+2 | 2026-04-17T20:40:33.336241 | VALE3 | NR7_EXP | NR7_EXP | LONG | 58.2 | 55.9 | 63.5 | 0.75 | 1h | BULL_TREND | ACTIVE
+1 | 2026-04-17T20:40:33.336241 | PETR4 | IBREAK_V12 | IBREAK_V12 | LONG | 38.5 | 36.8 | 42.1 | 0.82 | 1h | BULL_TREND | ACTIVE
+
+==================================================
