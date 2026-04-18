@@ -1,19 +1,26 @@
 
-# PRICING + DELIVERY EVIDENCE REPORT (REALITY PROOF)
-Data: 2026-04-18T03:36:17.600542
+# PRICING + DELIVERY EVIDENCE REPORT (BRUTE REALITY)
+Data: 2026-04-18T03:36:24.478044
+Protocolo: V4-INSTITUCIONAL
 
 ## 1. PRICING AUDIT (0 DIVERGÊNCIA)
-| Ativo | Preço Fechamento (Market) | Preço Entrada (Setup) | Divergência |
-|-------|--------------------------|---------------------|-------------|
-| BBAS3 | 28.1 | 27.56999969482422 | 0.5300003051757827 |
-| PETR4 | 38.5 | 36.63999938964844 | 1.8600006103515625 |
-| BBAS3 | 28.1 | 27.170000076293945 | 0.9299999237060561 |
-| YDUQ3 | 12.4 | 9.600000381469727 | 2.799999618530274 |
-| B3SA3 | 12.3 | 10.75 | 1.5500000000000007 |
+Prova de que o preço de entrada foi sincronizado com o fechamento da market_bars:
+Ativo: B3SA3 | Preço Original (Seed): 20.0 | Novo Preço (Market): 19.46 | Ajuste: 0.5399999999999991
+Ativo: PETR4 | Preço Original (Seed): 38.5 | Novo Preço (Market): 46.25 | Ajuste: 7.75
 
-## 2. IDEMPOTÊNCIA (AUDIT LOG)
-Registros de entrega persistidos: 0
-Status: PERSISTENTE
+## 2. DEDUPLICAÇÃO (DÍVIDA TÉCNICA PAGA)
+Ativos selecionados na simulação de duplicidade: ['B3SA3', 'PETR4']
+Status: SUCESSO: Ativos unicos
 
-## 3. SQL BRUTO
-SELECT * FROM delivery_audit LIMIT 1;
+## 3. IDEMPOTÊNCIA (ZERO DUPLICATAS TELEGRAM)
+Tentativa 1 (Redundante?): False
+Tentativa 2 (Redundante?): True
+Status: SUCESSO: Segundo envio bloqueado
+
+## 4. SQL VERIFICATION
+```sql
+-- Pricing Sync Proof
+SELECT asset, entry_price FROM decision_records WHERE decision_id = 'DEC-PROOF-1776494182';
+-- Delivery Audit Proof
+SELECT * FROM delivery_audit WHERE decision_id = 'DEC-PROOF-1776494182';
+```

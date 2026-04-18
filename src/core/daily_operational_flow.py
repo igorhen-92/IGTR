@@ -685,107 +685,139 @@ class DailyOperationalOrchestrator:
     # =========================================================================
 
     def run_daily_flow(self):
-        self.validate_env_variables_block_0()
-
-        # ETAPA 1: SETUP GOVERNANCE (fonte unica: setups_prod.json)
-        dashboard_setups = self._load_setups_from_dashboard()
-        entry_signals = list(set(s.get("entry_signal", s.get("id", "")) for s in dashboard_setups))
-        self.trace.log("SETUP_GOVERNANCE", len(dashboard_setups), len(entry_signals),
-                       0, f"ativos: {list(set(s.get('asset','?') for s in dashboard_setups))[:5]}")
-
-        print(f"[W4.INST] Decisao: {self.decision_id} | {len(dashboard_setups)} setups | {len(entry_signals)} entry_signals")
-
-        # ETAPA 2: HEALTH CHECK
-        health = self.guard.run_full_audit()
+        # 1. Validar Travas de Execução Diária (Idempotência Bruta)
+        today_str = get_now_brt().strftime('%Y-%m-%d')
+        from src.core.database_manager import SovereignDatabaseManager
+        db_lock = SovereignDatabaseManager()
         
-        if health["operational_status"] == "NO-GO (STALE DATA)":
-            print(f"[RECOVERY] Dados obsoletos detectados. Iniciando sincronização real...")
-            try:
-                # Obter ativos únicos (Sourced by Unified Institutional Rule)
-                from src.core.universe import INSTITUTIONAL_UNIVERSE_68
-                tickers = list(INSTITUTIONAL_UNIVERSE_68)
-                if tickers:
-                    db = SovereignDatabaseManager()
-                    session = db.get_session()
-                    manager = IngestionManager()
-                    
-                    # Sincronizar/Criar objetos Market reais (FK pass base)
-                    from src.models.market import Market, Instrument
-                    b3_market = session.query(Market).filter_by(code="BVMF").first()
-                    if not b3_market:
-                        b3_market = Market(name="B3 - Brasil Bolsa Balcão", code="BVMF", timezone="America/Sao_Paulo")
-                        session.add(b3_market)
-                        session.commit()
-                        b3_market = session.query(Market).filter_by(code="BVMF").first()
+        is_locked, reason = db_lock.check_pipeline_locked(today_str)
+        if is_locked:
+            print(f"\n[SKIP] SKIPPED - ALREADY RAN")
+            print(f"       Motivo: {reason}")
+            return {"status": "SKIPPED", "reason": reason}
 
-                    # Fallback de segurança contra IDs transientemente nulos
-                    if not b3_market or not b3_market.id:
-                        raise ValueError("Falha crítica: Market ID não resolvido pelo banco.")
+        # 2. Tentar adquirir o lock
+        if not db_lock.acquire_pipeline_lock(today_str, correlation_id=self.decision_id):
+            print(f"\n[SKIP] SKIPPED - CONCURRENT RUN DETECTED")
+            return {"status": "SKIPPED", "reason": "Concurrent run lock fail"}
 
-                    # Sincronizar/Criar objetos Instrument reais com FKs unívocas para o banco
-                    print(f"[RECOVERY] Sincronizando e provendo FKs Reais para {len(tickers)} ativos...")
-                    instruments = []
-                    for t in tickers:
-                        inst = session.query(Instrument).filter_by(ticker=t).first()
-                        if not inst:
-                            inst = Instrument(ticker=t, asset_class="STOCKS", name=f"{t} Asset", market_id=b3_market.id)
-                            session.add(inst)
-                            session.flush() # Gerar o ID real de banco (FK pass)
-                        instruments.append(inst)
-                    
-                    try:
-                        session.commit()
-                    except:
-                        session.rollback()
-                    
-                    manager.run_institutional_sync(instruments, session)
-                    session.close()
-                    
-                    # Tentar Health Check novamente
-                    health = self.guard.run_full_audit()
-                    print(f"[RECOVERY] Novo status operacional: {health['operational_status']}")
-            except Exception as e:
-                print(f"[ERRO-RECOVERY] Falha na sincronização: {e}")
+        try:
+            self.validate_env_variables_block_0()
 
-        if health["operational_status"] != "GO":
-            self.trace.log("HEALTH", 1, 0, 1, f"NO-GO final")
-            print(f"[AVISO] NO-GO persistente. Status: {health}")
-            self.trigger_auto_healing()
-            return {"status": "HALTED"}
+            # ETAPA 1: SETUP GOVERNANCE (fonte unica: setups_prod.json)
+            dashboard_setups = self._load_setups_from_dashboard()
+            entry_signals = list(set(s.get("entry_signal", s.get("id", "")) for s in dashboard_setups))
+            self.trace.log("SETUP_GOVERNANCE", len(dashboard_setups), len(entry_signals),
+                           0, f"ativos: {list(set(s.get('asset','?') for s in dashboard_setups))[:5]}")
+
+            print(f"[W4.INST] Decisao: {self.decision_id} | {len(dashboard_setups)} setups | {len(entry_signals)} entry_signals")
+
+            # ETAPA 2: HEALTH CHECK
+            health = self.guard.run_full_audit()
             
-        self.trace.log("HEALTH", 1, 1, 0, "GO (Recovery OK ou Fresh)")
+            if health["operational_status"] == "NO-GO (STALE DATA)":
+                print(f"[RECOVERY] Dados obsoletos detectados. Iniciando sincronização real...")
+                try:
+                    # Obter ativos únicos (Sourced by Unified Institutional Rule)
+                    from src.core.universe import INSTITUTIONAL_UNIVERSE_68
+                    tickers = list(INSTITUTIONAL_UNIVERSE_68)
+                    if tickers:
+                        db = SovereignDatabaseManager()
+                        session = db.get_session()
+                        manager = IngestionManager()
+                        
+                        # Sincronizar/Criar objetos Market reais (FK pass base)
+                        from src.models.market import Market, Instrument
+                        b3_market = session.query(Market).filter_by(code="BVMF").first()
+                        if not b3_market:
+                            b3_market = Market(name="B3 - Brasil Bolsa Balcão", code="BVMF", timezone="America/Sao_Paulo")
+                            session.add(b3_market)
+                            session.commit()
+                            b3_market = session.query(Market).filter_by(code="BVMF").first()
 
-        # ETAPA 3: DADOS
-        signals = self._get_today_signals(entry_signals)
-        if not signals:
-            print("[PIPELINE] Abortando: Sem sinais.")
-            return
+                        # Fallback de segurança contra IDs transientemente nulos
+                        if not b3_market or not b3_market.id:
+                            raise ValueError("Falha crítica: Market ID não resolvido pelo banco.")
 
-        # [HARD REALITY FIX] ETAPA 3.1: REPRICING 
-        # Garante que close == entry_price (0 divergência)
-        signals = self._reprice_signals(signals)
+                        # Sincronizar/Criar objetos Instrument reais com FKs unívocas para o banco
+                        print(f"[RECOVERY] Sincronizando e provendo FKs Reais para {len(tickers)} ativos...")
+                        instruments = []
+                        for t in tickers:
+                            inst = session.query(Instrument).filter_by(ticker=t).first()
+                            if not inst:
+                                inst = Instrument(ticker=t, asset_class="STOCKS", name=f"{t} Asset", market_id=b3_market.id)
+                                session.add(inst)
+                                session.flush() # Gerar o ID real de banco (FK pass)
+                            instruments.append(inst)
+                        
+                        try:
+                            session.commit()
+                        except:
+                            session.rollback()
+                        
+                        manager.run_institutional_sync(instruments, session)
+                        session.close()
+                        
+                        # Tentar Health Check novamente
+                        health = self.guard.run_full_audit()
+                        print(f"[RECOVERY] Novo status operacional: {health['operational_status']}")
+                except Exception as e:
+                    print(f"[ERRO-RECOVERY] Falha na sincronização: {e}")
 
-        # ETAPA 4: CONTEXTO PRO
-        signals = self._execute_contexto_pro(signals)
+            if health["operational_status"] != "GO":
+                self.trace.log("HEALTH", 1, 0, 1, f"NO-GO final")
+                print(f"[AVISO] NO-GO persistente. Status: {health}")
+                self.trigger_auto_healing()
+                db_lock.release_pipeline_lock(today_str, status='FAILED')
+                return {"status": "HALTED"}
+                
+            self.trace.log("HEALTH", 1, 1, 0, "GO (Recovery OK ou Fresh)")
 
-        # ETAPA 5: SIGNAL INTERACTION (multi-signal aggregation)
-        interacted = self._execute_signal_interaction(signals)
+            # ETAPA 3: DADOS
+            signals = self._get_today_signals(entry_signals)
+            if not signals:
+                print("[PIPELINE] Abortando: Sem sinais.")
+                db_lock.release_pipeline_lock(today_str, status='SUCCESS') # Nao operar e sucesso de execucao
+                return
 
-        # ETAPA 6: EDGE GATE (regime + quality + avaliacao — NOT ranking puro)
-        filtered = self._filter_by_regime_and_edge(interacted)
+            # [HARD REALITY FIX] ETAPA 3.1: REPRICING 
+            signals = self._reprice_signals(signals)
 
-        # ETAPA 7: SIZING 
-        full_report = self._apply_sizing_with_policy(filtered)
+            # ETAPA 4: CONTEXTO PRO
+            signals = self._execute_contexto_pro(signals)
 
-        # ETAPA 8: DELIVERY (Telegram V4 + Idempotencia)
-        delivery_log, shortlist = self.execute_delivery(full_report)
+            # ETAPA 5: SIGNAL INTERACTION (multi-signal aggregation)
+            interacted = self._execute_signal_interaction(signals)
 
-        # ETAPA 9: SYNC DASHBOARD
-        self._sync_to_dashboard(shortlist)
+            # ETAPA 6: EDGE GATE (regime + quality + avaliacao — NOT ranking puro)
+            filtered = self._filter_by_regime_and_edge(interacted)
 
-        print(f"\n[OK] Pipeline {self.decision_id} finalizado.")
-        print(f"     Resultado: {len(shortlist)} ativos selecionados.")
-        return self.decision_id, full_report
+            # ETAPA 7: SIZING 
+            full_report = self._apply_sizing_with_policy(filtered)
+
+            # ETAPA 8: DELIVERY (Telegram V4 + Idempotencia)
+            delivery_log, shortlist = self.execute_delivery(full_report)
+
+            # ETAPA 9: SYNC DASHBOARD
+            self._sync_to_dashboard(shortlist)
+
+            print(f"\n[OK] Pipeline {self.decision_id} finalizado.")
+            print(f"     Resultado: {len(shortlist)} ativos selecionados.")
+            
+            # 3. Liberar Lock com SUCESSO
+            db_lock.release_pipeline_lock(today_str, status='SUCCESS')
+            
+            return self.decision_id, full_report
+
+        except Exception as e:
+            print(f"[ERRO-FATAL] Falha no Pipeline: {e}")
+            db_lock.release_pipeline_lock(today_str, status='FAILED')
+            raise e
+    
+    def run_failed_lock(self, today_str):
+        """Método auxiliar para falhar o lock em caso de erro fatal."""
+        from src.core.database_manager import SovereignDatabaseManager
+        SovereignDatabaseManager().release_pipeline_lock(today_str, status='FAILED')
 
 if __name__ == "__main__":
     orchestrator = DailyOperationalOrchestrator()

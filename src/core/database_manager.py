@@ -1,5 +1,6 @@
 import os
 import uuid
+from datetime import datetime
 from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey, Boolean
 from sqlalchemy.orm import sessionmaker, relationship
 from src.models.base import Base
@@ -8,6 +9,7 @@ from src.utils.time_utils import get_now_brt
 # Import models here to ensure they are registered with Base metadata
 import src.models.market
 import src.models.ops
+from src.models.ops import PipelineExecutionLock, DecisionRun
 
 # =============================================================================
 # TABELA 1: EVOLUTION JOBS (existente)
@@ -329,6 +331,71 @@ class SovereignDatabaseManager:
         )
         session.add(audit)
         session.commit()
+        session.close()
+
+    def check_pipeline_locked(self, date_str):
+        """
+        Verifica se já existe uma execução bem-sucedida ou em curso para a data.
+        Também verifica a tabela decision_runs conforme pedido do usuário.
+        """
+        session = self.get_session()
+        
+        # 1. Verificar trava formal
+        lock = session.query(PipelineExecutionLock).filter_by(execution_date=date_str).first()
+        if lock and lock.status in ['RUNNING', 'SUCCESS']:
+            session.close()
+            return True, f"Locked by {lock.status} (Lock ID: {lock.id})"
+
+        # 2. Verificar se já existem decisões persistidas (Brute Force Check)
+        # O usuário pediu especificamente: SELECT COUNT(*) FROM decision_runs WHERE date = today
+        # Note: DecisionRun em ops.py mapeia para decision_runs. 
+        # DailyOperationalDecision mapeia para daily_operational_decisions.
+        # Vamos verificar ambos para máxima segurança institutional.
+        
+        try:
+            from sqlalchemy import func
+            count_runs = session.query(func.count(DecisionRun.id)).filter(
+                func.substr(func.cast(DecisionRun.timestamp, String), 1, 10) == date_str
+            ).scalar()
+            
+            if count_runs > 0:
+                session.close()
+                return True, f"Already ran: {count_runs} entries in decision_runs"
+        except Exception as e:
+            print(f"[DB] Erro ao verificar decision_runs: {e}")
+
+        session.close()
+        return False, None
+
+    def acquire_pipeline_lock(self, date_str, correlation_id=None):
+        """Tenta adquirir a trava para o dia."""
+        session = self.get_session()
+        try:
+            lock = PipelineExecutionLock(
+                execution_date=date_str,
+                status='RUNNING',
+                started_at=datetime.utcnow(),
+                correlation_id=correlation_id,
+                machine_id=os.getenv("RENDER_INSTANCE_ID", "local")
+            )
+            session.add(lock)
+            session.commit()
+            session.close()
+            return True
+        except Exception as e:
+            session.rollback()
+            session.close()
+            print(f"[DB] Falha ao adquirir lock: {e}")
+            return False
+
+    def release_pipeline_lock(self, date_str, status='SUCCESS'):
+        """Libera ou marca falha na trava."""
+        session = self.get_session()
+        lock = session.query(PipelineExecutionLock).filter_by(execution_date=date_str).first()
+        if lock:
+            lock.status = status
+            lock.finished_at = datetime.utcnow()
+            session.commit()
         session.close()
 
 if __name__ == "__main__":

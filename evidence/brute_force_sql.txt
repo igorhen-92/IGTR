@@ -152,11 +152,13 @@ id | wave_id | variant_name | metrics_json | parameters_json | sharpe_ratio | is
 
 LABEL: SAMPLE signals_v3_5
 SQL: SELECT * FROM signals_v3_5 ORDER BY id DESC LIMIT 5
-RESULT (3 lines):
+RESULT (5 lines):
 id | timestamp | asset | sinal_metodo | setup_id | direction | entry_price | stop_price | target_price | quality_score | timeframe | regime | status
 ----------------------------------------------------------------------------------------------------------------------------------------------------
-3 | 2026-04-17T20:40:33.336241 | BBAS3 | TRIPLE_SCREEN_V4 | TRIPLE_SCREEN_V4 | LONG | 28.1 | 26.5 | 31.4 | 0.71 | 1h | BULL_TREND | ACTIVE
-2 | 2026-04-17T20:40:33.336241 | VALE3 | NR7_EXP | NR7_EXP | LONG | 58.2 | 55.9 | 63.5 | 0.75 | 1h | BULL_TREND | ACTIVE
-1 | 2026-04-17T20:40:33.336241 | PETR4 | IBREAK_V12 | IBREAK_V12 | LONG | 38.5 | 36.8 | 42.1 | 0.82 | 1h | BULL_TREND | ACTIVE
+71 | 2026-04-18T03:31:50.370966 | IGTR Momentum Swing Core | V_IGTR_SWING_CORE_1_2 | V_IGTR_SWING_CORE_1_2 | LONG | 20.0 | 19.1 | 21.7 | 0.45 | 1h | BULL_TREND | ACTIVE
+70 | 2026-04-18T03:31:50.370966 | CCRO3 | S_W8_CCRO3_LONG_792 | S_W8_CCRO3_LONG_792 | LONG | 20.0 | 19.1 | 21.7 | 0.6 | 1H |  बुल (Bullish) Drive | ACTIVE
+69 | 2026-04-18T03:31:50.370966 | RENT3 | S_W8_RENT3_SHORT_674 | S_W8_RENT3_SHORT_674 | LONG | 38.8 | 37.05 | 42.1 | 0.56 | 1H |  बुल (Bullish) Drive | ACTIVE
+68 | 2026-04-18T03:31:50.370966 | CCRO3 | S_W8_CCRO3_LONG_629 | S_W8_CCRO3_LONG_629 | LONG | 20.0 | 19.1 | 21.7 | 0.62 | 1H |  बुल (Bullish) Drive | ACTIVE
+67 | 2026-04-18T03:31:50.370966 | CCRO3 | S_W8_CCRO3_SHORT_514 | S_W8_CCRO3_SHORT_514 | LONG | 20.0 | 19.1 | 21.7 | 0.59 | 1H |  बुल (Bullish) Drive | ACTIVE
 
 ==================================================

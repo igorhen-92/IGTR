@@ -137,3 +137,18 @@ class QuoteSnapshot(Base, TimestampMixin, GovernanceMixin):
     ask: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
     last_price: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
     volume_24h: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
+
+
+class PipelineExecutionLock(Base, TimestampMixin):
+    """
+    Previne execução múltipla do pipeline no mesmo dia (Idempotência Operacional).
+    """
+    __tablename__ = "pipeline_execution_lock"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    execution_date: Mapped[str] = mapped_column(String(10), unique=True, index=True) # YYYY-MM-DD
+    status: Mapped[str] = mapped_column(String(20)) # RUNNING, SUCCESS, FAILED
+    machine_id: Mapped[Optional[str]] = mapped_column(String(100))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(100))
