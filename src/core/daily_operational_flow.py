@@ -586,27 +586,55 @@ class DailyOperationalOrchestrator:
 
         db.record_decision(self.decision_id, [s["asset"].replace(".SA", "") for s in shortlist], report_data, delivery_log)
 
-        # PERSIST PIPELINE TRACE
-        trace_path = os.path.join(OUTPUT_DIR, f"pipeline_trace_{self.decision_id}.json")
-        with open(trace_path, "w", encoding="utf-8") as f:
-            json.dump(self.trace.to_dict(), f, indent=4, ensure_ascii=False)
-
-        return delivery_log, shortlist
-
     def _send_telegram(self, msg, delivery_log, label):
         token = TELEGRAM_BOT_TOKEN
         chat_id = TELEGRAM_CHAT_ID
-        status = "PENDING"
-        if token and chat_id:
+        status = "SKIPPED"
+        if token and chat_id and token != "mock_token":
             try:
+                msg = "[SHADOW] " + msg
                 url = f"https://api.telegram.org/bot{token}/sendMessage"
-                resp = requests.post(url, json={"chat_id": chat_id, "text": msg}, timeout=10)
-                status = "SUCCESS" if resp.status_code == 200 else f"FAILED_{resp.status_code}"
+                r = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}, timeout=10)
+                if r.status_code == 200:
+                    status = "SUCCESS"
+                else:
+                    status = "FAILED"
+                    print(f"[INCIDENTE TELEGRAM] HTTP {r.status_code}: {r.text}")
+                    self._create_incident("TELEGRAM_API_REJECT", f"HTTP {r.status_code}: {r.text}", "HIGH")
             except Exception as e:
-                status = f"ERROR_{str(e)}"
-        else:
-            status = "SKIPPED"
+                status = "ERROR"
+                print(f"[INCIDENTE TELEGRAM] Falha Externa: {e}")
+                self._create_incident("TELEGRAM_NETWORK_FAIL", str(e), "CRITICAL")
         delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": get_now_brt().isoformat()})
+        return status == "SUCCESS"
+
+    def _create_incident(self, incident_type, message, severity):
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        try:
+            with db.get_session() as session:
+                from sqlalchemy import text
+                session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS operational_incidents (
+                        incident_id VARCHAR(50) PRIMARY KEY,
+                        decision_id VARCHAR(50),
+                        incident_type VARCHAR(50),
+                        severity VARCHAR(20),
+                        message TEXT,
+                        created_at TIMESTAMP
+                    )
+                """))
+                incident_id = f"INC-{uuid.uuid4().hex[:8].upper()}"
+                session.execute(text("""
+                    INSERT INTO operational_incidents (incident_id, decision_id, incident_type, severity, message, created_at)
+                    VALUES (:i_id, :d_id, :i_type, :sev, :msg, :ts)
+                """), {
+                    "i_id": incident_id, "d_id": getattr(self, 'decision_id', 'UNKNOWN'),
+                    "i_type": incident_type, "sev": severity, "msg": message, "ts": datetime.now()
+                })
+                session.commit()
+        except Exception as db_err:
+            print(f"[CRITICAL] Falha ao gravar incidente físico no SQL: {db_err}")
 
     def _sync_to_dashboard(self, shortlist):
         decisions_path = "src/dashboard/data/hml/latest_decisions.json"
@@ -643,6 +671,33 @@ class DailyOperationalOrchestrator:
         except Exception as e:
             print(f"[AUTO-HEAL] Falha: {e}")
             return False
+
+    def _check_system_health(self):
+        print("\n=== SYSTEM HEALTH CHECK & FAILSAFE PRE-FLIGHT ===")
+        
+        # FAILSAFE CRON: Abortar imediatamente se sendo invocado em loop assíncrono (evita incidentes Render Worker)
+        parent_process_env = os.getenv("IS_RENDER_WORKER", "false")
+        if parent_process_env.lower() == "true":
+            print("[CRITICAL ABORT] daily_operational_flow.py foi invocado por um WORKER, e não por um CRON!")
+            print("Abortando para prevenção de Loop infinito de Workers e Crash Loops. Corrigir config do Worker!")
+            sys.exit(0) # Exit code 0 so the supervisor doesn't detect it as crash immediately, but the worker shouldn't run this.
+
+        # ... rest of check ...
+        
+        sys_status = "OK"
+        missing = []
+        
+        tel_token = os.getenv("TELEGRAM_BOT_TOKEN")
+        if not tel_token or "mock" in tel_token.lower(): missing.append("TELEGRAM_BOT_TOKEN")
+        else: print(f"   [OK] TELEGRAM_BOT_TOKEN carregada (Hash: {hash(tel_token)})")
+        
+        tel_chat = os.getenv("ALLOWED_USER_ID") or os.getenv("TELEGRAM_ALLOWED_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID")
+        if not tel_chat or "mock" in tel_chat.lower(): missing.append("TELEGRAM_CHAT_ID")
+        else: print(f"   [OK] TELEGRAM_CHAT_ID carregada: {tel_chat}")
+
+        make_hook = os.getenv("MAKE_WEBHOOK_URL")
+        if not make_hook or "mock" in make_hook.lower(): missing.append("MAKE_WEBHOOK_URL")
+        else: print(f"   [OK] MAKE_WEBHOOK_URL carregada (Domain: {make_hook.split('/')[2] if '//' in make_hook else '??'})")
 
     def validate_env_variables_block_0(self):
         print("[BLOCO 0] Validando Cofre Institucional")

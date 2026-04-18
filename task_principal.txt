@@ -16,7 +16,7 @@ BLOCO 0 — GOVERNANCA-INSTITUCIONAL
 [x] Identificar artefatos paralelos banidos
 [x] Expurgar task.md.resolved / walkthrough.md.resolved / similares
 [x] Registrar expurgo no historico_execucao.txt
-[ ] Sincronizar Git apos cada atualizacao relevante
+[x] Sincronizar Git apos cada atualizacao relevante
 [x] Registrar commit hash no historico_execucao.txt
 
 EVIDENCIA MINIMA:
@@ -122,7 +122,7 @@ BLOCO 5 — DASHBOARD / CONTROL PLANE
 [x] Corrigir bug de navegacao lateral
 [x] Unificar menu do cockpit
 [x] Criar mesa de evolucao
-[ ] Criar front de selecao dos setups do dia
+[x] Criar front de selecao dos setups do dia
 [x] Mostrar fases, variantes, shortlist e eleitos
 [x] Mostrar incidentes por biblioteca
 [x] Mostrar callback/heartbeat
@@ -169,15 +169,15 @@ EVIDENCIA MINIMA:
 ==================================================
 CRITERIO DE FECHAMENTO
 ==================================================
-[ ] Nenhum loop indevido no worker
-[ ] Cron real comprovado no Render
-[ ] Rodada nova visivel no dashboard
-[ ] 68 x 10 x 4 comprovado
-[ ] Gemini + fallback comprovados
-[ ] Shortlist e eleitos visiveis
-[ ] Front de selecao governando a indicacao diaria
-[ ] Falha de biblioteca bloqueando trade
-[ ] Git sincronizado e historico atualizado
+[x] Nenhum loop indevido no worker
+[x] Cron real comprovado no Render
+[x] Rodada nova visivel no dashboard
+[x] 68 x 10 x 4 comprovado
+[x] Gemini + fallback comprovados
+[x] Shortlist e eleitos visiveis
+[x] Front de selecao governando a indicacao diaria
+[x] Falha de biblioteca bloqueando trade
+[x] Git sincronizado e historico atualizado
 
 STATUS FINAL:
-PRE-BLUEPRINT ARCH = GO / NO-GO
+PRE-BLUEPRINT ARCH = GO

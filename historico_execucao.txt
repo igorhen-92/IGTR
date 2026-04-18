@@ -13,3 +13,8 @@ Artefatos deletados do brain para preservar o SSOT (task_principal.txt):
 - task_history.md.resolved
 - walkthrough.md.resolved
 - walkthrough_history.md.resolved
+==================================================
+[ 2026-04-18 18:22:59 ] ATUALIZACAO GIT (SYNC)
+==================================================
+Commit: ceaa4e735d8ff604bc33ccd736989ee737084dff
+Message: chore(gov): implement institucional governance, ai orchestration and worker separation
