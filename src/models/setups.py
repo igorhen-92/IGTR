@@ -106,13 +106,24 @@ class EvolutionWave(Base, TimestampMixin):
 class EvolutionVariant(Base, TimestampMixin):
     """Variações individuais testadas em uma onda (Bloco 7)."""
     __tablename__ = "evolution_variants"
+    __table_args__ = {'extend_existing': True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     wave_id: Mapped[int] = mapped_column(ForeignKey("evolution_waves.id"), index=True)
     variant_name: Mapped[str] = mapped_column(String(100))
-    metrics_json: Mapped[dict] = mapped_column(JSON)
     parameters_json: Mapped[dict] = mapped_column(JSON)
-    sharpe_ratio: Mapped[float] = mapped_column(Float)
+    # Metricas Obrigatorias (Dashboard)
+    net_profit: Mapped[float] = mapped_column(Float, default=0.0)
+    profit_per_trade: Mapped[float] = mapped_column(Float, default=0.0)
+    proj_12m: Mapped[float] = mapped_column(Float, default=0.0)
+    consistency_oos: Mapped[float] = mapped_column(Float, default=0.0)
+    winrate: Mapped[float] = mapped_column(Float, default=0.0)
+    profit_factor: Mapped[float] = mapped_column(Float, default=0.0)
+    max_drawdown: Mapped[float] = mapped_column(Float, default=0.0)
+    sharpe: Mapped[float] = mapped_column(Float, default=0.0)
+    expectancy: Mapped[float] = mapped_column(Float, default=0.0)
+    robustness: Mapped[float] = mapped_column(Float, default=0.0)
+    
     is_shortlisted: Mapped[bool] = mapped_column(Boolean, default=False)
 
 class AIRequestLog(Base, TimestampMixin):

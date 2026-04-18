@@ -64,13 +64,38 @@ class SetupEvolutionEngine:
         pre_prompt = f"Setup: {setup_id}. Ativo: {asset}. Fase: {phase}. Onda: {wave_num}. Meta: {goal}."
         pre_counsel = self._call_ai("M2 (Strategic Suggestion)", pre_prompt)
         
-        # Simulação de Backtest Real via Compiler
-        trades = [{"pnl_brl": 100, "regime": "bull", "exit_time": "2024", "mae_pct": 0.5, "mfe_pct": 2.1, "hold_time_min": 45}]
-        metrics = TradeMetricsCompiler.compile_from_trades(trades)
-        best_variant = {"name": f"P{phase}W{wave_num}_BEST", "metrics": metrics}
+        # Backtest Real via BacktestExecutionEngine (Fulfillment of Hard Reality Rule)
+        from src.core.backtest_engine import BacktestExecutionEngine
+        bt_engine = BacktestExecutionEngine(self.db)
+        
+        # Buscar versão base (ou gerar variação se for onda > 1)
+        setup_ver = self.db.get_setup_version(setup_id)
+        if not setup_ver:
+            print(f"⚠️ Setup {setup_id} nao encontrado no banco. Usando regras default.")
+            setup_ver = {"rules_json": {"tp_pct": 0.05, "sl_pct": 0.03}}
+            
+        bt_res = bt_engine.run_backtest(setup_ver, asset)
+        metrics = bt_res.get("results", {}).get("is_metrics", {
+            "net_profit": 0, "sharpe": 0, "expectancy": 0
+        })
+        
+        best_variant = {
+            "name": f"P{phase}W{wave_num}_REAL", 
+            "metrics": metrics,
+            "backtest_info": bt_res
+        }
+        
+        # Persistir variante de evolução no banco
+        self.db.record_evolution_variant(
+            wave_id=f"W-{phase}-{wave_num}",
+            name=best_variant["name"],
+            metrics=metrics,
+            parameters=setup_ver.get("rules_json"),
+            sharpe=metrics.get("sharpe", 0)
+        )
         
         # M1: Pós-Onda
-        post_prompt = f"Avalie os resultados da variante {best_variant['name']} para {asset}. Sharpe: {metrics['sharpe_ratio']}."
+        post_prompt = f"Avalie os resultados reais da variante {best_variant['name']} para {asset}. Sharpe: {metrics.get('sharpe')}."
         post_counsel = self._call_ai("M1 (Risk Evaluation)", post_prompt)
         
         return {

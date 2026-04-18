@@ -1,4 +1,5 @@
 from typing import Dict, Any
+from src.core.contracts_v2 import PoliticaRiscoProOutput, SystemMetadata
 
 class PoliticaRiscoPro:
     """
@@ -8,32 +9,33 @@ class PoliticaRiscoPro:
     Nao Faz: Strategy logic, Execution, PnL calc (reads it).
     """
 
-    @staticmethod
-    def evaluate_risk(portfolio_snapshot: Dict[str, Any], limits: Dict[str, Any]) -> Dict[str, Any]:
+    def __init__(self, metadata: SystemMetadata):
+        self.metadata = metadata
+
+    def execute(self, portfolio_snapshot: Dict[str, Any], limits: Dict[str, Any]) -> Dict[str, Any]:
         """
         Hardened risk evaluation against institutional limits.
         """
         total_exposure = portfolio_snapshot.get("total_exposure", 0.0)
-        max_exposure = limits.get("max_exposure", 20000.0) # Institutional Wave 2.0 Hard Cap
+        max_exposure = limits.get("max_exposure", 20000.0)
         current_drawdown = portfolio_snapshot.get("drawdown", 0.0)
-        max_drawdown = limits.get("max_drawdown", 0.1) # 10%
         
-        violation = False
-        level = "NORMAL"
+        risk_budget = max(0.0, max_exposure - total_exposure)
+        risk_class = "NORMAL"
+        if current_drawdown > 0.05:
+            risk_class = "DEFENSIVE"
+            risk_budget *= 0.5
         
-        if total_exposure > max_exposure:
-            violation = True
-            level = "CRITICAL (Limit Breach)"
-        elif current_drawdown > max_drawdown:
-            violation = True
-            level = "WARNING (Drawdown Breach)"
-            
-        return {
-            "riskViolationLevel": level,
-            "exposureStatus": "OVERHEAD" if total_exposure > max_exposure else "SAFE",
-            "suggestedAdjustment": "REDUCE_EXPOSURE" if violation else "MAINTAIN",
-            "metrics": {
-                "exposure_pct": round((total_exposure / max_exposure) * 100, 2),
-                "dd_pct": round(current_drawdown * 100, 2)
-            }
+        output = {
+            "metadata": self.metadata,
+            "riskBudget": round(risk_budget, 2),
+            "riskBudgetPct": round((risk_budget / max_exposure) * 100, 2) if max_exposure > 0 else 0.0,
+            "riskClass": risk_class,
+            "sizeMode": "STANDARD" if risk_class == "NORMAL" else "REDUCED",
+            "hardCapTrade": 5000.0, # Institutional Cap per Asset
+            "riskFragilityAdjustment": 1.0,
+            "riskStabilityAdjustment": 1.0,
+            "riskAsymmetryAdjustment": 1.0
         }
+        
+        return PoliticaRiscoProOutput(**output).model_dump()

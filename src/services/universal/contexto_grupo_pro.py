@@ -1,7 +1,7 @@
-from typing import Dict, Any, List
 import pandas as pd
 import numpy as np
-from src.core.contracts import ContextGroupPack
+from typing import Dict, Any, List
+from src.core.contracts_v2 import ContextoGrupoProOutput, SystemMetadata
 
 class ContextoGrupoPro:
     """
@@ -11,12 +11,13 @@ class ContextoGrupoPro:
     Governance: Wave 2.0+
     """
 
-    def __init__(self, asset_ticker: str, group_tickers: List[str]):
+    def __init__(self, metadata: SystemMetadata, asset_ticker: str, group_tickers: List[str]):
+        self.metadata = metadata
         self.asset_ticker = asset_ticker
         self.group_tickers = group_tickers
         self.version = "1.0.0"
 
-    def get_group_state(self, market_data: Dict[str, pd.DataFrame], idx_timestamp: int) -> Dict[str, Any]:
+    def execute(self, market_data: Dict[str, pd.DataFrame], idx_timestamp: int) -> Dict[str, Any]:
         """
         Calculates group-level momentum and relative strength for the asset.
         """
@@ -48,23 +49,25 @@ class ContextoGrupoPro:
 
         asset_vs_group = asset_ret - group_avg_ret
         
-        result = {
-            "groupStrength": "STRONG" if group_avg_ret > 0.02 else "WEAK" if group_avg_ret < -0.02 else "NEUTRAL",
+        output = {
+            "metadata": self.metadata,
+            "groupStrength": 1.0 if group_avg_ret > 0.02 else -1.0 if group_avg_ret < -0.02 else 0.0,
             "groupMomentum": round(group_avg_ret, 4),
-            "groupTrend": "UP" if group_avg_ret > 0 else "DOWN",
+            "groupTrend": 1.0 if group_avg_ret > 0 else -1.0,
             "assetVsGroupStrength": round(asset_vs_group, 4),
             "assetLeaderState": "LEADER" if asset_vs_group > 0.01 else "LAGGER" if asset_vs_group < -0.01 else "SYNCHRONIZED",
-            "assetGroupAlignment": True if (asset_ret * group_avg_ret) > 0 else False
+            "assetGroupAlignment": 1.0 if (asset_ret * group_avg_ret) > 0 else 0.0
         }
         
-        return ContextGroupPack(**result).model_dump()
+        return ContextoGrupoProOutput(**output).model_dump()
 
     def _neutral_pack(self) -> Dict[str, Any]:
         return {
-            "groupStrength": "NEUTRAL",
+            "metadata": self.metadata,
+            "groupStrength": 0.0,
             "groupMomentum": 0.0,
-            "groupTrend": "NEUTRAL",
+            "groupTrend": 0.0,
             "assetVsGroupStrength": 0.0,
             "assetLeaderState": "SYNCHRONIZED",
-            "assetGroupAlignment": True
+            "assetGroupAlignment": 1.0
         }

@@ -1,0 +1,15 @@
+==================================================
+[ 2026-04-18 18:18:00 ] EXPURGO DE GOVERNANCA
+==================================================
+Artefatos deletados do brain para preservar o SSOT (task_principal.txt):
+- implementation_plan_history.md
+- task.md
+- task_history.md
+- walkthrough.md
+- walkthrough_history.md
+- implementation_plan.md.resolved
+- implementation_plan_history.md.resolved
+- task.md.resolved
+- task_history.md.resolved
+- walkthrough.md.resolved
+- walkthrough_history.md.resolved

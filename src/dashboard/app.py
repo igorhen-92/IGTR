@@ -404,3 +404,86 @@ async def get_cockpit_views():
         }
     })
 
+@app.get("/api/v4/evolution/results")
+async def get_evolution_results():
+    """Endpoint para Visualizacao 1:1 no Dashboard Front-end (LAB/PROD metrics)."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        dsn = str(db.engine.url)
+        res = []
+        if dsn.startswith("sqlite"):
+            import sqlite3
+            db_path = dsn.replace("sqlite:///", "")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT setup_id, version, status, execution_mode, rules_json
+                FROM setup_versions
+                WHERE status IN ('LAB', 'PROD')
+            """)
+            for row in cur.fetchall():
+                res.append(dict(row))
+        return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)})
+
+
+@app.get("/api/v4/evolution/job_status")
+async def get_evolution_job_status():
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        dsn = str(db.engine.url)
+        if dsn.startswith("sqlite"):
+            import sqlite3
+            db_path = dsn.replace("sqlite:///", "")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute("SELECT * FROM evolution_jobs ORDER BY date DESC LIMIT 1")
+            job = cur.fetchone()
+            if not job:
+                return JSONResponse(content={"status": "OK", "job_id": "NENHUM", "gemini_queries": 0, "incidents_count": 0})
+                
+            cur.execute("SELECT COUNT(*) as incident_count FROM pipeline_incidents")
+            inc_row = cur.fetchone()
+            inc = inc_row["incident_count"] if inc_row else 0
+            cur.execute("SELECT COUNT(*) as gemini_count FROM gemini_opinions")
+            gpt_row = cur.fetchone()
+            gpt = gpt_row["gemini_count"] if gpt_row else 0
+            
+            return JSONResponse(content={
+                "status": "OK", 
+                "job_id": job["id"],
+                "scope": job["scope"],
+                "gemini_queries": gpt,
+                "incidents_count": inc
+            })
+        return JSONResponse(content={"status": "OK"})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)})
+
+@app.get("/api/v4/evolution/incidents")
+async def get_evolution_incidents():
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        dsn = str(db.engine.url)
+        res = []
+        if dsn.startswith("sqlite"):
+            import sqlite3
+            db_path = dsn.replace("sqlite:///", "")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            try:
+                cur.execute("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM pipeline_incidents ORDER BY timestamp DESC LIMIT 50")
+                for row in cur.fetchall():
+                    res.append(dict(row))
+            except Exception:
+                pass
+        return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)})

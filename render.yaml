@@ -17,7 +17,7 @@ services:
     name: igtr-worker
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.workers.evolution_worker
+    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.workers.main_worker
     envVars:
       - key: DATABASE_URL
         fromDatabase:

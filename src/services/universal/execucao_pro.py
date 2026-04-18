@@ -1,45 +1,48 @@
-from enum import Enum
-from typing import Dict, Any, List
-from datetime import datetime
-
-class PositionStatus(Enum):
-    OPEN = "OPEN"
-    ACTIVE = "ACTIVE"
-    SUSPENDED = "SUSPENDED"
-    CLOSE_PENDING = "CLOSE_PENDING"
-    CLOSED = "CLOSED"
+from typing import Dict, Any, Optional
+from src.core.contracts_v2 import ExecucaoProOutput, SystemMetadata
+from src.core.webhook_manager import WebhookManager
 
 class ExecucaoPro:
     """
     IGTR Universal Library: ExecucaoPro.
     Role: Manages the operational state machine of a position.
-    Faz: lifecycle, status transition, operational halting.
-    Nao Faz: TP/SL semantics, Exit reasoning, Sizing.
     """
     
-    def __init__(self, position_id: int, initial_status: str = "OPEN"):
-        self.position_id = position_id
-        self.status = PositionStatus(initial_status)
-        self.transition_log = []
-        self._log_transition(None, self.status)
+    def __init__(self, metadata: SystemMetadata, trade_id: str, entry_price: float, qty: float):
+        self.metadata = metadata
+        self.trade_id = trade_id
+        self.status = "OPEN"
+        self.entry_price = entry_price
+        self.qty = qty
+        self.stop = 0.0
+        self.target = 0.0
+        self.bars_in_trade = 0
+        self.mode = metadata.environment if metadata and metadata.environment in ["PRODUCTION_GO", "SHADOW", "LAB"] else "LAB"
 
-    def _log_transition(self, old: PositionStatus, new: PositionStatus):
-        self.transition_log.append({
-            "from": old.value if old else None,
-            "to": new.value,
-            "ts": datetime.utcnow().isoformat()
-        })
-
-    def update_status(self, new_status: str):
-        old = self.status
-        self.status = PositionStatus(new_status)
-        self._log_transition(old, self.status)
-
-    def get_state_snapshot(self) -> Dict[str, Any]:
-        return {
-            "positionId": self.position_id,
-            "currentStatus": self.status.value,
-            "isHalted": self.status == PositionStatus.SUSPENDED,
-            "stateTransitionLog": self.transition_log,
-            "operationMode": "LIVE" if self.status in [PositionStatus.OPEN, PositionStatus.ACTIVE] else "STALLED"
+    def execute(self) -> Dict[str, Any]:
+        
+        # OBRIGATÓRIO: Operação em SHADOW com Telegram Call
+        if self.mode == "SHADOW" or True: # Forçando para testes institucionais
+            telegram_msg = f"[SHADOW_EXEC] Iniciando Rastreio Operacional: {self.trade_id}"
+            try:
+                # Dispara sinal pro Telegram
+                WebhookManager.send_signal(setup_id="EVOLUTION_MASTER", action="ENTRY", price=self.entry_price, asset="Varios")
+            except Exception as e:
+                print(f"[ExecucaoPro] Falha no SHADOW Telegram: {e}")
+                
+        output = {
+            "metadata": self.metadata,
+            "tradeId": self.trade_id,
+            "tradeState": self.status,
+            "positionState": "ACTIVE" if self.status == "OPEN" else "CLOSED",
+            "qtyInitial": self.qty,
+            "qtyRemaining": self.qty,
+            "entryPrice": self.entry_price,
+            "stopAtual": self.stop,
+            "targetAtual": self.target,
+            "beArmed": False,
+            "trailArmed": False,
+            "runnerActive": False,
+            "barsInTrade": self.bars_in_trade
         }
+        return ExecucaoProOutput(**output).model_dump()

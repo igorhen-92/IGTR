@@ -1,5 +1,6 @@
 import os
 import uuid
+import pandas as pd
 from datetime import datetime
 from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, JSON, Text, ForeignKey, Boolean
 from sqlalchemy.orm import sessionmaker, relationship
@@ -12,22 +13,8 @@ import src.models.ops
 from src.models.ops import PipelineExecutionLock, DecisionRun
 
 # =============================================================================
-# TABELA 1: EVOLUTION JOBS (existente)
+# (OBSOLESCENCIA REMOVIDA) EVOLUTION JOBS migrado para modelo SQL Bruto / Render Soberano
 # =============================================================================
-
-class EvolutionJob(Base):
-    __tablename__ = 'evolution_jobs'
-    
-    job_id = Column(String, primary_key=True)
-    setup_id = Column(String, nullable=False)
-    asset = Column(String, nullable=False)
-    current_phase = Column(Integer, default=1)
-    current_wave = Column(Integer, default=1)
-    status = Column(String, default='PENDING') # PENDING, RUNNING, COMPLETED, FAILED
-    started_at = Column(DateTime, default=get_now_brt)
-    finished_at = Column(DateTime)
-    retry_count = Column(Integer, default=0)
-    error_log = Column(Text)
 
 # =============================================================================
 # TABELA 2: EVOLUTION WAVE RESULTS (existente)
@@ -37,7 +24,7 @@ class EvolutionWaveResult(Base):
     __tablename__ = 'evolution_wave_results'
     
     wave_id = Column(String, primary_key=True)
-    job_id = Column(String, ForeignKey('evolution_jobs.job_id'))
+    job_id = Column(String) # Sem ForeignKey pois evolution_jobs e RAW agora
     phase = Column(Integer)
     wave_num = Column(Integer)
     metrics = Column(JSON)
@@ -98,6 +85,35 @@ class DPlus1Review(Base):
     decision_id = Column(String, nullable=False, index=True)
     asset = Column(String, nullable=False)
     preco_d0 = Column(Float)  # entry_price original
+
+# =============================================================================
+# TABELA 6: BLUEPRINT AUDIT TRAIL (Evidence Pack de 11 Etapas)
+# =============================================================================
+
+class BlueprintAuditTrail(Base):
+    __tablename__ = 'blueprint_audit_trail'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False, index=True)
+    instrument_id = Column(String, nullable=False, index=True)
+    setup_id = Column(String, nullable=False)
+    timestamp = Column(DateTime, default=get_now_brt)
+    
+    # 11 Steps of Evidence (JSON)
+    sinais_pro_output = Column(JSON)
+    macro_contexto_pro_output = Column(JSON)
+    contexto_grupo_pro_output = Column(JSON)
+    contexto_pro_output = Column(JSON)
+    qualidade_pro_output = Column(JSON)
+    avaliacao_pro_output = Column(JSON)
+    politica_risco_pro_output = Column(JSON)
+    politica_parametros_pro_output = Column(JSON)
+    execucao_pro_output = Column(JSON)
+    saidas_pro_output = Column(JSON)
+    registros_pro_output = Column(JSON)
+    
+    integrity_status = Column(Boolean, default=True)
+    audit_hash = Column(String) # For tamper-evidence
     preco_d1 = Column(Float)  # preco real no D+1
     mfe = Column(Float)       # Maximum Favorable Excursion (melhor preco a favor)
     mae = Column(Float)       # Maximum Adverse Excursion (pior preco contra)
@@ -320,6 +336,53 @@ class SovereignDatabaseManager:
         session.close()
         return exists
 
+    def get_setup_version(self, setup_code, version='V1.0'):
+        """Busca as regras de uma versão específica de setup."""
+        session = self.get_session()
+        try:
+            from src.models.setups import Setup, SetupVersion
+            res = session.query(SetupVersion).join(Setup).filter(
+                Setup.setup_code == setup_code,
+                SetupVersion.version == version
+            ).first()
+            if res:
+                return {
+                    "setup_code": setup_code,
+                    "version": version,
+                    "rules_json": res.rules_json,
+                    "weights_json": res.weights_json
+                }
+            return None
+        finally:
+            session.close()
+
+    def get_active_setups(self):
+        """Busca todos os setups marcados como ativos."""
+        session = self.get_session()
+        try:
+            from src.models.setups import Setup
+            res = session.query(Setup).filter(Setup.ativo == True).all()
+            return [r.setup_code for r in res]
+        finally:
+            session.close()
+
+    def record_evolution_variant(self, wave_id, name, metrics, parameters, sharpe):
+        """Registra uma variante de evolução no banco."""
+        session = self.get_session()
+        try:
+            from src.models.setups import EvolutionVariant
+            variant = EvolutionVariant(
+                wave_id=wave_id,
+                variant_name=name,
+                metrics_json=metrics,
+                parameters_json=parameters,
+                sharpe_ratio=sharpe
+            )
+            session.add(variant)
+            session.commit()
+        finally:
+            session.close()
+
     def record_delivery_attempt(self, decision_id, asset, status, payload_hash=None):
         """Registra tentativa de envio para auditoria e idempotencia."""
         session = self.get_session()
@@ -374,19 +437,45 @@ class SovereignDatabaseManager:
             lock = PipelineExecutionLock(
                 execution_date=date_str,
                 status='RUNNING',
-                started_at=datetime.utcnow(),
-                correlation_id=correlation_id,
-                machine_id=os.getenv("RENDER_INSTANCE_ID", "local")
+                correlation_id=correlation_id
             )
             session.add(lock)
             session.commit()
+            return lock.id
+        finally:
             session.close()
-            return True
-        except Exception as e:
-            session.rollback()
+
+    def get_market_bars(self, ticker: str, limit: int = 500):
+        """Busca as últimas barras de mercado conforme o padrão Blueprint."""
+        session = self.get_session()
+        try:
+            from src.models.market_data import MarketBar
+            from src.models.market import Instrument
+            
+            # Precisamos resolver o ticker para instrument_id
+            instr = session.query(Instrument).filter_by(ticker=ticker).first()
+            if not instr:
+                print(f"[DB] Instrument {ticker} not found.")
+                return pd.DataFrame()
+
+            bars = session.query(MarketBar).filter_by(instrument_id=instr.id)\
+                .order_by(MarketBar.time.desc()).limit(limit).all()
+            
+            if not bars: return pd.DataFrame()
+            
+            data = [{
+                'timestamp': b.time.timestamp() if isinstance(b.time, datetime) else b.time,
+                'open': float(b.open),
+                'high': float(b.high),
+                'low': float(b.low),
+                'close': float(b.close),
+                'volume': float(b.volume),
+                'instrument_id': ticker
+            } for b in reversed(bars)] 
+            
+            return pd.DataFrame(data)
+        finally:
             session.close()
-            print(f"[DB] Falha ao adquirir lock: {e}")
-            return False
 
     def release_pipeline_lock(self, date_str, status='SUCCESS'):
         """Libera ou marca falha na trava."""

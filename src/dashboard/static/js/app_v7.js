@@ -39,6 +39,29 @@ window.navigateTo = function(viewId) {
     target.classList.remove('hidden');
     if (viewId === 'view-ranking') { document.getElementById('nav-ranking').classList.add('active'); applyFilters(); }
     if (viewId === 'view-health') { document.getElementById('nav-health').classList.add('active'); renderHealthView(); }
+    if (viewId === 'view-evolution') { document.getElementById('nav-evolution').classList.add('active'); renderEvolutionBoard(); }
+};
+
+window.renderEvolutionBoard = async function() {
+    try {
+        const resJob = await fetch('/api/v4/evolution/job_status');
+        if(resJob.ok) {
+            const data = await resJob.json();
+            document.getElementById('evo-job-id').innerText = data.job_id || '--';
+            document.getElementById('evo-scope').innerText = data.scope || '--';
+            document.getElementById('evo-gpt').innerText = data.gemini_queries || '0';
+            document.getElementById('evo-incidents').innerText = data.incidents_count || '0';
+        }
+        
+        const resInc = await fetch('/api/v4/evolution/incidents');
+        if(resInc.ok) {
+            const dataInc = await resInc.json();
+            const tb = document.getElementById('evo-incidents-tbody');
+            if(dataInc.data && dataInc.data.length > 0) {
+                tb.innerHTML = dataInc.data.map(i => `<tr><td>${i.library_name}</td><td>${i.setup_id}</td><td>${i.root_cause}</td><td>${(i.timestamp||'').substring(0,16)}</td></tr>`).join('');
+            }
+        }
+    } catch(e) { console.error("Falha ao renderizar Evolution Board", e); }
 };
 
 window.toggleWatchlist = async function(id) {

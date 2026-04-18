@@ -1,4 +1,5 @@
 from typing import Dict, Any
+from src.core.contracts_v2 import SaidasProOutput, SystemMetadata
 
 class SaidasPro:
     """
@@ -7,34 +8,42 @@ class SaidasPro:
     Faz: TP, SL, BE, Trail, TS, Exit Reason.
     Nao Faz: State management, Execution, Sizing.
     """
-    
-    @staticmethod
-    def evaluate_exit(position_data: Dict[str, Any], market_data: Dict[str, Any]) -> Dict[str, Any]:
+
+    def __init__(self, metadata: SystemMetadata):
+        self.metadata = metadata
+
+    def execute(self, position_data: Dict[str, Any], market_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Processes price action against targets.
         """
-        current_price = market_data.get("price")
-        entry_price = position_data.get("entryPrice")
-        tp = position_data.get("takeProfit")
-        sl = position_data.get("stopLoss")
+        current_price = market_data.get("price", 0.0)
+        tp = position_data.get("targetAtual", 0.0)
+        sl = position_data.get("stopAtual", 0.0)
         
-        should_exit = False
         reason = "KEEP"
+        event = "NONE"
+        urgency = "LOW"
         
-        if current_price >= tp:
-            should_exit = True
+        if current_price >= tp and tp > 0:
             reason = "TAKE_PROFIT"
-        elif current_price <= sl:
-            should_exit = True
+            event = "EXIT_TP"
+            urgency = "HIGH"
+        elif current_price <= sl and sl > 0:
             reason = "STOP_LOSS"
+            event = "EXIT_SL"
+            urgency = "CRITICAL"
             
-        return {
-            "shouldExit": should_exit,
-            "exitReason": reason,
-            "exitPriority": "CRITICAL" if reason == "STOP_LOSS" else "NORMAL",
-            "suggestedExitPrice": current_price if should_exit else None,
-            "semanticPack": {
-                "pnl_pct": round((current_price / entry_price - 1) * 100, 2),
-                "distance_to_tp": round(abs(tp - current_price), 4)
-            }
+        output = {
+            "metadata": self.metadata,
+            "exitPlan": "STANDARD_MAP",
+            "eventCode": event,
+            "closeTag": "PARTIAL" if event == "EXIT_TP" else "FULL",
+            "updatedStop": sl,
+            "reasonPrimary": reason,
+            "runnerStillValid": True if reason == "KEEP" else False,
+            "edgePreservationScore": 0.9 if reason == "KEEP" else 0.4,
+            "exitUrgency": urgency,
+            "exitMode": "ORDER_EXEC" if event != "NONE" else "NONE"
         }
+        
+        return SaidasProOutput(**output).model_dump()

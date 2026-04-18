@@ -1,17 +1,7 @@
+from typing import Dict, Any, List, Optional
 import pandas as pd
 import numpy as np
-from typing import Optional, Dict
-from pydantic import BaseModel
-
-class ContextoPack(BaseModel):
-    regime_id: str
-    context_score: float
-    volatilidade: str
-    liquidez: str
-    tendencia_principal: str
-    micro_tendencia: str
-    shock_flag: bool
-    compression: bool
+from src.core.contracts_v2 import ContextoProOutput, SystemMetadata
 
 class ContextoProV2:
     """
@@ -19,7 +9,8 @@ class ContextoProV2:
     Superior a corretoras: Análise multidimensional (Tendência, Vol, Liq, Estrutura).
     """
     
-    def __init__(self, df: pd.DataFrame):
+    def __init__(self, metadata: SystemMetadata, df: pd.DataFrame):
+        self.metadata = metadata
         self.df = df.copy()
         self._prepare_indicators()
 
@@ -68,16 +59,16 @@ class ContextoProV2:
         self.df['stdev_30'] = close.rolling(30).std()
         self.df['compression'] = self.df['stdev_10'] < (self.df['stdev_30'] * 0.6)
 
-    def get_context(self, idx: int) -> ContextoPack:
+    def execute(self, idx: int) -> Dict[str, Any]:
         curr = self.df.iloc[idx]
         prev = self.df.iloc[idx-1]
         
         # 1. Tendências
-        tp = "alta" if curr['ema_9'] > curr['ema_21'] and curr['ema_21'] > curr['ema_50'] else \
-             "baixa" if curr['ema_9'] < curr['ema_21'] and curr['ema_21'] < curr['ema_50'] else "lateral"
+        tp = "UPTREND" if curr['ema_9'] > curr['ema_21'] and curr['ema_21'] > curr['ema_50'] else \
+             "DOWNTREND" if curr['ema_9'] < curr['ema_21'] and curr['ema_21'] < curr['ema_50'] else "SIDEWAYS"
              
         slope5 = (curr['close'] - self.df.iloc[idx-5]['close']) / self.df.iloc[idx-5]['close']
-        micro = "alta" if slope5 > 0 else "baixa" if slope5 < 0 else "lateral"
+        micro = "UP" if slope5 > 0 else "DOWN" if slope5 < 0 else "FLAT"
         
         # 2. Shocks
         range_hl = curr['high'] - curr['low']
@@ -91,33 +82,33 @@ class ContextoProV2:
         regime = "SHOCK" if shock_flag else \
                  "EXIT" if (curr['atr_norm'] > 2.2 or curr['rsi_14'] > 85 or curr['rsi_14'] < 15) else \
                  "CHOP" if (curr['compression'] or curr['adx_14'] < 18) else \
-                 "TREND" if (curr['adx_14'] > 22 and tp != "lateral") else "NEUTRAL"
+                 "TREND" if (curr['adx_14'] > 22 and tp != "SIDEWAYS") else "NEUTRAL"
                  
         # 4. Context Score (0-100)
         score = 50.0
         if regime == "TREND":
             score += 20.0
-            if tp == micro: score += 10.0
+            if tp.startswith("UP") and micro == "UP": score += 10.0
         
         if curr['atr_norm'] > 1.3: score -= 15.0
         elif curr['atr_norm'] < 0.9: score += 10.0
         
-        if curr['rvol'] > 1.2: score += 10.0
-        elif curr['rvol'] < 0.6: score -= 10.0
+        output = {
+            "metadata": self.metadata,
+            "trendState": tp,
+            "volatilityState": "HIGH" if curr['atr_norm'] > 1.3 else "LOW" if curr['atr_norm'] < 0.7 else "NORMAL",
+            "liquidityState": "HIGH" if curr['rvol'] > 1.5 else "LOW" if curr['rvol'] < 0.6 else "NORMAL",
+            "momentumState": "STRONG" if score > 70 else "WEAK" if score < 40 else "NORMAL",
+            "structureState": "COMPRESSED" if curr['compression'] else "EXPANDED",
+            "localRegime": regime,
+            "higherRegime": "STABLE", # Placeholder
+            "macroRegime": "BULL" if tp == "UPTREND" else "BEAR",
+            "mtfAlignment": 1.0 if tp == "UPTREND" else 0.5,
+            "fragilityState": "FRAGILE" if shock_flag else "STABLE",
+            "continuationState": "YES" if regime == "TREND" else "NO",
+            "runnerPotential": 0.8 if regime == "TREND" and score > 70 else 0.3,
+            "executionDifficulty": 0.7 if curr['atr_norm'] > 1.3 else 0.2,
+            "tradeContextClass": regime
+        }
         
-        if regime == "SHOCK": score = 10.0
-        if regime == "EXIT": score = 20.0
-        if regime == "CHOP": score -= 20.0
-        
-        score = max(0, min(100, score))
-        
-        return ContextoPack(
-            regime_id=regime,
-            context_score=score,
-            volatilidade="alta" if curr['atr_norm'] > 1.3 else "baixa" if curr['atr_norm'] < 0.7 else "media",
-            liquidez="alta" if curr['rvol'] > 1.5 else "baixa" if curr['rvol'] < 0.6 else "media",
-            tendencia_principal=tp,
-            micro_tendencia=micro,
-            shock_flag=shock_flag,
-            compression=curr['compression']
-        )
+        return ContextoProOutput(**output).model_dump()

@@ -49,8 +49,9 @@
         <aside class="sidebar">
             <div class="brand">IGTR V14.7-REC3</div>
             <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Diagnóstico Elite</div>
-            <div class="nav-item active" id="nav-ranking">Comitê de Alocação</div>
-            <div class="nav-item" id="nav-health">Monitoramento de Risco</div>
+            <div class="nav-item active" id="nav-ranking" onclick="window.navigateTo('view-ranking')">Comitê de Alocação</div>
+            <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
+            <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
@@ -464,6 +465,39 @@
                  <div class="grid-2">
                      <div class="panel"><div class="panel-header">Setup Health Trend (Global)</div><div id="chart-health-global" class="chart-container"></div></div>
                      <div class="panel"><div class="panel-header">Incidentes de Governança</div><div id="vetoed-container" class="mt-2"></div></div>
+                 </div>
+            </div>
+
+            <!-- VIEW: EVOLUTION BOARD & SHORTLIST -->
+            <div id="view-evolution" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-purple">Sovereign Evolution Board & GPT Shortlist</h1>
+                 <div class="subtitle mb-4">Mesa Institucional para eleição e controle das rodadas massivas.</div>
+                 
+                 <div class="panel mb-4">
+                     <div class="panel-header text-info">STATUS DA RODADA SOBERANA ATUAL</div>
+                     <div class="grid-4 mt-2">
+                         <div class="kpi-card"><div class="label">Job ID Activo</div><div id="evo-job-id" class="val text-purple">--</div></div>
+                         <div class="kpi-card"><div class="label">Ativos no Escopo</div><div id="evo-scope" class="val">68</div></div>
+                         <div class="kpi-card"><div class="label">Pareceres GPT</div><div id="evo-gpt" class="val text-info">--</div></div>
+                         <div class="kpi-card"><div class="label">Incidentes Abertos</div><div id="evo-incidents" class="val text-negative">--</div></div>
+                     </div>
+                 </div>
+
+                 <div class="grid-2">
+                     <div class="panel">
+                         <div class="panel-header">Shortlist & Eleição Diretiva</div>
+                         <table class="data-table mt-2">
+                             <thead><tr><th>Setup ID</th><th>Asset</th><th>Parecer Diretor (GPT)</th><th>Aprovar (PROD)</th></tr></thead>
+                             <tbody id="evo-shortlist-tbody"><tr><td colspan="4" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr></tbody>
+                         </table>
+                     </div>
+                     <div class="panel" style="border: 1px solid #dc2626; background: rgba(220,38,38,0.05)">
+                         <div class="panel-header text-negative">Incidentes de Execução (Failsafes Acionados)</div>
+                         <table class="data-table mt-2 text-xs">
+                             <thead><tr><th>Library</th><th>Setup</th><th>Causa Raiz</th><th>Timestamp</th></tr></thead>
+                             <tbody id="evo-incidents-tbody"><tr><td colspan="4" class="text-center text-muted">Nenhum incidente ativo.</td></tr></tbody>
+                         </table>
+                     </div>
                  </div>
             </div>
         </main>
