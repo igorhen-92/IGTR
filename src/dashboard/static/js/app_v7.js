@@ -78,64 +78,64 @@ window.renderEvolutionBoard = async function() {
         if (tbInc) tbInc.innerHTML = `<tr><td colspan="4" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
     }
 
-    // 3. Fetch Mesa/Shortlist Independente
-    const tbMesa = document.getElementById('evo-shortlist-tbody');
+    // 3. Fetch Mesa/Shortlist Independente -> NOW EVOLUTION STORYTELLING MESA
+    const divStory = document.getElementById('evo-storytelling-cards');
     try {
-        const resMesa = await fetch('/api/v4/evolution/mesa');
+        const resMesa = await fetch('/api/v4/evolution/waves_summary');
         if(resMesa.ok) {
-            const dataMesa = await resMesa.json();
-            if(dataMesa.data && dataMesa.data.length > 0) {
-                let renderList = dataMesa.data;
-                if (renderList.length === 0) {
-                    tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr>`;
-                } else {
-                    tbMesa.innerHTML = renderList.map(s => {
-                        let dtFormat = "Recente";
-                        if (s.created_at) {
-                            try {
-                                const d = new Date(s.created_at);
-                                const day = String(d.getDate()).padStart(2, '0');
-                                const mo = String(d.getMonth() + 1).padStart(2, '0');
-                                const yr = d.getFullYear();
-                                const hr = String(d.getHours()).padStart(2, '0');
-                                const min = String(d.getMinutes()).padStart(2, '0');
-                                dtFormat = `${day}/${mo}/${yr} ${hr}:${min}`;
-                            } catch(e) {
-                                dtFormat = s.created_at;
-                            }
-                        }
-                        
-                        let vName = s.variant_name || 'Desconhecido';
-                        let vBase = typeof vName === 'string' ? vName.split('_')[0] : '--';
-                        let parecer = s.parecer_gpt || 'Aguardando GPT';
-                        
-                        return `<tr>
-                                    <td class="font-mono text-purple">${vName}</td>
-                                    <td>${vBase}</td>
-                                    <td>${parecer}</td>
-                                    <td class="text-xs text-muted font-bold" style="color:var(--semantic-info)">${dtFormat}</td>
-                                    <td>
-                                        <button id="btn-promote-${vName}" 
-                                                class="btn btn-sm btn-outline" 
-                                                style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);"
-                                                onclick="promoteVariant('${vName}')">
-                                            🚀 ENVIAR
-                                        </button>
-                                    </td>
-                                </tr>`;
-                    }).join('');
-                }
-            } else if (dataMesa.status === 'PROCESSING') {
-                tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-warning" style="padding:16px;">⏳ Motor Trabalhando... (${dataMesa.message})</td></tr>`;
+            const dataStory = await resMesa.json();
+            if(dataStory.data && dataStory.data.length > 0) {
+                let renderList = dataStory.data;
+                divStory.innerHTML = renderList.map(w => {
+                    let dtFormat = "Recente";
+                    if (w.created_at) {
+                        try {
+                            const d = new Date(w.created_at);
+                            dtFormat = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+                        } catch(e) { dtFormat = w.created_at; }
+                    }
+                    
+                    let bg = "rgba(45, 45, 45, 0.4)";
+                    let bord = "1px solid #3d3d3d";
+                    if (w.promoted > 0) {
+                        bg = "rgba(16, 185, 129, 0.05)";
+                        bord = "1px solid var(--semantic-positive)";
+                    }
+                    
+                    return `
+                    <div style="background:${bg}; border:${bord}; border-radius:8px; padding:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <span style="font-weight:bold; color:var(--text-primary); font-size:14px;">Onda #${w.wave_number} • Ativo Alvo: <span class="text-purple font-mono">${w.asset}</span></span>
+                            <span style="font-size:12px; color:var(--text-muted);">${dtFormat}</span>
+                        </div>
+                        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+                            ${w.goal || 'Buscando Mutação e Sobrevivência Evolutiva'}
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                            <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
+                                <div style="font-size:11px; color:var(--text-muted);">Mutações Testadas</div>
+                                <div style="font-size:16px; font-weight:bold;">${w.total_tests}</div>
+                            </div>
+                            <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
+                                <div style="font-size:11px; color:var(--semantic-info);">Aprovadas (Shortlist)</div>
+                                <div style="font-size:16px; font-weight:bold; color:var(--semantic-info);">${w.shortlisted}</div>
+                            </div>
+                            <div style="background:${w.promoted > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(0,0,0,0.2)'}; padding:8px; border-radius:4px; text-align:center;">
+                                <div style="font-size:11px; color:var(--semantic-positive);">Venceram Top 5 (Prod)</div>
+                                <div style="font-size:16px; font-weight:bold; color:var(--semantic-positive);">${w.promoted}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
             } else {
-                 tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-muted">A API processou com sucesso mas retornou 0 variantes. Base limpa.</td></tr>`;
+                 divStory.innerHTML = `<div class="text-center text-muted">Nenhuma história evolutiva encontrada. Base limpa.</div>`;
             }
         } else {
             const errText = await resMesa.text();
-            tbMesa.innerHTML = `<tr><td colspan="5" class="text-negative text-center">API ERROR (${resMesa.status}): ${errText}</td></tr>`;
+            divStory.innerHTML = `<div class="text-negative text-center">API ERROR (${resMesa.status}): ${errText}</div>`;
         }
     } catch(e) { 
-        tbMesa.innerHTML = `<tr><td colspan="5" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
+        if (divStory) divStory.innerHTML = `<div class="text-negative text-center">JS CRASH: ${e.message}</div>`;
     }
 };
 

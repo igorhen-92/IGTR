@@ -554,72 +554,52 @@ async def get_evolution_incidents():
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
 
-from pydantic import BaseModel
-class PromoteRequest(BaseModel):
-    variant_name: str
-
-@app.post("/api/v4/evolution/promote")
-async def promote_evolution_variant(req: PromoteRequest):
-    """Ativação Institucional da Variante como Setup (PTEI)."""
+@app.get("/api/v4/evolution/waves_summary")
+async def get_evolution_waves_summary():
+    """Retorna sumário agregado de história das ondas evolutivas para Visual Storytelling."""
+    from fastapi.responses import JSONResponse
     try:
         from src.core.database_manager import SovereignDatabaseManager
-        from fastapi.responses import JSONResponse
-        from src.core.env_manager import EnvManager
         from sqlalchemy import text
-        import json
-        import os
-        from datetime import datetime
         
         db = SovereignDatabaseManager()
-        variant_data = None
+        res = []
         with db.get_session() as session:
-            res = session.execute(text("SELECT * FROM quant.evolution_variants WHERE variant_name = :v AND is_shortlisted = true"), {"v": req.variant_name}).fetchone()
-            if not res:
-                return JSONResponse(status_code=404, content={"status": "NOT_FOUND", "message": "Variante não encontrada ou não elegível."})
-            
-            variant_data = dict(res._mapping)
-            session.execute(text("UPDATE quant.evolution_variants SET is_shortlisted = false WHERE variant_name = :v"), {"v": req.variant_name})
-            session.commit()
-            
-        new_setup = {
-            "id": variant_data["variant_name"],
-            "asset": variant_data["variant_name"].split("_")[0] if "_" in variant_data["variant_name"] else "UNKNOWN",
-            "type": "SWING",
-            "status": "ON",
-            "timeframe": "1D",
-            "version": "14.7",
-            "metrics": {
-                "winrate": float(variant_data.get("winrate", 0)),
-                "profit_factor": float(variant_data.get("profit_factor", 0)),
-                "expected_payoff": float(variant_data.get("expectancy", 0)),
-                "total_trades": 50,
-                "max_drawdown": float(variant_data.get("max_drawdown", 0))
-            },
-            "parameters": variant_data.get("parameters_json", {}),
-            "created_at": datetime.now().isoformat(),
-            "has_trades_physical": False,
-            "trade_count": 0,
-            "projected_yield_12m": float(variant_data.get("proj_12m", 0))
-        }
-        
-        filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
-        if os.path.exists(filepath):
-            with open(filepath, "r", encoding="utf-8") as f:
-                prod_data = json.load(f)
-            # Find and update, or append
-            idx = next((i for i, s in enumerate(prod_data) if s["id"] == new_setup["id"]), -1)
-            if idx >= 0: prod_data[idx] = new_setup
-            else: prod_data.append(new_setup)
-            
-            with open(filepath, "w", encoding="utf-8") as f:
-                json.dump(prod_data, f, indent=4)
+            # Query last 10 waves
+            waves = session.execute(text("SELECT id, wave_number, status, goal, created_at, finished_at FROM quant.evolution_waves ORDER BY created_at DESC LIMIT 10")).fetchall()
+            for w in waves:
+                w_id = w[0]
                 
-        global APP_STATE
-        if hasattr(app, "state") or "APP_STATE" in globals():
-            if "APP_STATE" in globals() and isinstance(APP_STATE, dict) and "setups" in APP_STATE:
-                APP_STATE["setups"].insert(0, new_setup)
+                # Fetch statistics from variants
+                stats = session.execute(text("""
+                    SELECT 
+                        COUNT(id) as total_tests,
+                        SUM(CASE WHEN is_shortlisted = true THEN 1 ELSE 0 END) as passed_shortlist,
+                        SUM(CASE WHEN is_promoted = true THEN 1 ELSE 0 END) as promoted_top5
+                    FROM quant.evolution_variants WHERE wave_id = :w_id
+                """), {"w_id": w_id}).fetchone()
                 
-        return JSONResponse(content={"status": "OK", "message": f"Setup {req.variant_name} promovido para Produção."})
+                # Fetch typical asset for this wave if possible (try to infer from variant_name)
+                asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
+                inferred_asset = "Diversos"
+                if asset_sample:
+                    split_v = asset_sample[0].split("_")[0]
+                    if split_v != "V-": inferred_asset = split_v
+                    
+                w_data = {
+                    "wave_id": w_id,
+                    "wave_number": w[1],
+                    "status": w[2],
+                    "goal": w[3],
+                    "asset": inferred_asset,
+                    "created_at": str(w[4]) if w[4] else None,
+                    "finished_at": str(w[5]) if w[5] else None,
+                    "total_tests": int(stats[0]) if stats and stats[0] else 0,
+                    "shortlisted": int(stats[1]) if stats and stats[1] else 0,
+                    "promoted": int(stats[2]) if stats and stats[2] else 0
+                }
+                res.append(w_data)
+                
+        return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
-        from fastapi.responses import JSONResponse
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})

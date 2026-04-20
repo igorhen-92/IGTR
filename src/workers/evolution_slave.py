@@ -206,8 +206,87 @@ class EvolutionSlave:
             wave.status = "COMPLETED"
             wave.finished_at = datetime.now()
             session.commit()
+            
+        self._evaluate_and_promote_top_5(wave_id, assets)
 
         print(f"[{datetime.now()}] [SLAVE] Job {job_id} Concluído. {total_execucao} ciclos Universais (1-11) em 4 Fases auditados.")
+
+    def _evaluate_and_promote_top_5(self, wave_id, assets):
+        from src.core.env_manager import EnvManager
+        import json
+        import os
+        from sqlalchemy import text
+        from datetime import datetime
+        
+        filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
+        prod_data = []
+        if os.path.exists(filepath):
+            with open(filepath, "r", encoding="utf-8") as f:
+                prod_data = json.load(f)
+                
+        with self.db_manager.get_session() as session:
+            for asset in assets:
+                asset_setups = [s for s in prod_data if s.get("asset") == asset and s.get("status", "") != "ARCHIVED"]
+                asset_setups.sort(key=lambda x: x.get("metrics", {}).get("profit_factor", 0), reverse=True)
+                
+                vaga_livre = len(asset_setups) < 5
+                pior_pf_do_top5 = 0
+                if not vaga_livre:
+                    pior_pf_do_top5 = asset_setups[4].get("metrics", {}).get("profit_factor", 0)
+                
+                res = session.execute(text(
+                    "SELECT * FROM quant.evolution_variants WHERE wave_id = :w AND is_shortlisted = true AND variant_name LIKE :asset"
+                ), {"w": wave_id, "asset": f"{asset}_%"}).fetchall()
+                
+                for row in res:
+                    v_dict = dict(row._mapping)
+                    v_pf = v_dict.get("profit_factor", 0)
+                    
+                    if vaga_livre or v_pf > pior_pf_do_top5:
+                        session.execute(text("UPDATE quant.evolution_variants SET is_promoted = true WHERE id = :vid"), {"vid": v_dict["id"]})
+                        
+                        if not vaga_livre:
+                            setup_derrotado_id = asset_setups[4]["id"]
+                            for s in prod_data:
+                                if s["id"] == setup_derrotado_id:
+                                    s["status"] = "ARCHIVED"
+                                    break
+                                    
+                        new_setup = {
+                            "id": v_dict["variant_name"],
+                            "asset": asset,
+                            "type": "SWING",
+                            "status": "ON",
+                            "timeframe": "1D",
+                            "version": "14.7",
+                            "metrics": {
+                                "winrate": float(v_dict.get("winrate", 0)),
+                                "profit_factor": float(v_dict.get("profit_factor", 0)),
+                                "expected_payoff": float(v_dict.get("expectancy", 0)),
+                                "total_trades": 50,
+                                "max_drawdown": float(v_dict.get("max_drawdown", 0))
+                            },
+                            "parameters": v_dict.get("parameters_json", {}),
+                            "created_at": datetime.now().isoformat(),
+                            "has_trades_physical": False,
+                            "trade_count": 0,
+                            "projected_yield_12m": float(v_dict.get("proj_12m", 0))
+                        }
+                        prod_data.append(new_setup)
+                        
+                        asset_setups = [s for s in prod_data if s.get("asset") == asset and s.get("status", "") != "ARCHIVED"]
+                        asset_setups.sort(key=lambda x: x.get("metrics", {}).get("profit_factor", 0), reverse=True)
+                        vaga_livre = len(asset_setups) < 5
+                        if not vaga_livre:
+                            pior_pf_do_top5 = asset_setups[4].get("metrics", {}).get("profit_factor", 0)
+            
+            session.commit()
+            
+            try:
+                with open(filepath, "w", encoding="utf-8") as f:
+                    json.dump(prod_data, f, indent=4)
+            except Exception as e:
+                print(f"[SLAVE] Erro ao salvar setbacks rankeados: {e}")
 
 if __name__ == "__main__":
     slave = EvolutionSlave()
