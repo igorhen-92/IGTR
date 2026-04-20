@@ -61,6 +61,31 @@ window.renderEvolutionBoard = async function() {
                 tb.innerHTML = dataInc.data.map(i => `<tr><td>${i.library_name}</td><td>${i.setup_id}</td><td>${i.root_cause}</td><td>${(i.timestamp||'').substring(0,16)}</td></tr>`).join('');
             }
         }
+        const resMesa = await fetch('/api/v4/evolution/mesa');
+        if(resMesa.ok) {
+            const dataMesa = await resMesa.json();
+            const tbMesa = document.getElementById('evo-shortlist-tbody');
+            if(dataMesa.data && dataMesa.data.length > 0) {
+                // Shortlist apenas se IS_SHORTLISTED = True para esta area
+                let renderList = dataMesa.data.filter(s => s.is_shortlisted);
+                if (renderList.length === 0) {
+                    tbMesa.innerHTML = Object.keys(dataMesa.data).length > 0 ? `<tr><td colspan="5" class="text-center text-muted">Variantes geradas: ${dataMesa.count}. Nenhuma aprovada para shortlist na rodada atual.</td></tr>` : `<tr><td colspan="5" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr>`;
+                } else {
+                    tbMesa.innerHTML = renderList.map(s => {
+                        return `<tr>
+                                    <td class="font-mono text-purple">${s.variant_name}</td>
+                                    <td>${(s.variant_name || '').split('_')[0]}</td>
+                                    <td>Aprovado (PF: ${Number(s.profit_factor).toFixed(2)}, R$ ${Number(s.net_profit).toFixed(2)})</td>
+                                    <td class="text-xs text-muted">${s.created_at || 'Recente'}</td>
+                                    <td><button class="btn btn-sm btn-outline" style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);">🚀 ENVIAR</button></td>
+                                </tr>`;
+                    }).join('');
+                }
+            } else if (dataMesa.status === 'PROCESSING') {
+                tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-warning" style="padding:16px;">⏳ Motor Trabalhando... (${dataMesa.message})</td></tr>`;
+            }
+        }
+
     } catch(e) { console.error("Falha ao renderizar Evolution Board", e); }
 };
 

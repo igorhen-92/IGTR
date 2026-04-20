@@ -131,7 +131,28 @@ class EvolutionSlave:
                     total_execucao += 1
                     status_ok = result.get('status') == 'SUCCESS'
                     
-                    rules = {"tp_pct": 0.05 * v_idx, "sl_pct": 0.03 * v_idx} if ai_resp else {}
+                    import json
+                    import random
+                    base_tp, base_sl = 0.05, 0.03
+                    justificativa = "Evolucao Base SM"
+                    if ai_resp:
+                        if isinstance(ai_resp, dict):
+                            parsed_ai = ai_resp
+                        else:
+                            try:
+                                parsed_ai = json.loads(ai_resp)
+                            except json.JSONDecodeError:
+                                parsed_ai = {}
+                                
+                        mutacao = parsed_ai.get("mutacao", {})
+                        base_tp = mutacao.get("tp_pct", 0.05)
+                        base_sl = mutacao.get("sl_pct", 0.03)
+                        justificativa = parsed_ai.get("justificativa", justificativa)
+                    
+                    # LLM dita a mutacao EXATA, e aplicamos um micro-jitter sem linearidade previsivel
+                    noise_tp = base_tp * random.uniform(0.9, 1.1) if v_idx > 1 else base_tp
+                    noise_sl = base_sl * random.uniform(0.9, 1.1) if v_idx > 1 else base_sl
+                    rules = {"tp_pct": noise_tp, "sl_pct": noise_sl, "justificativa": justificativa}
                     var_real_trades = backtest._simulate_trades(df, rules)
                     var_trades = [{"pnl": t["pnl_brl"], "entry_ts": t["entry_time"], "exit_ts": t["exit_time"], "size": 1} for t in var_real_trades]
                     

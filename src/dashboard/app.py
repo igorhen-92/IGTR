@@ -120,16 +120,20 @@ async def get_evolution_board():
             # Recuperamos variantes com métricas da última wave
             res = session.execute(text("""
                 SELECT 
+                    wave_id,
                     variant_name,
                     net_profit, profit_per_trade, proj_12m, consistency_oos, 
                     winrate, profit_factor, max_drawdown, sharpe, expectancy, robustness,
-                    is_shortlisted
+                    is_shortlisted,
+                    created_at
                 FROM evolution_variants
                 ORDER BY net_profit DESC
                 LIMIT 680
             """))
             for r in res:
-                rows.append(dict(r._mapping))
+                d = dict(r._mapping)
+                d["created_at"] = str(d["created_at"]) if d.get("created_at") else None
+                rows.append(d)
                 
         # Mocking data specifically if the DB is still empty or wave is running as fallback rendering
         if not rows:
