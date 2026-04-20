@@ -1,38 +1,34 @@
-# PLANO DE IMPLEMENTAÇÃO INSTITUCIONAL DO IGTR (PRE-BLUEPRINT ARCH)
+# Plano de Reconstrução do Motor Evolutivo (Fim do Popen e Fim Mocks)
 
-Este plano atende rigorosamente as regras da skill `governanca-institucional`. Ele estabelece a Single Source of Truth (SSOT) e padroniza a separação arquitetural do Render para eliminar loops indesejados e impor controle absoluto de processamento e AI.
+Atendendo ao veto da Diretoria sobre o `Popen` (processo rodando no escuro) e a necessidade de observabilidade robusta no Render, trago um plano de engenharia de software definitivo.
 
-## Mudanças Propostas
+## Passo 1: Governança Institucional Física
+Muitos dos artefatos do assistente costumam ficar ocultos. Faremos a adesão estrita ao Blueprint implantando os três arquivos mestres de governança NA RAIZ DE `C:/Projetos/IGTR/`:
+- `task_principal.txt`
+- `implementation_plan.md`
+- `walkthrough.md`
+Isso garantirá a leitura nativa pelo seu sistema.
 
-### 0. Governança e SSOT
-#### [NEW] `historico_execucao.txt`
-Arquivo central registrará todas as auditorias e atualizações Git.
-#### [DELETE] Artefatos Concorrentes de Tracking
-Os arquivos `task.md`, `walkthrough.md`, `implementation_plan.md` locais do "brain" do assistente serão desativados (ou mantidos puramente forçados na raiz com `_resolved` deletado), adotando a base do workspace (IGTR) como a verdadeira.
+## Passo 2: Reconstrução do Evolution Engine (Lotes Observáveis)
+O atual `src/workers/evolution_slave.py` iterava sobre os 68 ativos de uma vez, impedindo atualizações parciais do banco na interface enquanto rodava, e forçando o uso do obscuro `Popen` para não travar a aplicação principal.
 
-### 1. Separação: Web vs Worker vs Cron
-#### [MODIFY] `render.yaml`
-- Alteração na definição de serviço do Worker para desvincular o `daily_operational_flow` do background service contínuo. 
-- Adição de um serviço tipo `cron` encarregado exclusivamente pelo disparo diário.
+### Arquitetura Proposta: Batch-Step Processor
+- Irei refatorar completamente o motor (`src/workers/evolution_slave.py` ou criar `evolution_worker.py`), para processar de forma iterativa **apenas 1 ativo pendente da Onda por vez**.
+- A tabela `evolution_jobs` (ou `evolution_waves`) receberá a quantidade "X/2720" realística em log.
+- O worker imprimirá a infraestrutura local (ex: detecção de Hardware N de Cores / GPU via `os.cpu_count()` e `torch.cuda.is_available()`).
+- O Front-end não "travará", pois o disparador pode acionar "Batch Step", ou um CRON job chamará o Worker para avançar 1 passo por vez.
 
-#### [MODIFY] `src/workers/continuous_worker.py` (ou `main_worker.py`)
-- O worker ficará restrito a `poll_for_callbacks`, `listen_incidents`, processando callbacks do processamento local e enviando notificações (Telegram Shadow Mode) **sem entrar no loop fechado de 5 minutos do daily trigger**.
+## Passo 3: Limpeza Completa de Mocks
+A pesquisa acusou hardcodes residuais graves inibindo o status **GO** definitivo:
+- Em `evolution_slave.py`: A linha `briefing_svc.compile_briefing(..., {"sector": "MOCK"})` enviando contexto de indústria errado para a IA.
+- Em `gemini_consultant.py`: Seção de "Modo mock governança".
+**Ação Cirúrgica:** Eliminaremos **TODOS** os resquícios detectados de bypass nos serviços de IA e de Briefing, ligando-os ao banco real.
 
-### 2. Evolution Briefing Service
-#### [NEW] `src/services/evolution_briefing.py`
-Serviço acionado pelo Render-Brain:
-- Busca market data e setups; Computa lags.
-- Compacta `payload contratual` isolando trades perdedores via SQL analítico.
+## Passo 4: Teste E2E e SHADOW Adapter
+O arquivo `daily_report_generator.py` funciona hoje como o gerador de relatórios e disparador assíncrono para o Telegram (Make).
+- Substituirei ou renomearei isso para que cumpra seu pedido de `scripts/force_daily_run.py`.
+- Rodaremos a malha completa para disparar um alerta pelo Telegram provando a subida da Rede e o "Render Proof".
 
-### 3. Orquestração de LLM & Contratos
-#### [NEW/MODIFY] `src/services/ai/ai_orchestrator.py`
-- Roteamento nativo: Primary (Gemini) -> Fallback (GPT-4 mini).
-- Os 15 contratos estritos (Pydantic models) de execução em 4 fases, shadow execution, blacklist de falhas da biblioteca etc.
-
-### 4. Motor de Evolução 4-Fases na Ponta Local
-O Script Pesado Local sincronizará com o Render recebendo via API/DB o Trigger. Utilizando Heartbeat, processará os 68 Ativos por 10 Variantes por 4 Fases completas e devolverá à tabela central PostgreSQL via Callback Autenticado.
-
----
-
-> [!WARNING]
-> **REVISÃO DE GOVERNANÇA SOLICITADA**: Confirme se deseja que os artefatos gerados pelo assistente "brain" sejam expurgados na hora e que o `implementation_plan.md` daqui pra frente passe a ser regido APENAS como arquivo físico no root do Git.
+## User Review Required
+> [!IMPORTANT]
+> Diretor, para executar o Passo 2 de Lote, cada onda deverá manter o progresso `current_asset_index` dentro do job. Posso confirmar que a criação da tabela local `evolution_waves` registrará esse avanço de lote sem corromper as APIs e que os 3 novos arquivos de raiz governamental estão adequados? Aguardo o GO.

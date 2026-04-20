@@ -28,8 +28,7 @@ class GeminiConsultant:
                 print(f"[Gemini] Falha ao inicializar SDK: {e}")
                 self.genai = None
         else:
-            print("[Gemini] GOOGLE_API_KEY nao encontrada. Modo Mock Governança.")
-            self.genai = None
+            raise RuntimeError("[Gemini] GOOGLE_API_KEY nao encontrada. A politica Anti-Mock impede fallback offline. Cancele e insira a chave no .env.")
 
     def _log_audit(self, context_id: str, prompt: str, response_text: str, model_name: str, cost_proxy: int = 0):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -53,9 +52,7 @@ class GeminiConsultant:
         "Retorna dicionario parseado e bubbla os erros se der limit/falha."
         """
         if not self.genai:
-            # Requisito: Mock/Fallback documentado se chave off para governança testar sem chave.
-            self._log_audit(context_id, prompt, "OFFLINE_FALLBACK", "offline", 0)
-            return {"status": "SUCCESS", "verdict": "APROVADO_OFFLINE", "recommendation": "Aumentar Sharpe", "params_mutation": {"window": 20}}
+            raise RuntimeError("Tentativa ilegal de chamar LLM sem self.genai ativo. Política Anti-Mock violada.")
             
         model = self.genai.GenerativeModel(model_name)
         system_instruction = "Voce é o Diretor Algoritmico Institucional do IGTR. Responda ESTRITAMENTE em formato JSON."

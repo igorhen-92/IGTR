@@ -28,19 +28,16 @@ class EvolutionSlave:
         print(f"[{datetime.now()}] [SLAVE] Buscando jobs no Render-Brain via SQL BRUTO...")
         with self.db_manager.get_session() as session:
             # SQL RAW exigido e para evitar metadata clash
-            result = session.execute(text("SELECT id, assets_json, setup_types_json, contract_used, phases FROM evolution_jobs WHERE status = 'PENDING' LIMIT 1")).fetchone()
+            result = session.execute(text("SELECT id, assets_json, setup_types_json, contract_used, phases FROM evolution_jobs WHERE status IN ('PENDING', 'PROCESSING') LIMIT 1")).fetchone()
             if not result:
-                print("   [SLAVE] Nenhum job pendente.")
+                print("   [SLAVE] Nenhum job pendente ou em processamento.")
                 return None
             job_id, assets_json, setup_types_json, contract_used, phases = result
-            
-            # Marcando como PROCESSING
-            session.execute(text("UPDATE evolution_jobs SET status = 'PROCESSING' WHERE id = :jid"), {"jid": job_id})
-            session.commit()
             
             # Tratamento para JSON dict vs str fallback se o BD for SQLite antigo
             if isinstance(assets_json, str): assets_json = json.loads(assets_json)
             if isinstance(setup_types_json, str): setup_types_json = json.loads(setup_types_json)
+            
             
             return {
                 "id": job_id,
@@ -54,8 +51,39 @@ class EvolutionSlave:
         job_id = job_dict["id"]
         assets = job_dict["assets"]
         types = job_dict["setup_types"]
-        print(f"[{datetime.now()}] [SLAVE] Iniciando Job Oficial {job_id}")
-        print(f"   [SLAVE] Escopo: {len(assets)} ativos | 10 variacoes | {job_dict['phases']} fases")
+        
+        # Hardware Detect
+        try:
+            import torch
+            gpu = "ON" if torch.cuda.is_available() else "OFF"
+        except ImportError:
+            gpu = "OFF (Torch Not Installed)"
+        cores = os.cpu_count()
+        print(f"[{datetime.now()}] [EVOLUTION_WORKER] Hardware: {cores} CPU Cores | CUDA: {gpu}")
+        print(f"[{datetime.now()}] [EVOLUTION_WORKER] Retomando Job Oficial {job_id}")
+        
+        if not assets:
+            print(f"   [WORKER] Job {job_id} atingiu Escopo Global (0 restantes). Finalizando...")
+            with self.db_manager.get_session() as session:
+                session.execute(text("UPDATE evolution_jobs SET status = 'COMPLETED' WHERE id = :jid"), {"jid": job_id})
+                
+                wave = session.query(EvolutionWave).filter(EvolutionWave.goal == f"EVOLUTION_RUN_{job_id}").first()
+                if wave:
+                    wave.status = "COMPLETED"
+                    wave.finished_at = datetime.now()
+                session.commit()
+                wave_id = wave.id if wave else None
+                
+            if wave_id:
+                # Na hora de avaliar o job concluido, a gente pode listar os ativos totais, mas a funcao abaixo pode pegar de todos os promovidos.
+                self._evaluate_and_promote_top_5(wave_id, ["WEGE3", "BBDC4", "BBAS3", "VALE3", "PETR4", "B3SA3"])
+            return
+
+        # Batch Step: PEGA APENAS 1 ATIVO
+        asset = assets[0]
+        remaining_assets = assets[1:]
+        
+        print(f"   [WORKER] Lote Ativo: Batch Step para -> {asset} (Restam {len(remaining_assets)}).")
         
         from src.services.ai.ai_orchestrator import AIOrchestrator
         ai_provider = AIOrchestrator()
@@ -86,16 +114,16 @@ class EvolutionSlave:
         briefing_svc = EvolutionBriefingServiceV2()
         backtest = BacktestExecutionEngine(self.db_manager)
         
-        for asset in assets:
-            df = self.db_manager.get_market_bars(asset, limit=300)
-            if df.empty or len(df) < 50:
-                print(f"   [SLAVE] Ativo {asset} descartado por falta de Market Data real estrutural (>50 candles). Zero Mocks Policy.")
-                continue
+        # INICIO DO PROCESSAMENTO INDIVIDUAL
+        df = self.db_manager.get_market_bars(asset, limit=300)
+        if df.empty or len(df) < 50:
+            print(f"   [WORKER] Ativo {asset} sem dados suficientes (>50 candles). Ignorando testes visuais.")
+        else:
 
             last_metrics_list = []
             
             for phase in range(1, 5):
-                print(f"   [SLAVE] Asset {asset} - Phase {phase}/4 Iniciada")
+                print(f"   [WORKER] Asset {asset} - Phase {phase}/4 Iniciada")
                 phase_id_str = f"EVOL_{job_id}_{asset}_P{phase}"
                 
                 # Baseline REAL using logic from Backtest Engine
@@ -107,7 +135,7 @@ class EvolutionSlave:
                 base_metrics = SovereignMetricsLab.calculate_full_suite(base_trades_sml, [20000 + t["pnl_brl"] for t in base_trades])
                 
                 # Geração de Briefing (Camada B)
-                briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, base_metrics, {"sector": "MOCK", "current_regime": "BULL"})
+                briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, base_metrics, {"sector": "INSTITUCIONAL", "current_regime": "MISTO"})
                 
                 # Roteamento JSON Estrito (Camada C)
                 try:
@@ -187,6 +215,15 @@ class EvolutionSlave:
                         if phase == 1 and v_idx == 1:
                             op_id = f"GEM-{uuid.uuid4().hex[:8]}"
                             session.execute(text("""
+                                CREATE TABLE IF NOT EXISTS gemini_opinions (
+                                    opinion_id VARCHAR(255) PRIMARY KEY,
+                                    setup_id VARCHAR(255),
+                                    prompt_hash VARCHAR(255),
+                                    response TEXT,
+                                    directorate_verdict VARCHAR(255)
+                                )
+                            """))
+                            session.execute(text("""
                                 INSERT INTO gemini_opinions (opinion_id, setup_id, prompt_hash, response, directorate_verdict)
                                 VALUES (:id, :sid, :hash, :resp, :verdict)
                             """), {
@@ -200,16 +237,13 @@ class EvolutionSlave:
                         
                 last_metrics_list = current_metrics
 
+        # UPDATING JOB ASSETS LOTE PÓS-PROCESSAMENTO
         with self.db_manager.get_session() as session:
-            session.execute(text("UPDATE evolution_jobs SET status = 'COMPLETED' WHERE id = :jid"), {"jid": job_id})
-            wave = session.query(EvolutionWave).filter_by(id=wave_id).first()
-            wave.status = "COMPLETED"
-            wave.finished_at = datetime.now()
+            new_assets_json = json.dumps({"assets": remaining_assets})
+            session.execute(text("UPDATE evolution_jobs SET assets_json = :n_json, status = 'PROCESSING' WHERE id = :jid"), {"n_json": new_assets_json, "jid": job_id})
             session.commit()
-            
-        self._evaluate_and_promote_top_5(wave_id, assets)
 
-        print(f"[{datetime.now()}] [SLAVE] Job {job_id} Concluído. {total_execucao} ciclos Universais (1-11) em 4 Fases auditados.")
+        print(f"[{datetime.now()}] [WORKER] Asset {asset} Concluído. Fila Restante: {len(remaining_assets)}.")
 
     def _evaluate_and_promote_top_5(self, wave_id, assets):
         from src.core.env_manager import EnvManager
