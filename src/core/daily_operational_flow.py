@@ -639,22 +639,22 @@ class DailyOperationalOrchestrator:
         # Not strictly needed if Make handles it, but good practice.
         if make_webhook and "mock" not in make_webhook.lower():
             try:
-                # O painel institucional Make v2 prefere "text" e "chat_id" genérico
-                msg = "🚦 [IGTR V4 DIRECT] 🚦\n" + msg
-                r = requests.post(make_webhook, json={"text": msg, "chat_id": chat_id, "parse_mode": "HTML"}, timeout=15)
+                msg_make = "🚦 [IGTR V4 DIRECT] 🚦\n" + msg
+                r = requests.post(make_webhook, json={"text": msg_make, "chat_id": chat_id, "parse_mode": "HTML"}, timeout=15)
                 if r.status_code == 200 or r.status_code == 201:
                     status = "SUCCESS"
                 else:
-                    status = "FAILED"
                     self._create_incident("MAKE_WEBHOOK_REJECT", f"HTTP {r.status_code}: {r.text}", "HIGH")
             except Exception as e:
-                status = "ERROR"
                 self._create_incident("MAKE_WEBHOOK_FAIL", str(e), "CRITICAL")
-        elif token and chat_id and token != "mock_token":
+        
+        # Fallback para Telegram Direto se webhook Make estiver offline ou não configurado
+        if status != "SUCCESS" and token and chat_id and token != "mock_token":
             try:
-                msg = "[SHADOW] " + msg
+                msg_tg = "[SHADOW] " + msg
                 url = f"https://api.telegram.org/bot{token}/sendMessage"
-                r = requests.post(url, json={"chat_id": chat_id, "text": msg}, timeout=10)
+                # Parse mode retirado para evitar falha no & e ->
+                r = requests.post(url, json={"chat_id": chat_id, "text": msg_tg}, timeout=10)
                 if r.status_code == 200:
                     status = "SUCCESS"
                 else:
