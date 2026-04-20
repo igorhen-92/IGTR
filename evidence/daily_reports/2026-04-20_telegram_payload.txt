@@ -1,0 +1,11 @@
+🏛 *DASHBOARD IGTR - CARTEIRA DO DIA* (2026-04-20)
+🎯 *Ambiente:* NEUTRO (Market: -0.06%)
+
+*TOP TRADES:*
+🔴 SELL ABEV3 @ 15.79 | T: 15.27 | S: 16.23 (R:R 1.18)
+
+📊 *RISCO TOTAL:* R$ 52.17 (0.35%)
+💰 *EXPOSICAO:* R$ 1,863.22 (12.42%)
+📈 *EXPECTATIVA:* 45.6% WR | 1.18 R:R
+
+🔗 _Relatorio completo gerado em evidence/daily_reports/_

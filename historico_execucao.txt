@@ -1,6 +1,6 @@
 # Histórico Oficial de Execução (IGTR)
 
-- INIT: Reconstrução Governamental: task_principal, walkthrough, implementation_plan (Hash Pendente/Git Uncommitted)
-- LOTE: Motor Evolutivo refatorado para Batch-Step univariado com log de HW (Hash Pendente)
-- ANTIMOCK: Remoção de "MOCK" do Evolution Slave e Gemini Consultant (Hash Pendente)
+- INIT: Reconstrução Governamental: task_principal, walkthrough, implementation_plan (Hash a2fc237)
+- LOTE: Motor Evolutivo refatorado para Batch-Step univariado com log de HW (Hash a2fc237)
+- ANTIMOCK: Remoção de "MOCK" do Evolution Slave e Gemini Consultant (Hash a2fc237)
 - E2E: Execução de daily_report_generator.py finalizada com sucesso (Envio Make acionado).

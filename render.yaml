@@ -20,7 +20,7 @@ services:
     name: igtr-evolution-engine
     env: python
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python src/core/evolution_engine.py --worker-mode"
+    startCommand: "python -m src.workers.evolution_worker"
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.0
