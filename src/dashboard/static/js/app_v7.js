@@ -114,7 +114,14 @@ window.renderEvolutionBoard = async function() {
                                     <td>${vBase}</td>
                                     <td>${parecer}</td>
                                     <td class="text-xs text-muted font-bold" style="color:var(--semantic-info)">${dtFormat}</td>
-                                    <td><button class="btn btn-sm btn-outline" style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);">🚀 ENVIAR</button></td>
+                                    <td>
+                                        <button id="btn-promote-${vName}" 
+                                                class="btn btn-sm btn-outline" 
+                                                style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);"
+                                                onclick="promoteVariant('${vName}')">
+                                            🚀 ENVIAR
+                                        </button>
+                                    </td>
                                 </tr>`;
                     }).join('');
                 }
@@ -129,6 +136,40 @@ window.renderEvolutionBoard = async function() {
         }
     } catch(e) { 
         tbMesa.innerHTML = `<tr><td colspan="5" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
+    }
+};
+
+window.promoteVariant = async function(variantName) {
+    const btn = document.getElementById(`btn-promote-${variantName}`);
+    if (btn) {
+        btn.innerHTML = '⏳ PROM...';
+        btn.disabled = true;
+    }
+    try {
+        const res = await fetch('/api/v4/evolution/promote', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ variant_name: variantName })
+        });
+        const data = await res.json();
+        
+        if (btn) {
+            if (data.status === 'OK') {
+                btn.innerHTML = '✅ ATIVO (PROD)';
+                btn.style.borderColor = 'gray';
+                btn.style.color = 'white';
+            } else {
+                btn.innerHTML = '❌ ERRO';
+                alert('Erro na Promoção: ' + data.message);
+                btn.disabled = false;
+            }
+        }
+    } catch(e) {
+        if (btn) {
+            btn.innerHTML = '❌ CRASH';
+            btn.disabled = false;
+        }
+        console.error(e);
     }
 };
 

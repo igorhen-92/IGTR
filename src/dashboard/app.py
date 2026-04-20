@@ -553,3 +553,73 @@ async def get_evolution_incidents():
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
+
+from pydantic import BaseModel
+class PromoteRequest(BaseModel):
+    variant_name: str
+
+@app.post("/api/v4/evolution/promote")
+async def promote_evolution_variant(req: PromoteRequest):
+    """Ativação Institucional da Variante como Setup (PTEI)."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from fastapi.responses import JSONResponse
+        from src.core.env_manager import EnvManager
+        from sqlalchemy import text
+        import json
+        import os
+        from datetime import datetime
+        
+        db = SovereignDatabaseManager()
+        variant_data = None
+        with db.get_session() as session:
+            res = session.execute(text("SELECT * FROM quant.evolution_variants WHERE variant_name = :v AND is_shortlisted = true"), {"v": req.variant_name}).fetchone()
+            if not res:
+                return JSONResponse(status_code=404, content={"status": "NOT_FOUND", "message": "Variante não encontrada ou não elegível."})
+            
+            variant_data = dict(res._mapping)
+            session.execute(text("UPDATE quant.evolution_variants SET is_shortlisted = false WHERE variant_name = :v"), {"v": req.variant_name})
+            session.commit()
+            
+        new_setup = {
+            "id": variant_data["variant_name"],
+            "asset": variant_data["variant_name"].split("_")[0] if "_" in variant_data["variant_name"] else "UNKNOWN",
+            "type": "SWING",
+            "status": "ON",
+            "timeframe": "1D",
+            "version": "14.7",
+            "metrics": {
+                "winrate": float(variant_data.get("winrate", 0)),
+                "profit_factor": float(variant_data.get("profit_factor", 0)),
+                "expected_payoff": float(variant_data.get("expectancy", 0)),
+                "total_trades": 50,
+                "max_drawdown": float(variant_data.get("max_drawdown", 0))
+            },
+            "parameters": variant_data.get("parameters_json", {}),
+            "created_at": datetime.now().isoformat(),
+            "has_trades_physical": False,
+            "trade_count": 0,
+            "projected_yield_12m": float(variant_data.get("proj_12m", 0))
+        }
+        
+        filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
+        if os.path.exists(filepath):
+            with open(filepath, "r", encoding="utf-8") as f:
+                prod_data = json.load(f)
+            # Find and update, or append
+            idx = next((i for i, s in enumerate(prod_data) if s["id"] == new_setup["id"]), -1)
+            if idx >= 0: prod_data[idx] = new_setup
+            else: prod_data.append(new_setup)
+            
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(prod_data, f, indent=4)
+                
+        global APP_STATE
+        if hasattr(app, "state") or "APP_STATE" in globals():
+            if "APP_STATE" in globals() and isinstance(APP_STATE, dict) and "setups" in APP_STATE:
+                APP_STATE["setups"].insert(0, new_setup)
+                
+        return JSONResponse(content={"status": "OK", "message": f"Setup {req.variant_name} promovido para Produção."})
+    except Exception as e:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
