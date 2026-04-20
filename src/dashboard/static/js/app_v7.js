@@ -88,16 +88,15 @@ window.renderEvolutionBoard = async function() {
                         }
                         
                         // Fallback systems para Nulos (Graceful Degradation)
-                        let vName = s.variant_name || 'Desconhecida';
+                        // Mapear exatamente: SETUP ID, ASSET, PARECER DIRETOR (GPT), DATA DE CRIAÇÃO, APROVAR (PROD)
+                        let vName = s.variant_name || 'Desconhecido';
                         let vBase = typeof vName === 'string' ? vName.split('_')[0] : '--';
-                        let pf = s.profit_factor !== null && s.profit_factor !== undefined ? Number(s.profit_factor).toFixed(2) : '--';
-                        let np = s.net_profit !== null && s.net_profit !== undefined ? Number(s.net_profit).toFixed(2) : '--';
-                        let parecer = s.parecer_gpt || 'Aguardando Parecer';
+                        let parecer = s.parecer_gpt || 'Aguardando GPT';
                         
                         return `<tr>
-                                    <td class="font-mono text-purple" title="Parecer: ${parecer}">${vName}</td>
+                                    <td class="font-mono text-purple">${vName}</td>
                                     <td>${vBase}</td>
-                                    <td>Aprovado (PF: ${pf}, R$ ${np})</td>
+                                    <td>${parecer}</td>
                                     <td class="text-xs text-muted font-bold" style="color:var(--semantic-info)">${dtFormat}</td>
                                     <td><button class="btn btn-sm btn-outline" style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);">🚀 ENVIAR</button></td>
                                 </tr>`;
