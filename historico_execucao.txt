@@ -4,3 +4,4 @@
 - LOTE: Motor Evolutivo refatorado para Batch-Step univariado com log de HW (Hash a2fc237)
 - ANTIMOCK: Remoção de "MOCK" do Evolution Slave e Gemini Consultant (Hash a2fc237)
 - E2E: Execução de daily_report_generator.py finalizada com sucesso (Envio Make acionado).
+- QUEUE: Expurgo de evolution_slave e evolution_engine legados, Fila Contínua (SSOT) no render.yaml (Hash cb32c0f)

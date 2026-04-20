@@ -122,6 +122,7 @@ async def get_evolution_board():
                 SELECT 
                     wave_id,
                     variant_name,
+                    parameters_json,
                     net_profit, profit_per_trade, proj_12m, consistency_oos, 
                     winrate, profit_factor, max_drawdown, sharpe, expectancy, robustness,
                     is_shortlisted,
