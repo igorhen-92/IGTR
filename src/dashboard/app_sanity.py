@@ -434,7 +434,7 @@ async def get_evolution_board():
                 
         if not rows:
             from fastapi.responses import JSONResponse
-            return JSONResponse(content={"status": "PROCESSING", "message": "Render Worker está processando o Engine Cúbico 68x10x4. Retornando em breve.", "data": []})
+            return JSONResponse(content={"status": "OK", "count": 0, "data": []})
             
         from fastapi.responses import JSONResponse
         return JSONResponse(content={"status": "OK", "count": len(rows), "data": rows})
@@ -450,16 +450,16 @@ async def get_evolution_job_status():
         db = SovereignDatabaseManager()
         dsn = str(db.engine.url)
         if dsn.startswith("sqlite"):
-            import sqlite3
             db_path = dsn.replace("sqlite:///", "")
+            import sqlite3
             conn = sqlite3.connect(db_path)
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
             cur.execute("SELECT * FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")
             job = cur.fetchone()
-            if not job:
-                return JSONResponse(content={"status": "OK", "job_id": "NENHUM", "gemini_queries": 0, "incidents_count": 0})
-                
+            if not job: job_id, scope = "NENHUM", 0
+            else: job_id, scope = job["id"], job["scope"]
+            
             cur.execute("SELECT COUNT(*) as incident_count FROM ops.pipeline_incidents")
             inc_row = cur.fetchone()
             inc = inc_row["incident_count"] if inc_row else 0
@@ -467,14 +467,18 @@ async def get_evolution_job_status():
             gpt_row = cur.fetchone()
             gpt = gpt_row["gemini_count"] if gpt_row else 0
             
-            return JSONResponse(content={
-                "status": "OK", 
-                "job_id": job["id"],
-                "scope": job["scope"],
-                "gemini_queries": gpt,
-                "incidents_count": inc
-            })
-        return JSONResponse(content={"status": "OK"})
+            return JSONResponse(content={"status": "OK", "job_id": job_id, "scope": scope, "gemini_queries": gpt, "incidents_count": inc})
+        else:
+            from sqlalchemy import text
+            with db.get_session() as session:
+                job_res = session.execute(text("SELECT id, scope FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")).fetchone()
+                job_id = job_res[0] if job_res else "NENHUM"
+                scope = job_res[1] if job_res else 0
+                
+                inc = session.execute(text("SELECT COUNT(*) FROM ops.pipeline_incidents")).scalar() or 0
+                gpt = session.execute(text("SELECT COUNT(*) FROM ai.gemini_opinions")).scalar() or 0
+                
+                return JSONResponse(content={"status": "OK", "job_id": job_id, "scope": scope, "gemini_queries": int(gpt), "incidents_count": int(inc)})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
 
@@ -498,6 +502,17 @@ async def get_evolution_incidents():
                     res.append(dict(row))
             except Exception:
                 pass
+        else:
+            from sqlalchemy import text
+            with db.get_session() as session:
+                try:
+                    rows = session.execute(text("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM ops.pipeline_incidents ORDER BY timestamp DESC LIMIT 50"))
+                    for r in rows:
+                        d = dict(r._mapping)
+                        d["timestamp"] = str(d["timestamp"]) if d.get("timestamp") else None
+                        res.append(d)
+                except Exception:
+                    pass
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
