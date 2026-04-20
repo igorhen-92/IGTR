@@ -43,6 +43,7 @@ window.navigateTo = function(viewId) {
 };
 
 window.renderEvolutionBoard = async function() {
+    // 1. Fetch Job Status Independente
     try {
         const resJob = await fetch('/api/v4/evolution/job_status');
         if(resJob.ok) {
@@ -51,22 +52,39 @@ window.renderEvolutionBoard = async function() {
             document.getElementById('evo-scope').innerText = data.scope || '--';
             document.getElementById('evo-gpt').innerText = data.gemini_queries || '0';
             document.getElementById('evo-incidents').innerText = data.incidents_count || '0';
+        } else {
+            const errText = await resJob.text();
+            document.getElementById('evo-job-id').innerHTML = `<span class="text-negative">API ERR: ${resJob.status}</span>`;
         }
-        
+    } catch(e) {
+        document.getElementById('evo-job-id').innerHTML = `<span class="text-negative">CRASH: ${e.message}</span>`;
+    }
+    
+    // 2. Fetch Incidents Independente
+    try {
+        const tbInc = document.getElementById('evo-incidents-tbody');
         const resInc = await fetch('/api/v4/evolution/incidents');
         if(resInc.ok) {
             const dataInc = await resInc.json();
-            const tb = document.getElementById('evo-incidents-tbody');
             if(dataInc.data && dataInc.data.length > 0) {
-                tb.innerHTML = dataInc.data.map(i => `<tr><td>${i.library_name}</td><td>${i.setup_id}</td><td>${i.root_cause}</td><td>${(i.timestamp||'').substring(0,16)}</td></tr>`).join('');
+                tbInc.innerHTML = dataInc.data.map(i => `<tr><td>${i.library_name}</td><td>${i.setup_id}</td><td>${i.root_cause}</td><td>${(i.timestamp||'').substring(0,16)}</td></tr>`).join('');
             }
+        } else {
+            const errText = await resInc.text();
+            tbInc.innerHTML = `<tr><td colspan="4" class="text-negative text-center">API ERROR: ${errText}</td></tr>`;
         }
+    } catch(e) {
+        const tbInc = document.getElementById('evo-incidents-tbody');
+        if (tbInc) tbInc.innerHTML = `<tr><td colspan="4" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
+    }
+
+    // 3. Fetch Mesa/Shortlist Independente
+    const tbMesa = document.getElementById('evo-shortlist-tbody');
+    try {
         const resMesa = await fetch('/api/v4/evolution/mesa');
         if(resMesa.ok) {
             const dataMesa = await resMesa.json();
-            const tbMesa = document.getElementById('evo-shortlist-tbody');
             if(dataMesa.data && dataMesa.data.length > 0) {
-                // A API no backend já filtra as shortlist. Removemos o filtro do client para não dar falsos negativos.
                 let renderList = dataMesa.data;
                 if (renderList.length === 0) {
                     tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr>`;
@@ -87,8 +105,6 @@ window.renderEvolutionBoard = async function() {
                             }
                         }
                         
-                        // Fallback systems para Nulos (Graceful Degradation)
-                        // Mapear exatamente: SETUP ID, ASSET, PARECER DIRETOR (GPT), DATA DE CRIAÇÃO, APROVAR (PROD)
                         let vName = s.variant_name || 'Desconhecido';
                         let vBase = typeof vName === 'string' ? vName.split('_')[0] : '--';
                         let parecer = s.parecer_gpt || 'Aguardando GPT';
@@ -104,10 +120,16 @@ window.renderEvolutionBoard = async function() {
                 }
             } else if (dataMesa.status === 'PROCESSING') {
                 tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-warning" style="padding:16px;">⏳ Motor Trabalhando... (${dataMesa.message})</td></tr>`;
+            } else {
+                 tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-muted">A API processou com sucesso mas retornou 0 variantes. Base limpa.</td></tr>`;
             }
+        } else {
+            const errText = await resMesa.text();
+            tbMesa.innerHTML = `<tr><td colspan="5" class="text-negative text-center">API ERROR (${resMesa.status}): ${errText}</td></tr>`;
         }
-
-    } catch(e) { console.error("Falha ao renderizar Evolution Board", e); }
+    } catch(e) { 
+        tbMesa.innerHTML = `<tr><td colspan="5" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
+    }
 };
 
 window.toggleWatchlist = async function(id) {
