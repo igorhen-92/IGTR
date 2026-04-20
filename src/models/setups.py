@@ -9,6 +9,7 @@ from src.models.base import Base, TimestampMixin
 class MetricRegistry(Base, TimestampMixin):
     """Registry das métricas institucionais."""
     __tablename__ = "metric_registry"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     metric_name: Mapped[str] = mapped_column(String(100), index=True, unique=True)
@@ -22,6 +23,7 @@ class MetricRegistry(Base, TimestampMixin):
 class Setup(Base, TimestampMixin):
     """Modelo base de um Setup Operacional."""
     __tablename__ = "setups"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_code: Mapped[str] = mapped_column(String(50), index=True, unique=True)
@@ -33,6 +35,7 @@ class Setup(Base, TimestampMixin):
 class SetupVersion(Base, TimestampMixin):
     """Versões mutáveis de uma lógica sob Setup Base."""
     __tablename__ = "setup_versions"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_id: Mapped[int] = mapped_column(ForeignKey("setups.id", ondelete="CASCADE"), index=True)
@@ -49,6 +52,7 @@ class SetupVersion(Base, TimestampMixin):
 class SetupRadarBinding(Base, TimestampMixin):
     """Vincula setups aos radares de dados."""
     __tablename__ = "setup_radar_bindings"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
@@ -60,6 +64,7 @@ class SetupRadarBinding(Base, TimestampMixin):
 class ExecutionConfig(Base, TimestampMixin):
     """Configurações de Execução por setup_version."""
     __tablename__ = "execution_configs"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
@@ -70,6 +75,7 @@ class ExecutionConfig(Base, TimestampMixin):
 class SetupMetric(Base, TimestampMixin):
     """Métricas dinâmicas processadas para as versões de setup."""
     __tablename__ = "setup_metrics"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
@@ -83,6 +89,7 @@ class SetupMetric(Base, TimestampMixin):
 class MetricContract(Base, TimestampMixin):
     """Contratos de tolerância por versão de setup."""
     __tablename__ = "metric_contracts"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
@@ -95,6 +102,7 @@ class MetricContract(Base, TimestampMixin):
 class EvolutionWave(Base, TimestampMixin):
     """Ondas de evolução (Bloco 7)."""
     __tablename__ = "evolution_waves"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id"), index=True)
@@ -106,7 +114,7 @@ class EvolutionWave(Base, TimestampMixin):
 class EvolutionVariant(Base, TimestampMixin):
     """Variações individuais testadas em uma onda (Bloco 7)."""
     __tablename__ = "evolution_variants"
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     wave_id: Mapped[int] = mapped_column(ForeignKey("evolution_waves.id"), index=True)
@@ -129,6 +137,7 @@ class EvolutionVariant(Base, TimestampMixin):
 class AIRequestLog(Base, TimestampMixin):
     """Log de auditoria IA (Bloco 6)."""
     __tablename__ = "ai_request_logs"
+    __table_args__ = {"schema": "ai", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("setup_versions.id"), nullable=True)

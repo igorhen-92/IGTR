@@ -22,6 +22,7 @@ from src.models.ops import PipelineExecutionLock, DecisionRun
 
 class EvolutionWaveResult(Base):
     __tablename__ = 'evolution_wave_results'
+    __table_args__ = {"schema": "quant", "extend_existing": True}
     
     wave_id = Column(String, primary_key=True)
     job_id = Column(String) # Sem ForeignKey pois evolution_jobs e RAW agora
@@ -40,6 +41,7 @@ class EvolutionWaveResult(Base):
 
 class DailyOperationalDecision(Base):
     __tablename__ = 'daily_operational_decisions'
+    __table_args__ = {"schema": "ops", "extend_existing": True}
     
     decision_id = Column(String, primary_key=True)
     timestamp = Column(DateTime, default=get_now_brt)
@@ -54,6 +56,7 @@ class DailyOperationalDecision(Base):
 
 class DecisionRecord(Base):
     __tablename__ = 'decision_records'
+    __table_args__ = {"schema": "ops", "extend_existing": True}
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
@@ -80,6 +83,7 @@ class DecisionRecord(Base):
 
 class DPlus1Review(Base):
     __tablename__ = 'dplus1_reviews'
+    __table_args__ = {"schema": "evidence", "extend_existing": True}
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
@@ -92,6 +96,7 @@ class DPlus1Review(Base):
 
 class BlueprintAuditTrail(Base):
     __tablename__ = 'blueprint_audit_trail'
+    __table_args__ = {"schema": "evidence", "extend_existing": True}
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
@@ -131,6 +136,7 @@ class BlueprintAuditTrail(Base):
 
 class DeliveryAudit(Base):
     __tablename__ = 'delivery_audit'
+    __table_args__ = {"schema": "delivery", "extend_existing": True}
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
@@ -146,9 +152,10 @@ class DeliveryAudit(Base):
 
 class FeedbackResult(Base):
     __tablename__ = 'feedback_results'
+    __table_args__ = {"schema": "ai", "extend_existing": True}
     
     feedback_id = Column(String, primary_key=True)
-    decision_id = Column(String, ForeignKey('daily_operational_decisions.decision_id'))
+    decision_id = Column(String, ForeignKey('ops.daily_operational_decisions.decision_id'))
     asset = Column(String)
     real_pnl = Column(Float)
     real_outcome = Column(String) # GAIN, LOSS, BREAKEVEN
@@ -310,8 +317,8 @@ class SovereignDatabaseManager:
         result = session.execute(text(f"""
             SELECT dr.decision_id, dr.asset, dr.entry_price, dr.stop_price, 
                    dr.target_price, dr.quantidade, dr.timestamp
-            FROM decision_records dr
-            LEFT JOIN dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
+            FROM ops.decision_records dr
+            LEFT JOIN evidence.dplus1_reviews d1 ON dr.decision_id = d1.decision_id AND dr.asset = d1.asset
             WHERE d1.id IS NULL
             ORDER BY dr.timestamp DESC
         """))

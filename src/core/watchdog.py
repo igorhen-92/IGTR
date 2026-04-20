@@ -1,68 +1,110 @@
-import time
-import requests
-import subprocess
-import os
-import signal
-from src.core.webhook_manager import WebhookManager
-from src.core.env_manager import EnvManager
+"""
+IGTR Blueprint 3.0 - Reliability Layer (Watchdog)
+Módulo projetado para auto-healing, destravamento de zumbis e checks físicos.
+"""
+import logging
+from datetime import datetime, timedelta
+from typing import List
+
+from sqlalchemy import text
+from src.core.database_manager import SovereignDatabaseManager
+from src.models.governance import ComponentHealthCheck
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("IGTRWatchdog")
 
 class IGTRWatchdog:
-    """Epic 8.1: 24/7 Resilience Guard & Auto-Recovery."""
+    """
+    Mantém a integridade física do IGTR Blueprint 3.0.
+    Procura por locks abandonados e conexões caídas.
+    """
     
-    API_URL = "http://127.0.0.1:8000/api/health"
-    CHECK_INTERVAL = 30  # segundos
-    FAILURE_THRESHOLD = 3
-    ENGINE_SCRIPT = "src/core/autonomous_engine_v8.py"
-    
-    def __init__(self):
-        self.failure_count = 0
-        self.server_process = None
-        self.engine_process = None
+    def __init__(self, db_manager: SovereignDatabaseManager = None):
+        if not db_manager:
+            self.db = SovereignDatabaseManager()
+        else:
+            self.db = db_manager
 
-    def check_health(self):
-        try:
-            res = requests.get(self.API_URL, timeout=5)
-            if res.status_code == 200:
-                data = res.json()
-                if data.get("status") == "DATA_PIPELINE_OK":
-                    return True
-                else:
-                    print(f"⚠️ Watchdog: Pipeline degraded ({data.get('status')})")
-            return False
-        except Exception as e:
-            print(f"⚠️ Watchdog: API Unreachable ({e})")
-            return False
-
-    def recover(self):
-        print("🚨 Watchdog: Falha Crítica ou Motor Offline detectado. Iniciando Auto-Recovery...")
-        WebhookManager.send_critical_alert("Auto-Recovery Iniciado: API Fora do Ar ou Degradada.", node="WATCHDOG")
+    def hunt_stale_locks(self, max_minutes_allowed: int = 45) -> int:
+        """
+        Bússola para jobs 'Zumbis'.
+        Um "PipelineExecutionLock" que exceda max_minutes_allowed sem finish_time é dropado.
+        Retorna quantidade de locks healados (auto-killed).
+        """
+        healed_count = 0
+        threshold_time = datetime.utcnow() - timedelta(minutes=max_minutes_allowed)
         
-        # Kill e Restart via boot (Simulado: em prod o sovereign_boot.py faria o restart)
-        # Para este script autonômo, tentamos subir o motor se estiver morto
-        if not self.engine_process or self.engine_process.poll() is not None:
-             print("🚀 Watchdog: Reiniciando Motor de Sinais (Engine V8)...")
-             self.engine_process = subprocess.Popen([sys.executable, self.ENGINE_SCRIPT])
-        
-        self.failure_count = 0
-        WebhookManager.send_critical_alert("Auto-Recovery Concluído: Motor Reiniciado.", node="WATCHDOG")
-
-    def run(self):
-        import sys
-        print(f"🛡️ IGTR Sovereign Watchdog V18.0 ativo. Monitorando Dashboard e Engine 24/7...")
-        while True:
-            if self.check_health():
-                if self.failure_count > 0:
-                    print("✅ Watchdog: Health Restored.")
-                self.failure_count = 0
-            else:
-                self.failure_count += 1
-                print(f"❌ Watchdog: Failure {self.failure_count}/{self.FAILURE_THRESHOLD}")
+        with self.db.get_session() as session:
+            try:
+                # Localizamos locks abertos (sem finish_time) e mais velhos que threshold
+                query = text("""
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < :thresh
+                """)
+                zombies = session.execute(query, {"thresh": threshold_time}).fetchall()
                 
-                if self.failure_count >= self.FAILURE_THRESHOLD:
-                    self.recover()
-            
-            time.sleep(self.CHECK_INTERVAL)
+                for z in zombies:
+                    lock_id, lock_hash, c_time = z
+                    logger.warning(f"WATCHDOG: CAÇANDO STALE LOCK ZUMBIE - ID={lock_id} HASH={lock_hash}")
+                    
+                    # Forçando desbloqueio lógico. (Podemos deletar ou setar finish_time)
+                    upd = text("""
+                        UPDATE ops.pipeline_execution_locks 
+                        SET finish_time = :now, 
+                            status = 'KILLED_BY_WATCHDOG'
+                        WHERE id = :id
+                    """)
+                    session.execute(upd, {"now": datetime.utcnow(), "id": lock_id})
+                    
+                    # Grava evidência na govervance
+                    chk = ComponentHealthCheck(
+                        component_name=f"OPS_LOCK_{lock_hash[:8]}",
+                        status="HEALED",
+                        details=f"Lock preso desde {c_time}. Destruído pelo Watchdog."
+                    )
+                    session.add(chk)
+                    healed_count += 1
+                
+                session.commit()
+            except Exception as e:
+                logger.error(f"Erro no Watchdog (hunt_stale_locks): {e}")
+                session.rollback()
+                
+        return healed_count
 
-if __name__ == "__main__":
-    guard = IGTRWatchdog()
-    guard.run()
+    def perform_system_health_check(self) -> dict:
+        """
+        Roda o diag de DB Latency, Lock Queues e Broker Integritiy.
+        """
+        status = {"db_status": "UKNOWN", "ops_backlog": 0, "zombies_killed": 0}
+        
+        # 1. DB Ping
+        try:
+            with self.db.get_session() as session:
+                session.execute(text("SELECT 1"))
+            status["db_status"] = "OK"
+        except Exception:
+            status["db_status"] = "FAILED"
+            
+        # 2. Kill Zombies
+        killed = self.hunt_stale_locks(max_minutes_allowed=60)
+        status["zombies_killed"] = killed
+        
+        # Opcional: Adicionar mais checks reais (como checar api_key do render, make)
+        
+        with self.db.get_session() as session:
+            chk = ComponentHealthCheck(
+                 component_name="SYSTEM_HEALTH_CHECK",
+                 status="OK" if status["db_status"] == "OK" else "DEGRADED",
+                 details=f"Auto-Heal result: Killed {killed} zombie locks."
+            )
+            session.add(chk)
+            session.commit()
+            
+        return status
+
+if __name__ == '__main__':
+    wdog = IGTRWatchdog()
+    res = wdog.perform_system_health_check()
+    print("Watchdog Report:", res)

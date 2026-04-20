@@ -18,6 +18,7 @@ from src.models.base import Base, GovernanceMixin, TimestampMixin
 
 class PipelineRun(Base, TimestampMixin):
     __tablename__ = "pipeline_runs"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     pipeline_name: Mapped[str] = mapped_column(String(50), index=True)
@@ -32,6 +33,7 @@ class PipelineRun(Base, TimestampMixin):
 
 class DecisionRun(Base, TimestampMixin):
     __tablename__ = "decision_runs"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
@@ -46,6 +48,7 @@ class DecisionRun(Base, TimestampMixin):
 
 class IngestRun(Base, TimestampMixin):
     __tablename__ = "ingest_runs"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     provider_id: Mapped[str] = mapped_column(String(50))
@@ -61,6 +64,7 @@ class IngestRun(Base, TimestampMixin):
 
 class TaskRun(Base, TimestampMixin):
     __tablename__ = "task_runs"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
@@ -71,6 +75,7 @@ class TaskRun(Base, TimestampMixin):
 
 class SignalResult(Base, TimestampMixin):
     __tablename__ = "signal_results"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
@@ -85,6 +90,7 @@ class SignalResult(Base, TimestampMixin):
 
 class ScoreResult(Base, TimestampMixin):
     __tablename__ = "score_results"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
@@ -97,6 +103,7 @@ class ScoreResult(Base, TimestampMixin):
 
 class AdvisoryResult(Base, TimestampMixin):
     __tablename__ = "advisory_results"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
@@ -109,6 +116,7 @@ class AdvisoryResult(Base, TimestampMixin):
 
 class ProviderLog(Base, TimestampMixin):
     __tablename__ = "provider_logs"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     ingest_run_id: Mapped[int] = mapped_column(ForeignKey("ingest_runs.id", ondelete="CASCADE"), index=True)
@@ -128,6 +136,7 @@ class ProviderLog(Base, TimestampMixin):
 
 class QuoteSnapshot(Base, TimestampMixin, GovernanceMixin):
     __tablename__ = "quote_snapshots"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
@@ -144,6 +153,7 @@ class PipelineExecutionLock(Base, TimestampMixin):
     Previne execução múltipla do pipeline no mesmo dia (Idempotência Operacional).
     """
     __tablename__ = "pipeline_execution_lock"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     execution_date: Mapped[str] = mapped_column(String(10), unique=True, index=True) # YYYY-MM-DD

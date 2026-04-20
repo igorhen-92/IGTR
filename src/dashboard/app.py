@@ -126,7 +126,7 @@ async def get_evolution_board():
                     winrate, profit_factor, max_drawdown, sharpe, expectancy, robustness,
                     is_shortlisted,
                     created_at
-                FROM evolution_variants
+                FROM quant.evolution_variants
                 ORDER BY net_profit DESC
                 LIMIT 680
             """))
@@ -159,7 +159,7 @@ async def get_telegram_incidents():
             from sqlalchemy import text
             res = session.execute(text("""
                 SELECT incident_id, decision_id, incident_type, severity, message, created_at
-                FROM operational_incidents
+                FROM ops.operational_incidents
                 ORDER BY created_at DESC
                 LIMIT 50
             """))
@@ -485,7 +485,7 @@ async def get_evolution_results():
             cur = conn.cursor()
             cur.execute("""
                 SELECT setup_id, version, status, execution_mode, rules_json
-                FROM setup_versions
+                FROM quant.setup_versions
                 WHERE status IN ('LAB', 'PROD')
             """)
             for row in cur.fetchall():
@@ -507,15 +507,15 @@ async def get_evolution_job_status():
             conn = sqlite3.connect(db_path)
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
-            cur.execute("SELECT * FROM evolution_jobs ORDER BY date DESC LIMIT 1")
+            cur.execute("SELECT * FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")
             job = cur.fetchone()
             if not job:
                 return JSONResponse(content={"status": "OK", "job_id": "NENHUM", "gemini_queries": 0, "incidents_count": 0})
                 
-            cur.execute("SELECT COUNT(*) as incident_count FROM pipeline_incidents")
+            cur.execute("SELECT COUNT(*) as incident_count FROM ops.pipeline_incidents")
             inc_row = cur.fetchone()
             inc = inc_row["incident_count"] if inc_row else 0
-            cur.execute("SELECT COUNT(*) as gemini_count FROM gemini_opinions")
+            cur.execute("SELECT COUNT(*) as gemini_count FROM ai.gemini_opinions")
             gpt_row = cur.fetchone()
             gpt = gpt_row["gemini_count"] if gpt_row else 0
             
@@ -544,7 +544,7 @@ async def get_evolution_incidents():
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
             try:
-                cur.execute("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM pipeline_incidents ORDER BY timestamp DESC LIMIT 50")
+                cur.execute("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM ops.pipeline_incidents ORDER BY timestamp DESC LIMIT 50")
                 for row in cur.fetchall():
                     res.append(dict(row))
             except Exception:

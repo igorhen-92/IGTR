@@ -11,6 +11,7 @@ class Market(Base, TimestampMixin):
     Market entity (e.g., B3, NASDAQ).
     """
     __tablename__ = "markets"
+    __table_args__ = {"schema": "market", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(50), unique=True, index=True)
@@ -25,6 +26,7 @@ class Instrument(Base, TimestampMixin):
     Tradeable asset (e.g., PETR4, WIN$).
     """
     __tablename__ = "instruments"
+    __table_args__ = {"schema": "market", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ticker: Mapped[str] = mapped_column(String(20), unique=True, index=True)
@@ -47,6 +49,7 @@ class Universe(Base, TimestampMixin):
     Group of instruments for specific scanning/scanning logic.
     """
     __tablename__ = "universes"
+    __table_args__ = {"schema": "market", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(50), unique=True)
@@ -59,6 +62,7 @@ class UniverseInstrument(Base, TimestampMixin):
     Association table between Universe and Instrument.
     """
     __tablename__ = "universe_instruments"
+    __table_args__ = {"schema": "market", "extend_existing": True}
 
     universe_id: Mapped[int] = mapped_column(ForeignKey("universes.id"), primary_key=True)
     instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
