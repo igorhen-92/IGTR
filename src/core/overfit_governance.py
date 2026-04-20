@@ -1,61 +1,54 @@
-from typing import Dict, Any, List
-from pydantic import BaseModel
+from typing import Dict, Any
+import datetime
 
-class ScoreComponente(BaseModel):
-    valor: float
-    peso: float
-    status: str
+class OverfitGovernanceRegistry:
+    """
+    Trilha Permanente de Proteção Anti-Overfit e Tracking OOS Institucional.
+    Analisa métricas de setups rodando Live.
+    """
+    def __init__(self):
+        self.version = "1.0.0"
 
-class OverfitGovernance(BaseModel):
-    """Motor de Governança Institucional de Score e Overfitting (V13)."""
-    
-    def calcular_score_institucional(self, metrics: Dict[str, Any]) -> Dict[str, Any]:
-        # 1. Definição de Pesos Explícitos (Bloco 8)
-        w_perf = 0.30
-        w_risk = 0.20
-        w_robust = 0.25
-        w_overfit = 0.25
+    def analyze_live_drift(self, setup_id: str, is_metrics: Dict[str, Any], oos_metrics: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Compara as métricas In-Sample (históricas/treino) com as Out-of-Sample (Live/Paper)
+        """
+        if not is_metrics or not oos_metrics:
+            return {"status": "INSUFFICIENT_DATA"}
+            
+        edge_expected = is_metrics.get("profit_factor", 1.0)
+        edge_realized = oos_metrics.get("profit_factor", 1.0)
         
-        # 2. Extração de Métricas
-        perf = metrics.get("performance_score", 0.0) # 0 a 1
-        risk = metrics.get("risk_score", 0.0)        # 0 a 1 (1 = baixo risco)
-        robust = metrics.get("robustness_score", 0.0) # 0 a 1 (MC Survivability)
-        overfit = metrics.get("overfit_score", 0.0)   # 0 a 1 (1 - Degradation)
+        expected_winrate = is_metrics.get("win_rate", 0.5)
+        realized_winrate = oos_metrics.get("win_rate", 0.5)
         
-        # 3. Cálculo Ponderado
-        final_score = (perf * w_perf) + (risk * w_risk) + (robust * w_robust) + (overfit * w_overfit)
+        pf_drift = (edge_realized - edge_expected) / max(edge_expected, 0.01)
+        wr_drift = (realized_winrate - expected_winrate) / max(expected_winrate, 0.01)
+
+        decision = "MANTER"
+        alert_level = "GREEN"
         
-        # 4. Classificação Institucional (Bloco 7.5)
-        if final_score >= 0.85:
-            rank = "EXCELENTE"
-        elif final_score >= 0.70:
-            rank = "BOM"
-        elif final_score >= 0.50:
-            rank = "ATENÇÃO"
-        else:
-            rank = "CRÍTICO"
+        # Regras estritas
+        if edge_realized < 1.0 and expected_winrate > 0.4:
+            # Perdeu totalmente o edge
+            decision = "REBAIXAR"
+            alert_level = "RED"
+        elif pf_drift < -0.3:
+            # Caiu mais de 30% em relação ao esperado
+            decision = "RE-EVOLUIR"
+            alert_level = "ORANGE"
+        elif wr_drift < -0.2:
+            # Winrate caindo massivamente
+            decision = "CONGELAR"
+            alert_level = "YELLOW"
             
         return {
-            "final_score": round(final_score, 4),
-            "ranking": rank,
-            "components": {
-                "performance": {"score": perf, "peso": w_perf, "status": self._get_status(perf)},
-                "risk": {"score": risk, "peso": w_risk, "status": self._get_status(risk)},
-                "robustness": {"score": robust, "peso": w_robust, "status": self._get_status(robust)},
-                "overfitting": {"score": overfit, "peso": w_overfit, "status": self._get_status(overfit)}
-            },
-            "approval_status": "APPROVED" if final_score >= 0.70 else "VETOED"
+            "setup_id": setup_id,
+            "analysis_time": datetime.datetime.now().isoformat(),
+            "edge_expected": round(edge_expected, 2),
+            "edge_realized": round(edge_realized, 2),
+            "profit_factor_drift_pct": round(pf_drift * 100, 2),
+            "winrate_drift_pct": round(wr_drift * 100, 2),
+            "alert_level": alert_level,
+            "recommendation": decision
         }
-    
-    def _get_status(self, score: float) -> str:
-        if score >= 0.8: return "Otimizado"
-        if score >= 0.6: return "Aceitável"
-        return "Alerta"
-
-    def get_overfit_kpis_audit(self) -> List[str]:
-        """Lista exaustiva de KPIs de overfitting exigidos pelo Conselho."""
-        return [
-            "Estabilidade OOS", "Degradação IS->OOS", "Sensibilidade Paramétrica",
-            "Monte Carlo Survivability", "Parameter Cliff Risk", "Regime Transfer Stability",
-            "Concentração de Ativo", "Concentração de Regimes", "Ablation Collapse Score"
-        ]

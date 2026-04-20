@@ -87,7 +87,7 @@ class BacktestExecutionEngine:
                 if row["close"] > prev_row["high"]:
                     in_position = True
                     entry_price = float(row["close"])
-                    entry_time = row["time"]
+                    entry_time = row.get("time", row.get("timestamp"))
             else:
                 # Verificação de Saída (TP/SL)
                 close = float(row["close"])
@@ -101,7 +101,7 @@ class BacktestExecutionEngine:
                     trades.append({
                         "pnl_brl": round(entry_price * 100 * pnl_pct, 2), # 100 cotas fixa
                         "entry_time": str(entry_time),
-                        "exit_time": str(row["time"]),
+                        "exit_time": str(row.get("time", row.get("timestamp"))),
                         "pnl_pct": round(pnl_pct * 100, 2)
                     })
                     in_position = False

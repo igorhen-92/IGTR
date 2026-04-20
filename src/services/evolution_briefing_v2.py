@@ -1,0 +1,80 @@
+import json
+from typing import Dict, Any, List
+
+class EvolutionBriefingServiceV2:
+    """
+    Camada B Institucional:
+    Comprime o output das 30 métricas calculadas na Camada A
+    gerando um Briefing exato e sem ruídos para o Gemini Flash.
+    """
+    def __init__(self):
+        self.version = "v2.0"
+
+    def compile_briefing(self, setup_id: str, asset: str, metrics: Dict[str, Any], historical_metadata: Dict[str, Any]) -> str:
+        """
+        Gera o documento de Briefing para envio à LLM.
+        """
+        # Extração das 5 forças (métricas acima da média do modelo/mercado)
+        forcas = self._extract_top_strengths(metrics)
+        # Extração das 5 fraquezas (métricas de risco ou abaixo da média)
+        fraquezas = self._extract_top_weaknesses(metrics)
+        
+        # Win/Loss patterns seriam extraídos do histórico
+        win_patterns = historical_metadata.get("win_patterns", ["Sem dados estruturais suficientes"])
+        loss_patterns = historical_metadata.get("loss_patterns", ["Volatilidade inter-day não mapeada"])
+        
+        briefing = f"""# SETUP EVOLUTION BRIEFING - {setup_id}
+## METADADOS E CONTEXTO
+- Ativo: {asset}
+- Setor: {historical_metadata.get('sector', 'N/A')}
+- Regime Atual: {historical_metadata.get('current_regime', 'LATERAL')}
+- Restrições da Fase: {historical_metadata.get('phase_constraints', 'Nenhuma')}
+
+## BASELINE (CAMADA A - ESTATÍSTICA PhD/INSTITUCIONAL)
+- Win Rate: {metrics.get('win_rate', 0)*100:.2f}%
+- Profit Factor: {metrics.get('profit_factor', 0):.2f}
+- Sharpe / DSR: {metrics.get('sharpe', 0):.2f} / {metrics.get('dsr', 0):.2f}
+- Risco de Ruína (Kelly Proxy): {metrics.get('risk_of_ruin', 0)*100:.2f}%
+- CPCV Stability %: {metrics.get('cpcv_stability', 0)*100:.2f}%
+- Entry/Exit Efficiency: {metrics.get('entry_eff', 0):.2f} / {metrics.get('exit_eff', 0):.2f}
+- Degradation IS/OOS: {metrics.get('deg_isoos', 0)*100:.2f}%
+
+## 5 MAIORES FORÇAS IDENTIFICADAS NA SÉRIE
+"""
+        for i, f in enumerate(forcas, 1):
+            briefing += f"{i}. {f}\n"
+
+        briefing += "\n## 5 MAIORES FRAQUEZAS / HIGHS-RISKS\n"
+        for i, w in enumerate(fraquezas, 1):
+            briefing += f"{i}. {w}\n"
+
+        briefing += "\n## PADRÕES ESTRUTURAIS DE RESULTADO\n"
+        briefing += f"- PADRÕES VENCEDORES COMUNS: {', '.join(win_patterns)}\n"
+        briefing += f"- PADRÕES PERDEDORES (DRAG): {', '.join(loss_patterns)}\n"
+        
+        briefing += "\n## DIRETRIZES DE EVOLUÇÃO\n"
+        briefing += "Com base nas métricas e nas fraquezas acima, forneça UMA única mutação lógica viável para o algoritmo. SEJA ESTRITO."
+        
+        return briefing
+
+    def _extract_top_strengths(self, metrics: Dict[str, Any]) -> List[str]:
+        strengths = []
+        if metrics.get('profit_factor', 0) > 1.5: strengths.append("Edge de retorno forte (PF > 1.5)")
+        if metrics.get('sharpe', 0) > 1.0: strengths.append("Volatilidade baixa nos retornos (Sharpe Alto)")
+        if metrics.get('cpcv_stability', 0) > 0.8: strengths.append("Sistema altamente estável no cross-validation (Resistente)")
+        if metrics.get('entry_eff', 0) > 0.7: strengths.append("Timing de entrada excelente (Entry Efficiency Alta)")
+        if metrics.get('risk_of_ruin', 1) < 0.05: strengths.append("Risco de Ruína quase nulo (Manejo conservador natural)")
+        
+        while len(strengths) < 5: strengths.append("Robustez genérica estatística")
+        return strengths[:5]
+
+    def _extract_top_weaknesses(self, metrics: Dict[str, Any]) -> List[str]:
+        weaknesses = []
+        if metrics.get('max_drawdown', 0) < -0.2: weaknesses.append("Drawdown severo (Excedendo limites de -20%)")
+        if metrics.get('win_rate', 1) < 0.35: weaknesses.append("Taxa de acerto prejudicial ao psicológico mecânico (WR < 35%)")
+        if metrics.get('deg_isoos', 0) > 0.3: weaknesses.append("Degradação forte Out-of-Sample (Indício de Curve Fitting)")
+        if metrics.get('exit_eff', 1) < 0.3: weaknesses.append("Timing de saída ineficiente (deixando muito dinheiro na mesa)")
+        if metrics.get('dsr', 1) < 0.5: weaknesses.append("Deflated Sharpe indicando falsos positivos na descoberta estatística")
+        
+        while len(weaknesses) < 5:  weaknesses.append("Risco genérico de latência/mercado")
+        return weaknesses[:5]

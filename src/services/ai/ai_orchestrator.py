@@ -76,17 +76,30 @@ class AIOrchestrator:
         if not self.genai:
             raise Exception("Gemini não configurado ou sem API Key.")
         model = self.genai.GenerativeModel("gemini-1.5-flash")
-        inst = "Responda apenas em JSON."
+        inst = (
+            "Responda apenas em JSON estrito.\n"
+            "O JSON DEVE conter exatamente as seguintes chaves:\n"
+            "- \"hipotese\" (string)\n"
+            "- \"mutacao_proposta\" (string)\n"
+            "- \"justificativa\" (string)\n"
+            "- \"risco_esperado\" (string)\n"
+            "- \"criterio_de_descarte\" (string)\n"
+            "- \"decisao\" (string: 'CONTINUAR' ou 'ABORTAR')"
+        )
         resp = model.generate_content(f"{inst}\n\n{prompt}", generation_config={"response_mime_type": "application/json"})
         return json.loads(resp.text)
 
     def _call_gpt_fallback(self, prompt: str) -> dict:
         if not self.openai_client:
             raise Exception("GPT-4 mini não configurado ou sem API Key.")
+        inst = (
+            "Responda apenas em JSON estrito com as chaves: "
+            "hipotese, mutacao_proposta, justificativa, risco_esperado, criterio_de_descarte, decisao (CONTINUAR ou ABORTAR)."
+        )
         resp = self.openai_client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": "Responda apenas em JSON."},
+                {"role": "system", "content": inst},
                 {"role": "user", "content": prompt}
             ],
             response_format={"type": "json_object"}

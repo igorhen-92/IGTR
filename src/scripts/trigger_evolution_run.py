@@ -4,6 +4,10 @@ import json
 import uuid
 from datetime import datetime
 
+from dotenv import load_dotenv
+load_dotenv()
+from src.core.env_manager import EnvManager
+
 # Script Raw Bypassing SQLAlchemy Metadata loops and providing Raw SQL Proofs
 def trigger_raw_job():
     print("="*60)
@@ -26,42 +30,20 @@ def trigger_raw_job():
     
     print(f"\n[EXEC] Raw SQL Insertion for Render-Brain Job: {job_id}")
     
-    if dsn.startswith("sqlite"):
-        import sqlite3
-        # Extract path from sqlite:///...
-        db_path = dsn.replace("sqlite:///", "")
-        conn = sqlite3.connect(db_path)
-        cur = conn.cursor()
-        sql = """
+    with db.get_session() as session:
+        from sqlalchemy import text
+        sql = text("""
             INSERT INTO evolution_jobs 
             (id, date, assets_json, setup_types_json, phases, scope, contract_used, metrics_required_json, status, is_shortlisted)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """
-        params = (
-            job_id, datetime.now(), json.dumps({"assets": ativos}), 
-            json.dumps({"types": ["TREND_FOLLOWING", "MEAN_REVERSION"]}), 4, 
-            "DEEP_REINFORCEMENT_RUN_68A_10V", "EVOL_CONTRACT_V1.5", 
-            json.dumps({"metrics": ["net_profit", "winrate", "profit_factor"]}), "PENDING", 0
-        )
-        cur.execute(sql, params)
-        conn.commit()
-    else:
-        import psycopg2
-        conn = psycopg2.connect(dsn)
-        cur = conn.cursor()
-        sql = """
-            INSERT INTO evolution_jobs 
-            (id, date, assets_json, setup_types_json, phases, scope, contract_used, metrics_required_json, status, is_shortlisted)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
-        params = (
-            job_id, datetime.now(), json.dumps({"assets": ativos}), 
-            json.dumps({"types": ["TREND_FOLLOWING", "MEAN_REVERSION"]}), 4, 
-            "DEEP_REINFORCEMENT_RUN_68A_10V", "EVOL_CONTRACT_V1.5", 
-            json.dumps({"metrics": ["net_profit", "winrate", "profit_factor"]}), "PENDING", False
-        )
-        cur.execute(sql, params)
-        conn.commit()
+            VALUES (:id, :dt, :ast, :typ, :phs, :scp, :ctr, :mtr, :sts, :ish)
+        """)
+        session.execute(sql, {
+            "id": job_id, "dt": datetime.now(), "ast": json.dumps({"assets": ativos}),
+            "typ": json.dumps({"types": ["TREND_FOLLOWING", "MEAN_REVERSION"]}), "phs": 4,
+            "scp": "DEEP_REINFORCEMENT_RUN_68A_10V", "ctr": "EVOL_CONTRACT_V1.5",
+            "mtr": json.dumps({"metrics": ["net_profit", "winrate", "profit_factor"]}), "sts": "PENDING", "ish": False
+        })
+        session.commit()
         
     print(f"[OK] SQL BRUTO EXECUTADO E PERSISTIDO.")
     print(f"| Scope: {len(ativos)} Ativos, 10 Variacoes, 4 Fases")

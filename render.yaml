@@ -28,13 +28,13 @@ services:
   # BLOCK 2: CRONS DE SINCRONIZAÇÃO (Update Market Data)
   # ---------------------------------------------------------------------------
 
-  # Job 07:00 BRT -> 10:00 UTC
+  # Job 12:30 UTC
   - type: cron
-    name: igtr-sync-07h
+    name: igtr-sync-12h30
     env: python
-    schedule: "0 10 * * 1-5"
+    schedule: "30 12 * * 1-5"
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill && python -m src.core.daily_operational_flow
+    startCommand: python -m src.scripts.ensure_db_readiness && export PYTHONPATH=$PYTHONPATH:. && python -m src.core.daily_operational_flow
     envVars:
       - key: DATABASE_URL
         fromDatabase:

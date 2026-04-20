@@ -166,24 +166,20 @@ class SovereignDatabaseManager:
     """
     def __init__(self):
         raw_url = os.getenv("DATABASE_URL")
-        is_render = os.getenv("RENDER") == "true"
-        is_prod = os.getenv("IGTR_ENV", "").upper() == "PROD"
         
-        # BLOQUEIO: Em producao (Render ou IGTR_ENV=PROD), DATABASE_URL e OBRIGATORIO
-        if not raw_url and (is_render or is_prod):
+        # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local. 
+        if not raw_url:
             msg = (
                 "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
-                "  SQLite NAO e permitido em producao.\n"
-                "  Acesse Render Dashboard > seu servico > Environment\n"
-                "  Adicione DATABASE_URL com a External Database URL do PostgreSQL.\n"
-                "  Formato: postgresql://USER:SENHA@HOST/DBNAME"
+                "  SQLite NAO e permitido.\n"
+                "  Configure DATABASE_URL no .env com postgresql://...\n"
+                "  Status atual do Hard Reality Gate: NO-GO"
             )
             print(msg)
             raise RuntimeError(msg)
-        
-        if not raw_url:
-            raw_url = "sqlite:///igtr_sovereign.db"
-            print("[DB] AVISO: Usando SQLite (apenas para dev local).")
+            
+        if "sqlite" in raw_url.lower():
+             raise RuntimeError("[FATAL] BLOCK-GATE: SQLite detectado na DATABASE_URL. O uso e RESTRITO ao Postgres da Nuvem.")
         
         # Render usa postgres:// mas SQLAlchemy 2.x exige postgresql://
         if raw_url.startswith("postgres://"):
@@ -193,8 +189,7 @@ class SovereignDatabaseManager:
         self.Session = sessionmaker(bind=self.engine)
         
         # Log de qual engine esta sendo usado
-        is_postgres = "postgresql" in self.db_url
-        print(f"[DB] Engine: {'POSTGRES (persistente)' if is_postgres else 'SQLite (dev local)'}")
+        print("[DB] Engine: POSTGRES (persistente) [HARD REALITY GATE COMPLIANT]")
         
         # Garantir criacao de TODAS as tabelas (incluindo novas)
         Base.metadata.create_all(self.engine)
