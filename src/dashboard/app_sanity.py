@@ -390,6 +390,7 @@ if __name__ == "__main__":
 @app.get("/api/v4/cockpit/views")
 async def get_cockpit_views():
     """W4.1 B3.1: Cockpit de Visões Métricas Institucionais."""
+    from fastapi.responses import JSONResponse
     return JSONResponse(content={
         "status": "OK",
         "views": {
@@ -404,3 +405,99 @@ async def get_cockpit_views():
         }
     })
 
+@app.get("/api/v4/evolution/mesa")
+async def get_evolution_board():
+    """W5.2: Mesa de Evolução (68 ativos, 10 Vars, 4 Fases, 10 Métricas) provada no DB Render."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        rows = []
+        with db.get_session() as session:
+            from sqlalchemy import text
+            res = session.execute(text("""
+                SELECT 
+                    wave_id,
+                    variant_name,
+                    net_profit, profit_per_trade, proj_12m, consistency_oos, 
+                    winrate, profit_factor, max_drawdown, sharpe, expectancy, robustness,
+                    is_shortlisted,
+                    created_at
+                FROM quant.evolution_variants
+                WHERE is_shortlisted = true
+                ORDER BY created_at DESC, net_profit DESC
+                LIMIT 680
+            """))
+            for r in res:
+                d = dict(r._mapping)
+                d["created_at"] = str(d["created_at"]) if d.get("created_at") else None
+                rows.append(d)
+                
+        if not rows:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(content={"status": "PROCESSING", "message": "Render Worker está processando o Engine Cúbico 68x10x4. Retornando em breve.", "data": []})
+            
+        from fastapi.responses import JSONResponse
+        return JSONResponse(content={"status": "OK", "count": len(rows), "data": rows})
+    except Exception as e:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=500, content={"status": "DB_ERROR", "message": str(e)})
+
+@app.get("/api/v4/evolution/job_status")
+async def get_evolution_job_status():
+    from fastapi.responses import JSONResponse
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        dsn = str(db.engine.url)
+        if dsn.startswith("sqlite"):
+            import sqlite3
+            db_path = dsn.replace("sqlite:///", "")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute("SELECT * FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")
+            job = cur.fetchone()
+            if not job:
+                return JSONResponse(content={"status": "OK", "job_id": "NENHUM", "gemini_queries": 0, "incidents_count": 0})
+                
+            cur.execute("SELECT COUNT(*) as incident_count FROM ops.pipeline_incidents")
+            inc_row = cur.fetchone()
+            inc = inc_row["incident_count"] if inc_row else 0
+            cur.execute("SELECT COUNT(*) as gemini_count FROM ai.gemini_opinions")
+            gpt_row = cur.fetchone()
+            gpt = gpt_row["gemini_count"] if gpt_row else 0
+            
+            return JSONResponse(content={
+                "status": "OK", 
+                "job_id": job["id"],
+                "scope": job["scope"],
+                "gemini_queries": gpt,
+                "incidents_count": inc
+            })
+        return JSONResponse(content={"status": "OK"})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)})
+
+@app.get("/api/v4/evolution/incidents")
+async def get_evolution_incidents():
+    from fastapi.responses import JSONResponse
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        dsn = str(db.engine.url)
+        res = []
+        if dsn.startswith("sqlite"):
+            import sqlite3
+            db_path = dsn.replace("sqlite:///", "")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            try:
+                cur.execute("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM ops.pipeline_incidents ORDER BY timestamp DESC LIMIT 50")
+                for row in cur.fetchall():
+                    res.append(dict(row))
+            except Exception:
+                pass
+        return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)})
