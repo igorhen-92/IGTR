@@ -125,6 +125,15 @@ window.renderEvolutionBoard = async function() {
                                 <div style="font-size:16px; font-weight:bold; color:var(--semantic-positive);">${w.promoted}</div>
                             </div>
                         </div>
+                        
+                        <div style="margin-top: 12px; border-top: 1px dashed #3d3d3d; padding-top: 12px;">
+                            <button onclick="toggleWaveDetails(${w.wave_id})" class="btn btn-sm btn-outline" style="width: 100%; border-radius:4px; font-size:12px; color:var(--semantic-info); border-color:var(--semantic-info);">
+                                [+] Inspecionar Hipóteses Testadas
+                            </button>
+                            <div id="wave-details-${w.wave_id}" style="display:none; margin-top:12px; max-height:300px; overflow-y:auto; background:rgba(0,0,0,0.3); padding:8px; border-radius:4px;">
+                                <div class="text-center text-muted" style="font-size:12px;">Carregando hipóteses...</div>
+                            </div>
+                        </div>
                     </div>`;
                 }).join('');
             } else {
@@ -136,6 +145,53 @@ window.renderEvolutionBoard = async function() {
         }
     } catch(e) { 
         if (divStory) divStory.innerHTML = `<div class="text-negative text-center">JS CRASH: ${e.message}</div>`;
+    }
+};
+
+window.toggleWaveDetails = async function(wave_id) {
+    const detailsDiv = document.getElementById(`wave-details-${wave_id}`);
+    if (detailsDiv.style.display === 'block') {
+        detailsDiv.style.display = 'none';
+        return;
+    }
+    
+    detailsDiv.style.display = 'block';
+    detailsDiv.innerHTML = `<div class="text-center text-muted" style="font-size:12px;">🔄 Analisando registros quantitativos...</div>`;
+    
+    try {
+        const res = await fetch(`/api/v4/evolution/waves/${wave_id}/details`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) {
+                detailsDiv.innerHTML = data.data.map(v => {
+                    let color = "var(--text-muted)";
+                    if (v.status === "PROMOTED_TOP5") color = "var(--semantic-positive)";
+                    else if (v.status === "SHORTLISTED") color = "var(--semantic-warning)";
+                    else if (v.status === "DISCARDED") color = "var(--semantic-negative)";
+                    
+                    return `
+                    <div style="border-left: 3px solid ${color}; padding-left: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.02); padding-top:4px; padding-bottom:4px; padding-right:4px;">
+                        <div style="display:flex; justify-content:space-between; font-size:12px;">
+                            <strong class="text-purple">${v.variant_name}</strong>
+                            <span style="color:${color}; font-weight:bold;">${v.status}</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
+                            Hyp: ${v.hypothesis_summary}
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                            ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            } else {
+                detailsDiv.innerHTML = `<div class="text-center text-muted" style="font-size:12px;">Nenhuma variante encontrada para esta onda.</div>`;
+            }
+        } else {
+            detailsDiv.innerHTML = `<div class="text-negative text-center" style="font-size:12px;">Erro ao carregar detalhes.</div>`;
+        }
+    } catch(e) {
+        detailsDiv.innerHTML = `<div class="text-negative text-center" style="font-size:12px;">Falha no Fetch: ${e.message}</div>`;
     }
 };
 

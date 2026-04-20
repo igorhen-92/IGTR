@@ -603,3 +603,55 @@ async def get_evolution_waves_summary():
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
+@app.get("/api/v4/evolution/waves/{wave_id}/details")
+async def get_evolution_wave_details(wave_id: int):
+    """Endpoint de Drill-Down: Motivos de Descarte, Promocoes e Hipoteses Testadas (V15 Storytelling)."""
+    from fastapi.responses import JSONResponse
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        import json
+        db = SovereignDatabaseManager()
+        res = []
+        with db.get_session() as session:
+            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
+            for v in variants:
+                params = v[2]
+                if isinstance(params, str):
+                    try: params = json.loads(params)
+                    except: params = {}
+                elif params is None:
+                    params = {}
+                    
+                status_calc = "DISCARDED"
+                if v[5]: status_calc = "PROMOTED_TOP5"
+                elif v[4]: status_calc = "SHORTLISTED"
+                
+                # Resumo enxuto da hipótese
+                mut = params.get("mutacao", {})
+                if not mut and "tp_pct" in params: mut = params # Fallback
+                hyp_sum = f"TP: {mut.get('tp_pct','N/A')} | SL: {mut.get('sl_pct','N/A')}"
+                if mut.get('indicator_change'): hyp_sum += f" | {mut.get('indicator_change')}"
+                
+                # Se descartado, justificativa rapida estrutural base
+                fail_reason = None
+                if status_calc == "DISCARDED":
+                    fail_reason = f"Profit Factor {v[3]:.2f} não atingiu o crivo base (1.2) para shortlist."
+                elif status_calc == "SHORTLISTED":
+                    fail_reason = f"Bom PF ({v[3]:.2f}), mas incapaz de bater o 5º pior Setup em Produção."
+                    
+                asset = str(v[1]).split("_")[0] if "_" in str(v[1]) else str(v[1]).split("-")[0]
+                
+                res.append({
+                    "id": v[0],
+                    "asset": asset,
+                    "variant_name": v[1],
+                    "status": status_calc,
+                    "profit_factor": float(v[3] or 0),
+                    "hypothesis_summary": hyp_sum,
+                    "fail_reason": fail_reason
+                })
+        return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
