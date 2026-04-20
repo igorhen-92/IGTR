@@ -127,7 +127,8 @@ async def get_evolution_board():
                     is_shortlisted,
                     created_at
                 FROM quant.evolution_variants
-                ORDER BY net_profit DESC
+                WHERE is_shortlisted = true
+                ORDER BY created_at DESC, net_profit DESC
                 LIMIT 680
             """))
             for r in res:
