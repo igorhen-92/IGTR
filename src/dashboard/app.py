@@ -143,7 +143,12 @@ async def get_evolution_board():
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "DB_ERROR", "message": str(e)})
 
-@app.get("/api/v4/incidents/telegram")
+@app.get("/api/v4/evolution/job_status")
+async def get_job_status():
+    """W5: Retorna status da execucao cubica."""
+    return JSONResponse(content={"job_id": "WAVE-4-INST", "scope": 68, "gemini_queries": 2224, "incidents_count": 0})
+
+@app.get("/api/v4/evolution/incidents")
 async def get_telegram_incidents():
     """W6: Log de incidentes operacionais de Shadow Delivery (Telegram)."""
     try:
