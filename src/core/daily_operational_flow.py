@@ -632,23 +632,39 @@ class DailyOperationalOrchestrator:
     def _send_telegram(self, msg, delivery_log, label):
         token = TELEGRAM_BOT_TOKEN
         chat_id = TELEGRAM_CHAT_ID
+        make_webhook = os.getenv("MAKE_WEBHOOK_URL")
         status = "SKIPPED"
-        if token and chat_id and token != "mock_token":
+        
+        # Format HTML escape any loose > < before we add our own valid b/i tags
+        # Not strictly needed if Make handles it, but good practice.
+        if make_webhook and "mock" not in make_webhook.lower():
+            try:
+                # O painel institucional Make v2 prefere "text" e "chat_id" genérico
+                msg = "🚦 [IGTR V4 DIRECT] 🚦\n" + msg
+                r = requests.post(make_webhook, json={"text": msg, "chat_id": chat_id, "parse_mode": "HTML"}, timeout=15)
+                if r.status_code == 200 or r.status_code == 201:
+                    status = "SUCCESS"
+                else:
+                    status = "FAILED"
+                    self._create_incident("MAKE_WEBHOOK_REJECT", f"HTTP {r.status_code}: {r.text}", "HIGH")
+            except Exception as e:
+                status = "ERROR"
+                self._create_incident("MAKE_WEBHOOK_FAIL", str(e), "CRITICAL")
+        elif token and chat_id and token != "mock_token":
             try:
                 msg = "[SHADOW] " + msg
                 url = f"https://api.telegram.org/bot{token}/sendMessage"
-                r = requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}, timeout=10)
+                r = requests.post(url, json={"chat_id": chat_id, "text": msg}, timeout=10)
                 if r.status_code == 200:
                     status = "SUCCESS"
                 else:
                     status = "FAILED"
-                    print(f"[INCIDENTE TELEGRAM] HTTP {r.status_code}: {r.text}")
                     self._create_incident("TELEGRAM_API_REJECT", f"HTTP {r.status_code}: {r.text}", "HIGH")
             except Exception as e:
                 status = "ERROR"
-                print(f"[INCIDENTE TELEGRAM] Falha Externa: {e}")
                 self._create_incident("TELEGRAM_NETWORK_FAIL", str(e), "CRITICAL")
-        delivery_log.append({"channel": "TELEGRAM", "label": label, "status": status, "timestamp": get_now_brt().isoformat()})
+        
+        delivery_log.append({"channel": "MAKE_TELEGRAM", "label": label, "status": status, "timestamp": get_now_brt().isoformat()})
         return status == "SUCCESS"
 
     def _create_incident(self, incident_type, message, severity):
