@@ -163,27 +163,70 @@ window.toggleWaveDetails = async function(wave_id) {
         if (res.ok) {
             const data = await res.json();
             if (data.data && data.data.length > 0) {
-                detailsDiv.innerHTML = data.data.map(v => {
-                    let color = "var(--text-muted)";
-                    if (v.status === "PROMOTED_TOP5") color = "var(--semantic-positive)";
-                    else if (v.status === "SHORTLISTED") color = "var(--semantic-warning)";
-                    else if (v.status === "DISCARDED") color = "var(--semantic-negative)";
+                // Obter lista unica de ativos
+                const assetSet = new Set();
+                data.data.forEach(v => {
+                    if(v.asset) assetSet.add(v.asset);
+                    else {
+                        const splitted = (v.variant_name || "").split('_')[0];
+                        assetSet.add(splitted);
+                        v.asset = splitted;
+                    }
+                });
+                const uniqueAssets = Array.from(assetSet).sort();
+                
+                // Montar o filtro `<select>`
+                let filterHtml = `
+                <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size:12px; color:var(--text-muted);">Filtrar por Ativo do Escopo Global:</span>
+                    <select id="assetFilter-${wave_id}" class="input-modern" style="padding: 4px; font-size:12px; background:var(--bg-panel); color:#fff; border:1px solid var(--border-subtle); max-width:150px;">
+                        <option value="ALL">Selecionar Ativo...</option>
+                        ${uniqueAssets.map(a => `<option value="${a}">${a}</option>`).join('')}
+                    </select>
+                </div>
+                <div id="vList-${wave_id}"></div>`;
+                
+                detailsDiv.innerHTML = filterHtml;
+                const vList = document.getElementById(`vList-${wave_id}`);
+                const selectEl = document.getElementById(`assetFilter-${wave_id}`);
+                
+                const renderFiltered = () => {
+                    const selected = selectEl.value;
+                    let filtered = data.data;
+                    if (selected !== 'ALL') {
+                        filtered = data.data.filter(v => v.asset === selected);
+                    }
                     
-                    return `
-                    <div style="border-left: 3px solid ${color}; padding-left: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.02); padding-top:4px; padding-bottom:4px; padding-right:4px;">
-                        <div style="display:flex; justify-content:space-between; font-size:12px;">
-                            <strong class="text-purple">${v.variant_name}</strong>
-                            <span style="color:${color}; font-weight:bold;">${v.status}</span>
+                    if(filtered.length > 100 && selected === 'ALL') {
+                        vList.innerHTML = `<div class="text-center text-warning" style="font-size:12px; padding: 12px;">Muitos registros (${filtered.length}). Por favor, selecione um Ativo no filtro acima para inspecionar.</div>`;
+                        return;
+                    }
+                    
+                    vList.innerHTML = filtered.map(v => {
+                        let color = "var(--text-muted)";
+                        if (v.status === "PROMOTED_TOP5") color = "var(--semantic-positive)";
+                        else if (v.status === "SHORTLISTED") color = "var(--semantic-warning)";
+                        else if (v.status === "DISCARDED") color = "var(--semantic-negative)";
+                        
+                        return `
+                        <div style="border-left: 3px solid ${color}; padding-left: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.02); padding-top:4px; padding-bottom:4px; padding-right:4px;">
+                            <div style="display:flex; justify-content:space-between; font-size:12px;">
+                                <strong class="text-purple">${v.variant_name}</strong>
+                                <span style="color:${color}; font-weight:bold;">${v.status}</span>
+                            </div>
+                            <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
+                                Hyp: ${v.hypothesis_summary}
+                            </div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                                ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
+                            </div>
                         </div>
-                        <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
-                            Hyp: ${v.hypothesis_summary}
-                        </div>
-                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-                            ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
-                        </div>
-                    </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('');
+                };
+                
+                renderFiltered();
+                selectEl.addEventListener('change', renderFiltered);
             } else {
                 detailsDiv.innerHTML = `<div class="text-center text-muted" style="font-size:12px;">Nenhuma variante encontrada para esta onda.</div>`;
             }

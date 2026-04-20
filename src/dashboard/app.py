@@ -579,12 +579,19 @@ async def get_evolution_waves_summary():
                     FROM quant.evolution_variants WHERE wave_id = :w_id
                 """), {"w_id": w_id}).fetchone()
                 
-                # Fetch typical asset for this wave if possible (try to infer from variant_name)
-                asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
-                inferred_asset = "Diversos"
-                if asset_sample:
-                    split_v = asset_sample[0].split("_")[0]
-                    if split_v != "V-": inferred_asset = split_v
+                # Fetch count of distinct assets used in this wave
+                distinct_assets_count = session.execute(text("""
+                    SELECT COUNT(DISTINCT split_part(variant_name, '_', 1))
+                    FROM quant.evolution_variants WHERE wave_id = :w_id
+                """), {"w_id": w_id}).scalar()
+                
+                if distinct_assets_count and distinct_assets_count > 1:
+                    inferred_asset = f"Global Scope ({distinct_assets_count} Ativos)"
+                elif distinct_assets_count == 1:
+                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
+                    inferred_asset = asset_sample[0].split("_")[0] if asset_sample else "Desconhecido"
+                else:
+                    inferred_asset = "Em Inicialização"
                     
                 w_data = {
                     "wave_id": w_id,

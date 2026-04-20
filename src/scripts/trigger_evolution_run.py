@@ -32,6 +32,23 @@ def trigger_raw_job():
     
     with db.get_session() as session:
         from sqlalchemy import text
+        
+        # Garante estrutura
+        session.execute(text("""
+            CREATE TABLE IF NOT EXISTS evolution_jobs (
+                id VARCHAR(255) PRIMARY KEY,
+                date TIMESTAMP,
+                assets_json JSONB,
+                setup_types_json JSONB,
+                phases INTEGER,
+                scope VARCHAR(255),
+                contract_used VARCHAR(255),
+                metrics_required_json JSONB,
+                status VARCHAR(50),
+                is_shortlisted BOOLEAN
+            )
+        """))
+        
         sql = text("""
             INSERT INTO evolution_jobs 
             (id, date, assets_json, setup_types_json, phases, scope, contract_used, metrics_required_json, status, is_shortlisted)
@@ -47,11 +64,12 @@ def trigger_raw_job():
         
     print(f"[OK] SQL BRUTO EXECUTADO E PERSISTIDO.")
     print(f"| Scope: {len(ativos)} Ativos, 10 Variacoes, 4 Fases")
-    print("\n>>> Disparando o Node de Processamento Pesado Local Antigravity...\n")
+    print("\n>>> Disparando o Node de Processamento Pesado Local Antigravity em Background...\n")
     
     import subprocess
     # Run the slave specifically bypassing SQLAlchemy imports if needed, but Slave uses SQLAlchemy safely.
-    subprocess.run([sys.executable, "src/workers/evolution_slave.py"], env=dict(os.environ, PYTHONPATH="."))
-
+    subprocess.Popen([sys.executable, "src/workers/evolution_slave.py"], env=dict(os.environ, PYTHONPATH="."), creationflags=subprocess.CREATE_NEW_CONSOLE if os.name == 'nt' else 0)
+    print("[OK] Trabalhador assíncrono acionado com sucesso. A tabela será populada progressivamente.")
+    
 if __name__ == "__main__":
     trigger_raw_job()
