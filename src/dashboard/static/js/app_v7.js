@@ -66,17 +66,39 @@ window.renderEvolutionBoard = async function() {
             const dataMesa = await resMesa.json();
             const tbMesa = document.getElementById('evo-shortlist-tbody');
             if(dataMesa.data && dataMesa.data.length > 0) {
-                // Shortlist apenas se IS_SHORTLISTED = True para esta area
-                let renderList = dataMesa.data.filter(s => s.is_shortlisted);
+                // A API no backend já filtra as shortlist. Removemos o filtro do client para não dar falsos negativos.
+                let renderList = dataMesa.data;
                 if (renderList.length === 0) {
-                    tbMesa.innerHTML = Object.keys(dataMesa.data).length > 0 ? `<tr><td colspan="5" class="text-center text-muted">Variantes geradas: ${dataMesa.count}. Nenhuma aprovada para shortlist na rodada atual.</td></tr>` : `<tr><td colspan="5" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr>`;
+                    tbMesa.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Nenhum Setup Elegegível na Shortlist Atual.</td></tr>`;
                 } else {
                     tbMesa.innerHTML = renderList.map(s => {
+                        let dtFormat = "Recente";
+                        if (s.created_at) {
+                            try {
+                                const d = new Date(s.created_at);
+                                const day = String(d.getDate()).padStart(2, '0');
+                                const mo = String(d.getMonth() + 1).padStart(2, '0');
+                                const yr = d.getFullYear();
+                                const hr = String(d.getHours()).padStart(2, '0');
+                                const min = String(d.getMinutes()).padStart(2, '0');
+                                dtFormat = `${day}/${mo}/${yr} ${hr}:${min}`;
+                            } catch(e) {
+                                dtFormat = s.created_at;
+                            }
+                        }
+                        
+                        // Fallback systems para Nulos (Graceful Degradation)
+                        let vName = s.variant_name || 'Desconhecida';
+                        let vBase = typeof vName === 'string' ? vName.split('_')[0] : '--';
+                        let pf = s.profit_factor !== null && s.profit_factor !== undefined ? Number(s.profit_factor).toFixed(2) : '--';
+                        let np = s.net_profit !== null && s.net_profit !== undefined ? Number(s.net_profit).toFixed(2) : '--';
+                        let parecer = s.parecer_gpt || 'Aguardando Parecer';
+                        
                         return `<tr>
-                                    <td class="font-mono text-purple">${s.variant_name}</td>
-                                    <td>${(s.variant_name || '').split('_')[0]}</td>
-                                    <td>Aprovado (PF: ${Number(s.profit_factor).toFixed(2)}, R$ ${Number(s.net_profit).toFixed(2)})</td>
-                                    <td class="text-xs text-muted">${s.created_at || 'Recente'}</td>
+                                    <td class="font-mono text-purple" title="Parecer: ${parecer}">${vName}</td>
+                                    <td>${vBase}</td>
+                                    <td>Aprovado (PF: ${pf}, R$ ${np})</td>
+                                    <td class="text-xs text-muted font-bold" style="color:var(--semantic-info)">${dtFormat}</td>
                                     <td><button class="btn btn-sm btn-outline" style="border-radius:4px; border:1px solid var(--semantic-positive); color:var(--semantic-positive);">🚀 ENVIAR</button></td>
                                 </tr>`;
                     }).join('');

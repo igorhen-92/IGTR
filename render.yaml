@@ -1,115 +1,72 @@
 services:
-  # 1. Dashboard e API (Web Service)
   - type: web
-    name: igtr-sovereign-dash
+    name: igtr-dashboard
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/v4/cockpit/views
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn src.dashboard.app:app --host 0.0.0.0 --port $PORT"
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
       - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
+        sync: false
+      - key: MAKE_WEBHOOK_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
 
-  # 2. Motor de Evolucao (Background Worker)
   - type: worker
-    name: igtr-worker
+    name: igtr-evolution-engine
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.workers.main_worker
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python src/core/evolution_engine.py --worker-mode"
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
       - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
+        sync: false
 
-  # ---------------------------------------------------------------------------
-  # BLOCK 2: CRONS DE SINCRONIZAÇÃO (Update Market Data)
-  # ---------------------------------------------------------------------------
-
-  # Job 12:30 UTC
   - type: cron
-    name: igtr-sync-12h30
+    name: cron-market-data-updater
     env: python
-    schedule: "30 12 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && export PYTHONPATH=$PYTHONPATH:. && python -m src.core.daily_operational_flow
+    schedule: "0 17 * * 1-5" # 17:00 dias úteis
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python -m src.core.market_data_updater"
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
       - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
+        sync: false
 
-  # Job 10:00 BRT -> 13:00 UTC
   - type: cron
-    name: igtr-sync-10h
+    name: cron-data-retention-cleanup
     env: python
-    schedule: "0 13 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill
+    schedule: "0 2 * * *" # Diariamente as 2:00
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python src/core/data_retention_manager.py"
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
       - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
+        sync: false
 
-  # Job 19:00 BRT -> 22:00 UTC
   - type: cron
-    name: igtr-sync-19h
+    name: cron-daily-orchestrator
     env: python
-    schedule: "0 22 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.ensure_db_readiness && python -m src.scripts.force_postgres_backfill && python -m src.workers.dplus1_review_worker
+    schedule: "0 18 * * *" # Diariamente as 18:00
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python scripts/force_daily_run.py"
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
       - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
-
-  # ---------------------------------------------------------------------------
-  # BLOCK 2B: CRONS DE HIGIENE (Independent Housekeeping Rule 13)
-  # ---------------------------------------------------------------------------
-
-  # Cleanup 08:00 BRT -> 11:00 UTC
-  - type: cron
-    name: igtr-hygiene-08h
-    env: python
-    schedule: "0 11 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.market_data_housekeeping
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
-
-  # Cleanup 11:00 BRT -> 14:00 UTC
-  - type: cron
-    name: igtr-hygiene-11h
-    env: python
-    schedule: "0 14 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.market_data_housekeeping
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
-
-  # Cleanup 20:00 BRT -> 23:00 UTC
-  - type: cron
-    name: igtr-hygiene-20h
-    env: python
-    schedule: "0 23 * * 1-5"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m src.scripts.market_data_housekeeping
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: igtr-db
-          property: connectionString
-
-databases:
-  - name: igtr-db
-    plan: standard
+        sync: false
+      - key: MAKE_WEBHOOK_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

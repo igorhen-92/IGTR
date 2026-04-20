@@ -43,6 +43,20 @@ class WebhookManager:
         return cls._post_to_make(payload)
         
     @classmethod
+    def send_dplus1_briefing(cls, message: str):
+        payload = {
+            "msg_id": str(uuid.uuid4()),
+            "type": "DPLUS1_REVIEW",
+            "timestamp": datetime.now().isoformat(),
+            "data": {
+                "node": "D1_ENGINE",
+                "message": message,
+                "severity": "INFO"
+            }
+        }
+        return cls._post_to_make(payload)
+        
+    @classmethod
     def request_council_approval(cls, setup_data: dict):
         """Etapa 18: Handshake Bi-direcional com Conselho (Telegram)"""
         req_id = str(uuid.uuid4())

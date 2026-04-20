@@ -72,6 +72,36 @@ class SystemChangesLog(Base, TimestampMixin):
     change_reason: Mapped[str] = mapped_column(String(500))
     changed_by: Mapped[Optional[str]] = mapped_column(String(100))
 
+class ChangeRequest(Base, TimestampMixin):
+    """
+    Solicitação de alteração da fundação do quant framework feita via Mobile Telegram.
+    Pilar principal do Control Plane sem código (No-Code governance).
+    """
+    __tablename__ = "change_requests"
+    __table_args__ = get_table_args("change_requests", "governance")
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    request_code: Mapped[str] = mapped_column(String(50), index=True, unique=True)
+    requested_by: Mapped[str] = mapped_column(String(100))
+    target_scope: Mapped[str] = mapped_column(String(50)) # e.g. 'SETUP_WEIGHT', 'RISK_BUDGET'
+    environment_target: Mapped[str] = mapped_column(String(50)) # 'HML', 'PROD'
+    proposed_payload: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(50), default="PENDING")
+
+class ChangeRequestReview(Base, TimestampMixin):
+    """
+    Aprovação ou Rejeição de uma ChangeRequest.
+    Garante que toda alteração na nuvem seja justificada.
+    """
+    __tablename__ = "change_request_reviews"
+    __table_args__ = get_table_args("change_request_reviews", "governance")
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    change_request_id: Mapped[int] = mapped_column(ForeignKey("governance.change_requests.id", ondelete="CASCADE"), index=True)
+    reviewed_by: Mapped[str] = mapped_column(String(100))
+    decision: Mapped[str] = mapped_column(String(20)) # 'APPROVED', 'REJECTED'
+    rationale: Mapped[str] = mapped_column(String(1000))
+
 class ArchitectureDecisionRecord(Base, TimestampMixin):
     """
     Registro formal de decisões arquiteturais do IGTR.

@@ -89,6 +89,10 @@ class DPlus1Review(Base):
     decision_id = Column(String, nullable=False, index=True)
     asset = Column(String, nullable=False)
     preco_d0 = Column(Float)  # entry_price original
+    execution_status = Column(String) # HIT, MISSED_BY_GAP, FAILED
+    actual_mae = Column(Float)
+    actual_mfe = Column(Float)
+    fechamento_d0 = Column(Float)
 
 # =============================================================================
 # TABELA 6: BLUEPRINT AUDIT TRAIL (Evidence Pack de 11 Etapas)
@@ -199,7 +203,8 @@ class SovereignDatabaseManager:
         print("[DB] Engine: POSTGRES (persistente) [HARD REALITY GATE COMPLIANT]")
         
         # Garantir criacao de TODAS as tabelas (incluindo novas)
-        Base.metadata.create_all(self.engine)
+        # Removido auto create_all no init para Blueprint 3.0. DDL via scripts diretos.
+        # Base.metadata.create_all(self.engine)
 
     def get_session(self):
         return self.Session()

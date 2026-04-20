@@ -1,6 +1,6 @@
 [
     {
-        "decision_id": "DEC-20260418-7CE748E3",
+        "decision_id": "DEC-20260420-FF4592CB",
         "asset": "WEGE3",
         "setup_id": "S_W7_WEGE3_SHORT_459",
         "regime_multi": {
@@ -40,10 +40,10 @@
         "capital_real": 9732.0,
         "quality_score": 0.7,
         "rr_ratio": 3.94,
-        "timestamp": "2026-04-18T03:49:05.427144-03:00"
+        "timestamp": "2026-04-20T06:26:23.578581-03:00"
     },
     {
-        "decision_id": "DEC-20260418-7CE748E3",
+        "decision_id": "DEC-20260420-FF4592CB",
         "asset": "B3SA3",
         "setup_id": "S_W1_B3SA3_SHORT_104",
         "regime_multi": {
@@ -83,10 +83,10 @@
         "capital_real": 7784.0,
         "quality_score": 0.59,
         "rr_ratio": 1.64,
-        "timestamp": "2026-04-18T03:49:05.427144-03:00"
+        "timestamp": "2026-04-20T06:26:23.578581-03:00"
     },
     {
-        "decision_id": "DEC-20260418-7CE748E3",
+        "decision_id": "DEC-20260420-FF4592CB",
         "asset": "YDUQ3",
         "setup_id": "S_W1_YDUQ3_LONG_577",
         "regime_multi": {
@@ -126,6 +126,6 @@
         "capital_real": 7014.0,
         "quality_score": 0.62,
         "rr_ratio": 2.67,
-        "timestamp": "2026-04-18T03:49:05.427144-03:00"
+        "timestamp": "2026-04-20T06:26:23.578581-03:00"
     }
 ]

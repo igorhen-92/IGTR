@@ -14,7 +14,7 @@ class MarketBar(Base, TimestampMixin, GovernanceMixin):
     __tablename__ = "market_bars"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
     time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     timeframe: Mapped[str] = mapped_column(String(10), index=True) # 1m, 15m, 1h, D
 
@@ -30,4 +30,5 @@ class MarketBar(Base, TimestampMixin, GovernanceMixin):
     __table_args__ = (
         # Logical partitioning index for performance and Timescale readiness
         Index("ix_market_bars_instr_time_tf", "instrument_id", "time", "timeframe", unique=True),
+        {"schema": "market", "extend_existing": True}
     )

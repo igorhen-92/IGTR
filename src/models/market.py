@@ -39,7 +39,7 @@ class Instrument(Base, TimestampMixin):
     index_weight: Mapped[Optional[float]] = mapped_column(Numeric(10, 4), default=0.0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"), index=True)
+    market_id: Mapped[int] = mapped_column(ForeignKey("market.markets.id"), index=True)
 
     market: Mapped["Market"] = relationship(back_populates="instruments")
     universes: Mapped[List["UniverseInstrument"]] = relationship(back_populates="instrument")
@@ -64,8 +64,8 @@ class UniverseInstrument(Base, TimestampMixin):
     __tablename__ = "universe_instruments"
     __table_args__ = {"schema": "market", "extend_existing": True}
 
-    universe_id: Mapped[int] = mapped_column(ForeignKey("universes.id"), primary_key=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
+    universe_id: Mapped[int] = mapped_column(ForeignKey("market.universes.id"), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), primary_key=True)
 
     universe: Mapped["Universe"] = relationship(back_populates="instruments")
     instrument: Mapped["Instrument"] = relationship(back_populates="universes")

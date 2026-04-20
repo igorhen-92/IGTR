@@ -38,7 +38,7 @@ class SetupVersion(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_id: Mapped[int] = mapped_column(ForeignKey("setups.id", ondelete="CASCADE"), index=True)
+    setup_id: Mapped[int] = mapped_column(ForeignKey("quant.setups.id", ondelete="CASCADE"), index=True)
     version: Mapped[str] = mapped_column(String(20), index=True)
     status: Mapped[str] = mapped_column(String(30)) # LAB, PROD, OFF, MAINTENANCE
     execution_mode: Mapped[str] = mapped_column(String(30))
@@ -55,7 +55,7 @@ class SetupRadarBinding(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id", ondelete="CASCADE"), index=True)
     radar_version_id: Mapped[str] = mapped_column(String(100))
     peso: Mapped[float] = mapped_column(Float, default=1.0)
     obrigatorio: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -67,7 +67,7 @@ class ExecutionConfig(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id", ondelete="CASCADE"), index=True)
     execution_interval: Mapped[str] = mapped_column(String(20))
     mode: Mapped[str] = mapped_column(String(50))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -78,7 +78,7 @@ class SetupMetric(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id", ondelete="CASCADE"), index=True)
     metric_name: Mapped[str] = mapped_column(String(100))
     metric_value: Mapped[float] = mapped_column(Float)
     metric_window: Mapped[str] = mapped_column(String(50))
@@ -92,7 +92,7 @@ class MetricContract(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id", ondelete="CASCADE"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id", ondelete="CASCADE"), index=True)
     metric_name: Mapped[str] = mapped_column(String(100))
     minimum_required: Mapped[Optional[float]] = mapped_column(Float)
     alert_threshold: Mapped[Optional[float]] = mapped_column(Float)
@@ -105,7 +105,7 @@ class EvolutionWave(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id"), index=True)
     wave_number: Mapped[int] = mapped_column(Integer)
     goal: Mapped[set] = mapped_column(String(200)) # Baseline, Refinement, etc.
     status: Mapped[str] = mapped_column(String(30)) # RUNNING, COMPLETED, FAILED
@@ -117,7 +117,7 @@ class EvolutionVariant(Base, TimestampMixin):
     __table_args__ = {"schema": "quant", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    wave_id: Mapped[int] = mapped_column(ForeignKey("evolution_waves.id"), index=True)
+    wave_id: Mapped[int] = mapped_column(ForeignKey("quant.evolution_waves.id"), index=True)
     variant_name: Mapped[str] = mapped_column(String(100))
     parameters_json: Mapped[dict] = mapped_column(JSON)
     # Metricas Obrigatorias (Dashboard)
@@ -140,8 +140,8 @@ class AIRequestLog(Base, TimestampMixin):
     __table_args__ = {"schema": "ai", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("setup_versions.id"), nullable=True)
-    evolution_wave_id: Mapped[Optional[int]] = mapped_column(ForeignKey("evolution_waves.id"), nullable=True)
+    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.setup_versions.id"), nullable=True)
+    evolution_wave_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_waves.id"), nullable=True)
     model: Mapped[str] = mapped_column(String(50))
     prompt_summary: Mapped[str] = mapped_column(String(1000))
     response_json: Mapped[dict] = mapped_column(JSON)

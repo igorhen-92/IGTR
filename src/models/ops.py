@@ -37,7 +37,7 @@ class DecisionRun(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
-    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("setup_versions.id"), nullable=True)
+    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.setup_versions.id"), nullable=True)
     execution_interval: Mapped[Optional[str]] = mapped_column(String(20))
     execution_mode: Mapped[Optional[str]] = mapped_column(String(30))
     universe_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # If 'universes' table existed
@@ -67,7 +67,7 @@ class TaskRun(Base, TimestampMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
+    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("ops.pipeline_runs.id", ondelete="CASCADE"), index=True)
     task_name: Mapped[str] = mapped_column(String(100), index=True)
     status: Mapped[str] = mapped_column(String(20), index=True)
     error_message: Mapped[Optional[str]] = mapped_column(String(1000))
@@ -78,8 +78,8 @@ class SignalResult(Base, TimestampMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
-    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
+    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("ops.pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
 
     signal_name: Mapped[str] = mapped_column(String(50), index=True)
@@ -93,8 +93,8 @@ class ScoreResult(Base, TimestampMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
-    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
+    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("ops.pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
 
     total_score: Mapped[float] = mapped_column(Numeric(10, 4))
@@ -106,8 +106,8 @@ class AdvisoryResult(Base, TimestampMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
-    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
+    pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("ops.pipeline_runs.id", ondelete="CASCADE"), index=True)
     correlation_id: Mapped[str] = mapped_column(String(100), index=True)
 
     advice_text: Mapped[str] = mapped_column(String(500))
@@ -119,8 +119,8 @@ class ProviderLog(Base, TimestampMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    ingest_run_id: Mapped[int] = mapped_column(ForeignKey("ingest_runs.id", ondelete="CASCADE"), index=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
+    ingest_run_id: Mapped[int] = mapped_column(ForeignKey("ops.ingest_runs.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
     
     provider_id: Mapped[str] = mapped_column(String(50), index=True)
     source_type: Mapped[str] = mapped_column(String(20), default="FREE")
@@ -139,7 +139,7 @@ class QuoteSnapshot(Base, TimestampMixin, GovernanceMixin):
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), index=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id"), index=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     
     bid: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
@@ -152,7 +152,7 @@ class PipelineExecutionLock(Base, TimestampMixin):
     """
     Previne execução múltipla do pipeline no mesmo dia (Idempotência Operacional).
     """
-    __tablename__ = "pipeline_execution_lock"
+    __tablename__ = "pipeline_execution_locks"
     __table_args__ = {"schema": "ops", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -162,3 +162,22 @@ class PipelineExecutionLock(Base, TimestampMixin):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     correlation_id: Mapped[Optional[str]] = mapped_column(String(100))
+
+class OrderIntent(Base, TimestampMixin):
+    """
+    Registro formal da Intenção Primária enviada ao BrokerAdapter (SHADOW a FULL_AUTO).
+    """
+    __tablename__ = "order_intents"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    decision_id: Mapped[str] = mapped_column(String(100), index=True)
+    asset: Mapped[str] = mapped_column(String(20), index=True)
+    side: Mapped[str] = mapped_column(String(10)) # BUY, SELL
+    quantity: Mapped[int] = mapped_column(Integer)
+    price: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
+    stop_price: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
+    target_price: Mapped[Optional[float]] = mapped_column(Numeric(18, 8))
+    execution_mode: Mapped[str] = mapped_column(String(20)) # SHADOW, FULL_AUTO
+    adapter_receipt: Mapped[Optional[str]] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(20), default="SUBMITTED")

@@ -35,6 +35,9 @@ from src.services.ingestion.ingestion_manager import IngestionManager
 from src.models.market import Instrument
 from src.core.database_manager import SovereignDatabaseManager
 from src.utils.time_utils import get_now_brt, format_brt
+from src.core.watchdog import IGTRWatchdog
+from src.core.broker_adapter import BrokerAdapter, ExecutionMode, OrderIntent
+from src.models.ops import OrderIntent as OrderIntentModel
 
 OUTPUT_DIR = "evidence/diario"
 
@@ -92,6 +95,10 @@ class DailyOperationalOrchestrator:
         self.ai_consultant = OpenAIConsultant()
         self.decision_id = f"DEC-{get_now_brt().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
         self.trace = PipelineTrace(self.decision_id)
+
+        # Blueprint 3.0: Reliability & Broker Layer
+        self.watchdog = IGTRWatchdog()
+        self.broker_adapter = BrokerAdapter(mode=ExecutionMode.SHADOW)
 
         # Pro Libraries (now alive)
         self.contexto_pro = ContextoPro(owner="IGTR_Motor", environment="prod")
@@ -195,8 +202,8 @@ class DailyOperationalOrchestrator:
             
             query = text("""
                 SELECT m.close 
-                FROM market_bars m
-                JOIN instruments i ON m.instrument_id = i.id
+                FROM market.market_bars m
+                JOIN market.instruments i ON m.instrument_id = i.id
                 WHERE i.ticker = :asset
                 ORDER BY m.time DESC LIMIT 1
             """)
@@ -460,6 +467,26 @@ class DailyOperationalOrchestrator:
                 # Registrar detalhe da decisao no banco para auditoria posterior
                 db.record_decision_detail(self.decision_id, item, telegram_status="SUCCESS")
 
+        # BROKER ADAPTER INTEGRATION (Sovereign Intent Submission)
+        for item in shortlist:
+            try:
+                # Converter para OrderIntent DTO
+                intent = OrderIntent(
+                    asset=item.get("asset", "UNK"),
+                    side=item.get("direction", "BUY").upper(),
+                    qty=int(item.get("suggested_qty", 100)),
+                    price=float(item.get("entry_price", 0)),
+                    stop=float(item.get("stop_price", 0)),
+                    target=float(item.get("target_price", 0)),
+                    decision_id=self.decision_id
+                )
+                
+                print(f"[BROKER ADAPTER] Submitting intent for {intent.asset}...")
+                receipt = self.broker_adapter.submit_order(intent)
+                
+            except Exception as e:
+                print(f"[BROKER FATAL ERROR] {e}")
+
         return delivery_log, shortlist
 
     def _build_no_trade_msg(self):
@@ -506,6 +533,7 @@ class DailyOperationalOrchestrator:
 
         return (
             f"🚨 [INDICAÇÃO DE SWING TRADE] 🚨\n"
+            f"🔒 [EXECUTION: {self.broker_adapter.mode.name} MODE]\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔹 ATIVO: {asset}\n"
             f"🔹 DIREÇÃO: {direction}\n"
@@ -618,6 +646,43 @@ class DailyOperationalOrchestrator:
             self._send_telegram(msg, delivery_log, asset)
 
         self.trace.log("ENTREGA", len(shortlist), len(shortlist), 0, "Telegram V4 enviado")
+
+        # BROKER ADAPTER INTEGRATION (Sovereign Intent Submission)
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        for item in shortlist:
+            try:
+                # Converter para OrderIntent DTO
+                intent = OrderIntent(
+                    asset=item.get("asset", "UNK"),
+                    side=item.get("direction", "BUY").upper(),
+                    qty=int(item.get("suggested_qty", 100)),
+                    price=float(item.get("entry_price", 0)),
+                    stop=float(item.get("stop_price", 0)),
+                    target=float(item.get("target_price", 0))
+                )
+                
+                print(f"[BROKER ADAPTER] Submitting intent for {intent.asset}...")
+                receipt = self.broker_adapter.submit_order(intent)
+                
+                # Materializa no PG
+                with db.get_session() as session:
+                    db_intent = OrderIntentModel(
+                        decision_id=self.decision_id,
+                        asset=intent.asset,
+                        side=intent.side,
+                        quantity=intent.qty,
+                        price=intent.price,
+                        stop_price=intent.stop,
+                        target_price=intent.target,
+                        execution_mode=self.broker_adapter.mode.name,
+                        adapter_receipt=receipt,
+                        status="SUBMITTED"
+                    )
+                    session.add(db_intent)
+                    session.commit()
+            except Exception as e:
+                print(f"[BROKER FATAL ERROR] {e}")
 
         # PERSIST DECISIONS
         from src.core.database_manager import SovereignDatabaseManager
@@ -799,6 +864,11 @@ class DailyOperationalOrchestrator:
     # =========================================================================
 
     def run_daily_flow(self):
+        # 0. Watchdog Auto-Healing (Sovereign Integration)
+        print("[WATCHDOG] Iniciando varredura de auto-healing e Dead Locks...")
+        wd_status = self.watchdog.perform_system_health_check()
+        print(f"[WATCHDOG] Status: {wd_status}")
+
         # 1. Validar Travas de Execução Diária (Idempotência Bruta)
         today_str = get_now_brt().strftime('%Y-%m-%d')
         from src.core.database_manager import SovereignDatabaseManager
