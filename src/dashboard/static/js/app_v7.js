@@ -517,7 +517,12 @@ function renderRanking(data) {
         tr.onclick = () => { STATE.selectedSetup = s; openSetupDetail(s); };
         
         tr.innerHTML = `
-            <td>${safe(s.id)}</td>
+            <td>
+                ${safe(s.id)}
+                <div style="margin-top: 4px;">
+                    <a href="/api/v4/setup/${safe(s.id)}/doc" target="_blank" style="font-size: 10px; color: var(--semantic-info); text-decoration: none; border: 1px dashed var(--border-subtle); background: var(--bg-panel); border-radius: 4px; padding: 2px 6px; display: inline-block;">📄 Documentação Oficial</a>
+                </div>
+            </td>
             <td style="font-size:11px; font-weight:600">${safe(s.asset)} / ${safe(s.timeframe)}</td>
             <td class="text-right text-positive font-bold">${fm(s.net_profit_brl)}</td>
             <td class="text-right">${f2(s.profit_per_trade)}</td>

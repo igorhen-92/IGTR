@@ -631,7 +631,13 @@ async def get_evolution_wave_details(wave_id: int):
                 # Resumo enxuto da hipótese
                 mut = params.get("mutacao", {})
                 if not mut and "tp_pct" in params: mut = params # Fallback
-                hyp_sum = f"TP: {mut.get('tp_pct','N/A')} | SL: {mut.get('sl_pct','N/A')}"
+                
+                # Se houver justificativa de IA, foca nisso!
+                justif_ai = params.get("justificativa") or mut.get("justificativa")
+                if justif_ai:
+                    hyp_sum = str(justif_ai)
+                else:
+                    hyp_sum = f"Tentativa cega de TP {mut.get('tp_pct','N/A')} e SL {mut.get('sl_pct','N/A')}"
                 if mut.get('indicator_change'): hyp_sum += f" | {mut.get('indicator_change')}"
                 
                 # Se descartado, justificativa rapida estrutural base
@@ -655,3 +661,55 @@ async def get_evolution_wave_details(wave_id: int):
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
+@app.get("/api/v4/setup/{setup_id}/doc")
+async def get_setup_documentation(setup_id: str):
+    """Gera visualização HTML da Documentação Institucional de um Setup Específico."""
+    from fastapi.responses import HTMLResponse
+    from src.core.env_manager import EnvManager
+    import os
+    import json
+    
+    filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
+    if not os.path.exists(filepath):
+        return HTMLResponse("<h1>Documentação Indisponível (Banco de Setups Produção não encontrado)</h1>", status_code=404)
+        
+    doc_html = f"<h1>Documentação Oficial: {setup_id}</h1>"
+    
+    with open(filepath, "r", encoding="utf-8") as f:
+        prod_data = json.load(f)
+        idx = next((i for i, s in enumerate(prod_data) if s["id"] == setup_id), -1)
+        if idx >= 0:
+            setup = prod_data[idx]
+            
+            p_json = json.dumps(setup.get("parameters", {}), indent=4)
+            hyp_txt = setup.get("parameters", {}).get("justificativa", "Setup Base ou Hipótese Genética Clássica Sem Descritivo Textual.")
+            
+            doc_html += f"""
+            <div style="font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; color: #333; background: #fafafa; padding: 30px; border-radius: 8px; border: 1px solid #ddd;">
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px;">1. Ficha Resumo do Ativo</h2>
+                <p><strong>Setup ID:</strong> <span style="font-family: monospace; background: #eef; padding: 2px 6px;">{setup.get("id")}</span></p>
+                <p><strong>Ativo Alvo:</strong> {setup.get("asset")} <strong>Timeframe:</strong> {setup.get("timeframe")}</p>
+                <p><strong>Status Produtivo:</strong> {setup.get("status")}</p>
+                <p><strong>Familia/Tipo:</strong> {setup.get("type")}</p>
+                
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">2. Caminho Evolutivo e Características (Hipótese Mestre)</h2>
+                <div style="background: #e8f4f8; border-left: 4px solid #3498db; padding: 15px; margin-bottom: 20px;">
+                    <em>"{hyp_txt}"</em>
+                </div>
+                
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">3. Assinatura de Performance (Última Calibragem)</h2>
+                <ul style="list-style-type: square;">
+                    <li><strong>Profit Factor:</strong> {setup.get('metrics', {}).get('profit_factor', 'N/A')}</li>
+                    <li><strong>Winrate Real:</strong> {setup.get('metrics', {}).get('winrate', 'N/A')}%</li>
+                    <li><strong>Max Drawdown:</strong> {setup.get('metrics', {}).get('max_drawdown', 'N/A')}%</li>
+                    <li><strong>Expected Payoff:</strong> R$ {setup.get('metrics', {}).get('expected_payoff', 'N/A')}</li>
+                </ul>
+                
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">4. JSON Paramétrico Bruto (Failsafe)</h2>
+                <pre style="background: #272822; color: #f8f8f2; padding: 15px; border-radius: 6px; overflow-x: auto;"><code>{p_json}</code></pre>
+            </div>
+            """
+            return HTMLResponse(content=doc_html)
+            
+    return HTMLResponse(f"<h1>Setup {setup_id} não encontrado no banco consolidado Institutional.</h1>", status_code=404)
