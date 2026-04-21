@@ -78,15 +78,34 @@ window.renderEvolutionBoard = async function() {
         if (tbInc) tbInc.innerHTML = `<tr><td colspan="4" class="text-negative text-center">JS CRASH: ${e.message}</td></tr>`;
     }
 
-    // 3. Fetch Mesa/Shortlist Independente -> NOW EVOLUTION STORYTELLING MESA
     const divStory = document.getElementById('evo-storytelling-cards');
     try {
         const resMesa = await fetch('/api/v4/evolution/waves_summary');
         if(resMesa.ok) {
             const dataStory = await resMesa.json();
             if(dataStory.data && dataStory.data.length > 0) {
-                let renderList = dataStory.data;
-                divStory.innerHTML = renderList.map(w => {
+                // Injeta Controle de Filtro
+                let filterControl = document.getElementById('wave-global-filter');
+                if(!filterControl) {
+                    const filterHtml = `
+                    <div style="margin-bottom:16px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; border: 1px solid #3d3d3d; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 13px; font-weight:bold; color:var(--semantic-info);">Visão do Todo (Filtrar Rodada):</span>
+                        <select id="wave-global-filter" class="input-modern" style="padding:6px; background:#1e1e1e; color:#fff; border:1px solid #444; border-radius:4px; max-width:250px;">
+                            <option value="ALL">Todas as Rodadas Completas</option>
+                            ${dataStory.data.map(w => `<option value="${w.wave_id}">Onda #${w.wave_number} (${w.asset})</option>`).join('')}
+                        </select>
+                    </div>`;
+                    divStory.insertAdjacentHTML('beforebegin', filterHtml);
+                    filterControl = document.getElementById('wave-global-filter');
+                    filterControl.addEventListener('change', () => window.renderEvolutionBoardFiltered(dataStory.data));
+                }
+                
+                window.renderEvolutionBoardFiltered = function(listOndas) {
+                    const sel = document.getElementById('wave-global-filter').value;
+                    let renderList = listOndas;
+                    if(sel !== 'ALL') renderList = listOndas.filter(w => w.wave_id == sel);
+                    
+                    divStory.innerHTML = renderList.map(w => {
                     let dtFormat = "Recente";
                     if (w.created_at) {
                         try {
@@ -135,7 +154,9 @@ window.renderEvolutionBoard = async function() {
                             </div>
                         </div>
                     </div>`;
-                }).join('');
+                    }).join('');
+                };
+                window.renderEvolutionBoardFiltered(dataStory.data);
             } else {
                  divStory.innerHTML = `<div class="text-center text-muted">Nenhuma história evolutiva encontrada. Base limpa.</div>`;
             }

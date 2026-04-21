@@ -34,6 +34,7 @@ class UniversalBlueprintOrchestrator:
                                  market_data_df: pd.DataFrame,
                                  portfolio_snapshot: Dict[str, Any],
                                  risk_limits: Dict[str, Any],
+                                 setup_parameters: Dict[str, Any] = None,
                                  simulated_time_str: str = "") -> Dict[str, Any]:
         """
         Executa sequencia vitalícia V-Core. Gera Trade Real e entrega Evidence Pack JSON V2.
@@ -100,17 +101,27 @@ class UniversalBlueprintOrchestrator:
             fake_atr = asset_price * 0.02 # Simulated ATR
             geometric_params = params_lib.design_parameters(asset_price, fake_atr, active_signal.price_plan.is_long, verdict, local_state)
             
+            # --- OVERRIDE SAIDASPRO DINÂMICO (V-CORE) ---
+            target_stop = geometric_params.stop_nominal
+            target_tp1 = geometric_params.tp1_nominal
+            target_tp2 = geometric_params.tp2_nominal
+            
+            saidas_lib = SaidasPro()
+            if setup_parameters and "atr_stop_mult" in setup_parameters:
+                # LLM Trailing logic hook overrides fixed percent
+                target_stop = saidas_lib.calculate_monotonic_trail(target_stop, asset_price, fake_atr, active_signal.price_plan.is_long)
+                
             execucao_lib = ExecucaoPro()
             trade_obj = execucao_lib.register_new_trade(
                 trade_id=self.audit_id,
                 entry=asset_price,
                 qty=budget.position_size_shares,
-                stop=geometric_params.stop_nominal,
-                target=geometric_params.tp2_nominal
+                stop=target_stop,
+                target=target_tp2
             )
             
             # Monotonic Security Guard Test
-            trade_obj = execucao_lib.enforce_monotonic_stop(self.audit_id, geometric_params.stop_nominal, active_signal.price_plan.is_long)
+            trade_obj = execucao_lib.enforce_monotonic_stop(self.audit_id, target_stop, active_signal.price_plan.is_long)
             
             # === FINAL PAYLOAD CREATION ===
             registros_lib = RegistrosPro()

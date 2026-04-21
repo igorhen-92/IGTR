@@ -612,8 +612,81 @@ async def get_evolution_incidents():
             except Exception:
                 pass
         return JSONResponse(content={"status": "OK", "data": res})
+@app.post("/api/v4/evolution/promote")
+async def promote_setup(request: Request):
+    """V-Core Promotion Engine: Auto-instancia mutacoes vencedoras na base Prod"""
+    try:
+        body = await request.json()
+        variant_identifier = body.get("variant_name")
+        if not variant_identifier:
+            variant_identifier = body.get("variant_id")
+            
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        import json
+        import os
+        from datetime import datetime
+        from src.core.env_manager import EnvManager
+        
+        db = SovereignDatabaseManager()
+        
+        with db.get_session() as session:
+            if isinstance(variant_identifier, int) or str(variant_identifier).isdigit():
+                v_data = session.execute(text("SELECT id, variant_name, parameters_json, net_profit FROM quant.evolution_variants WHERE id = :vid"), {"vid": int(variant_identifier)}).fetchone()
+            else:
+                v_data = session.execute(text("SELECT id, variant_name, parameters_json, net_profit FROM quant.evolution_variants WHERE variant_name = :vname"), {"vname": str(variant_identifier)}).fetchone()
+                
+            if not v_data: return JSONResponse(status_code=404, content={"status": "NOT_FOUND", "message": "Variante não encontrada."})
+            
+            variant_id = v_data[0]
+            variant_name = v_data[1]
+            params = v_data[2]
+            if isinstance(params, str):
+                try: params = json.loads(params)
+                except: params = {}
+            if not params: params = {}
+            
+            filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
+            existing = []
+            if os.path.exists(filepath):
+                try:
+                    with open(filepath, "r", encoding="utf-8") as f:
+                        existing = json.load(f)
+                except: pass
+            
+            mut = params.get("mutacao", {})
+            if not mut and "tp_pct" in params: mut = params
+            
+            new_setup = {
+                "id": f"STP-VCORE-{variant_name}",
+                "name": f"Alfa-{variant_name}",
+                "type": params.get("estrategia_macro", "QUANT"),
+                "status": "LIVE",
+                "rules": {
+                    "tp_pct": mut.get("tp_pct", 0.05),
+                    "sl_pct": mut.get("sl_pct", 0.03)
+                },
+                "parameters_ai": params,
+                "created_at": datetime.now().isoformat()
+            }
+            
+            existing.append(new_setup)
+            
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(existing, f, indent=4)
+                
+            session.execute(text("UPDATE quant.evolution_variants SET is_promoted = true WHERE id = :vid"), {"vid": variant_id})
+            session.commit()
+            
+            # Asynchronous Memory Reload without blocking
+            import asyncio
+            asyncio.create_task(reload_setups())
+            
+            return {"status": "SUCCESS", "message": f"Setup {variant_name} promovido para ambiente LIVE!", "setup_id": new_setup["id"]}
     except Exception as e:
-        return JSONResponse(content={"status": "ERROR", "message": str(e)})
+        import traceback
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
 
 @app.get("/api/v4/evolution/waves_summary")
 async def get_evolution_waves_summary():

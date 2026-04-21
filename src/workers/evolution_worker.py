@@ -154,7 +154,7 @@ class EvolutionWorker:
                 limits = {"max_exposure": 20000.0, "max_drawdown": 0.1}
                 
                 # Executa Teste Unificado na nova arquitetura
-                cycle_result = self.orchestrator.run_full_blueprint_cycle(asset, f"{phase_id_str}_V{v_idx}", df, portfolio, limits)
+                cycle_result = self.orchestrator.run_full_blueprint_cycle(asset, f"{phase_id_str}_V{v_idx}", df, portfolio, limits, setup_parameters=parsed_ai)
                 if cycle_result["status"] != "SUCCESS": continue
 
                 mutacao = parsed_ai.get("mutacao", {})
