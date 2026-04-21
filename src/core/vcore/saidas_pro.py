@@ -60,6 +60,19 @@ class SaidasPro:
         # 4. Trailing Saudável
         return SaidasResult(False, ExitEventCode(ExitMode.OPEN, "HOLD", 0), "Manter Vivo", 0.1, 90.0, 0.9)
 
+    def calculate_breakeven_trigger(self, current_price: float, entry_price: float, current_stop: float, atr: float, risk_ratio: float, is_long: bool) -> float:
+        """
+        Garante a Lei Zero de Capital Preservado: Se o preço andou >= N vezes o Risco/ATR, stop deve colar na entrada.
+        """
+        epsilon = 1e-6
+        if is_long:
+            if current_price >= entry_price + (atr * risk_ratio):
+                return max(current_stop, entry_price + epsilon)
+        else:
+            if current_price <= entry_price - (atr * risk_ratio):
+                return min(current_stop, entry_price - epsilon)
+        return current_stop
+
     def calculate_monotonic_trail(self, current_stop: float, current_price: float, atr: float, is_long: bool) -> float:
         """Garante que o StopLoss nunca afaste de um Breakeven, apenas se aproxime unidirecionalmente."""
         if is_long:

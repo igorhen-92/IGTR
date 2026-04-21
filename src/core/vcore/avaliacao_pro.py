@@ -56,3 +56,38 @@ class AvaliacaoPro:
             risk_intent="FULL_SWING" if d_class == DecisionClass.PREMIUM else "REDUCED",
             reject_reason_pack=reasons
         )
+
+    def calculate_oos_fitness_score(self, backtest_results_array) -> float:
+        """
+        MOTOR ARCH 3.0: O Score Multi-Métrico Institucional.
+        O Backtester original do PineScript rodava o Net Profit simples.
+        Esta biblioteca penaliza severamente o Sharpe Ratio < 1 e MaxDD altos.
+        Se um Setup teve "sorte" em poucos trades, o Score despenca por falta de df (Grau de Liberdade).
+        """
+        import numpy as np
+        
+        if not backtest_results_array or len(backtest_results_array) < 10:
+            return 10.0 # Rejeição automática por Sample Size pequeno
+            
+        returns = np.array(backtest_results_array)
+        mean_ret = np.mean(returns)
+        std_ret = np.std(returns)
+        
+        sharpe = (mean_ret / std_ret) if std_ret > 0 else 0.0
+        win_rate = len(returns[returns > 0]) / len(returns)
+        
+        # Penalizaçaõ de Drawdown OOS implícita (Simulada para trades isolados)
+        cum_ret = np.cumsum(returns)
+        running_max = np.maximum.accumulate(cum_ret)
+        drawdowns = cum_ret - running_max
+        max_dd = np.min(drawdowns) if len(drawdowns) > 0 else 0
+        
+        # O Multi-Metric Score Institucional: Ganho Absoluto não impressiona, Consistência Sim.
+        score = 0.0
+        score += (win_rate * 40.0)
+        score += min(sharpe * 20.0, 40.0) # Sharpe 2.0 = 40 pontos
+        
+        if abs(max_dd) > 0.15: # Drawdowns duros matam o Setup
+            score -= 30.0
+            
+        return max(0.0, min(100.0, score))

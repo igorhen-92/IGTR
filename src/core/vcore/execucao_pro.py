@@ -61,6 +61,35 @@ class ExecucaoPro:
                       json.dump(dump, f)
              except Exception: pass
 
+    def calculate_slippage_penalty(self, asset: str, current_price: float, qty: int, avg_volume_20d: float, is_oos: bool = True) -> float:
+        """
+        MOTOR ARCH 3.0: Cálculo Matemático Realista de Impacto de Mercado (Slippage Model).
+        Impede BKT irreal de Penny Stocks ilíquidas ou block-trades acima da liquidez.
+        Retorna o 'spread %' que será descontado do Price.
+        """
+        if not is_oos: return 0.0
+        
+        base_spread = 0.0005 # 5 bps (Bluechips B3)
+        if current_price < 5.0: base_spread = 0.0020 # 20 bps em Micos
+        
+        # Market Impact Model (Square Root Law of Market Impact)
+        # Slippage = BaseSpread + C * volatility * sqrt(OrderSize / DailyVolume)
+        # Aqui simplificamos a raiz. Se a QTY for maior que 1% do VolDiário, spread explode.
+        vol_impact = 0.0
+        if avg_volume_20d > 0:
+            participation_rate = qty / avg_volume_20d
+            if participation_rate > 0.01:
+                vol_impact = (participation_rate * 0.1) # Ex: 5% part -> 0.5% slippage!
+        
+        total_penalty = base_spread + vol_impact
+        return total_penalty
+
+    def apply_realistic_fill(self, intended_price: float, asset: str, qty: int, avg_vol: float, is_long: bool) -> float:
+        """ Retorna o Fill Price final punido pela Derrapagem Institucional """
+        penalty_pct = self.calculate_slippage_penalty(asset, intended_price, qty, avg_vol)
+        if is_long: return intended_price * (1.0 + penalty_pct)  # Compra mais caro
+        else:       return intended_price * (1.0 - penalty_pct)  # Vende mais barato
+
     def register_new_trade(self, trade_id: str, entry: float, qty: int, stop: float, target: float) -> PositionState:
         """
         Grava a nova posição de forma protegida.

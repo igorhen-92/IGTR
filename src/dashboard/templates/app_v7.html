@@ -52,6 +52,7 @@
             <div class="nav-item active" id="nav-ranking" onclick="window.navigateTo('view-ranking')">Comitê de Alocação</div>
             <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
             <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
+            <div class="nav-item" id="nav-products" onclick="window.navigateTo('view-products')">Tracking de Produtos</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
@@ -60,7 +61,7 @@
             <div class="topbar">
                 <div class="top-meta text-xs">
                     <span id="pipeline-status" class="gov-box gov-positive" style="padding: 4px 8px; font-size: 10px;">GATEWAY: V14.7-REC3</span>
-                    <span id="active-product-badge" class="gov-box" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca;">PRODUTO: CARREGANDO...</span>
+                    <span id="active-product-badge" class="gov-box interactable" onclick="window.navigateTo('view-products')" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca; cursor:pointer;">PRODUTO: SWING TRADE CURTO</span>
                     <span class="ml-4 text-secondary">MODO: <span class="text-info">INSTITUTIONAL_RECOVERY (REC3)</span></span>
                 </div>
                 <div style="display:flex; align-items:center; gap: 8px;">
@@ -510,6 +511,36 @@
                              <thead><tr><th>Library</th><th>Setup</th><th>Causa Raiz</th><th>Timestamp</th></tr></thead>
                              <tbody id="evo-incidents-tbody"><tr><td colspan="4" class="text-center text-muted">Nenhum incidente ativo.</td></tr></tbody>
                          </table>
+                     </div>
+                 </div>
+            </div>
+
+            <!-- VIEW: PRODUCTS TRACKING -->
+            <div id="view-products" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-info">Sovereign Product Tracker & Backtests</h1>
+                 <div class="subtitle mb-4">Mesa de monitoramento do ciclo de vida dos produtos quantitativos atuantes no mercado.</div>
+                 
+                 <!-- ALOCACAO WIDGET -->
+                 <div class="panel mb-4" style="border-color: var(--semantic-info); background: linear-gradient(180deg, rgba(59, 130, 246, 0.05) 0%, rgba(0,0,0,0) 100%);">
+                     <div class="panel-header text-info">PRODUTO ATUAL: SWING TRADE CURTO (OOS)</div>
+                     <div class="grid-4 mt-2 mb-4">
+                         <div class="kpi-card"><div class="label">Universo Mapeado</div><div class="val text-purple">68 Ativos</div></div>
+                         <div class="kpi-card"><div class="label">Risco Base p/ Trade</div><div class="val text-warning">0.50%</div></div>
+                         <div class="kpi-card"><div class="label">Fase Arquitetural</div><div class="val text-info">ARCH 3.0 GOLD</div></div>
+                         <div class="kpi-card"><div class="label">Ciclo OOS</div><div class="val text-positive">Ativo (Worker B3SA3)</div></div>
+                     </div>
+                 </div>
+
+                 <div class="grid-2">
+                     <div class="panel">
+                         <div class="panel-header">Asset Thermal Grid (68 Ativos B3)</div>
+                         <div id="thermal-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:12px;"></div>
+                     </div>
+                     <div class="panel">
+                         <div class="panel-header text-purple">Live Backtest Stream</div>
+                         <div id="bt-stream-container" style="max-height: 400px; overflow-y: auto; display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+                             <div style="font-size:11px; text-align:center; color:var(--text-muted); padding:20px;">Aguardando Streams em Real-time...</div>
+                         </div>
                      </div>
                  </div>
             </div>
