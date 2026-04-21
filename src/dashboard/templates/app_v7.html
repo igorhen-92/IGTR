@@ -477,10 +477,10 @@
                  <!-- CONTRATO GLOBAL MATRIX -->
                  <div class="context-banner mb-4" id="contract-matrix-banner" style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.25); grid-template-columns: repeat(5, 1fr);">
                      <div class="ctx-item"><div class="ctx-label">Master Contract Goal</div><div class="ctx-val text-purple" id="ctmat-target">2720</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Testes / Mutações Rodados</div><div class="ctx-val text-info" id="ctmat-tested">--</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Ativos Processados (Global)</div><div class="ctx-val" id="ctmat-assets">-- / 68</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Fases Executadas</div><div class="ctx-val" id="ctmat-phases">4 Fases / 19 Met.</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Progresso Master</div><div class="ctx-val text-positive" id="ctmat-progress">--%</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Base Mapeada (Ph1)</div><div class="ctx-val text-warning" id="ctmat-tested">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Sobreviventes (Ph2/3)</div><div class="ctx-val text-info" id="ctmat-shortlisted">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-positive">Promovidos (Ph4)</div><div class="ctx-val text-positive" id="ctmat-promoted">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Progresso Master</div><div class="ctx-val text-purple" id="ctmat-progress">--%</div></div>
                  </div>
                  
                 <div class="panel mb-4">
@@ -613,9 +613,11 @@
             if(resContract.ok) {
                 const dataContract = await resContract.json();
                 if(dataContract.status === 'OK') {
+                    const safeTested = Math.min(dataContract.data.tested_variants, dataContract.data.contract_target_variants);
                     document.getElementById('ctmat-target').innerText = dataContract.data.contract_target_variants;
-                    document.getElementById('ctmat-tested').innerText = dataContract.data.tested_variants;
-                    document.getElementById('ctmat-assets').innerText = `${dataContract.data.completed_assets} / ${dataContract.data.target_assets}`;
+                    document.getElementById('ctmat-tested').innerText = safeTested;
+                    document.getElementById('ctmat-shortlisted').innerText = dataContract.data.shortlisted || 0;
+                    document.getElementById('ctmat-promoted').innerText = dataContract.data.promoted || 0;
                     document.getElementById('ctmat-progress').innerText = `${dataContract.data.progress_pct}%`;
                     
                     if (dataContract.data.progress_pct >= 100) {

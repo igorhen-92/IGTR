@@ -105,7 +105,7 @@ window.renderProductsTracker = async function() {
                         streamHtml += `
                             <div style="padding:12px; background:${bgTheme}; border-left:3px solid ${borderColor}; border-radius:0 4px 4px 0; font-size:12px; display:flex; flex-direction:column; gap:4px; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <div><span style="color:${titleColor};" class="font-bold mr-2">${title}</span> <span class="font-mono text-purple">[WAVE ${w.wave_id.substring(0,8)}]</span> ${w.asset} • Goal: ${w.goal}</div>
+                                    <div><span style="color:${titleColor};" class="font-bold mr-2">${title}</span> <span class="font-mono text-purple">[WAVE ${w.wave_id.toString().substring(0,8)}]</span> ${w.asset} • Goal: ${w.goal}</div>
                                     <div class="text-xs font-mono text-muted">ID: ${w.wave_number}</div>
                                 </div>
                                 <div style="display:flex; gap:12px; font-size: 11px; margin-top:2px;" class="font-mono">
