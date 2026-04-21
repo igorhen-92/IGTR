@@ -60,7 +60,7 @@
             <div class="topbar">
                 <div class="top-meta text-xs">
                     <span id="pipeline-status" class="gov-box gov-positive" style="padding: 4px 8px; font-size: 10px;">GATEWAY: V14.7-REC3</span>
-                    <span id="data-sovereignty" class="gov-box" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca;">ORIGIN: PNR_HDF5_SYNC</span>
+                    <span id="active-product-badge" class="gov-box" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca;">PRODUTO: CARREGANDO...</span>
                     <span class="ml-4 text-secondary">MODO: <span class="text-info">INSTITUTIONAL_RECOVERY (REC3)</span></span>
                 </div>
                 <div style="display:flex; align-items:center; gap: 8px;">
@@ -473,17 +473,22 @@
                  <h1 class="mb-2 text-purple">Sovereign Evolution Board & GPT Shortlist</h1>
                  <div class="subtitle mb-4">Mesa Institucional para eleição e controle das rodadas massivas.</div>
                  
-                 <div class="panel mb-4">
-                     <div class="panel-header text-info">STATUS DA RODADA SOBERANA ATUAL</div>
-                     <div class="grid-4 mt-2">
-                         <div class="kpi-card"><div class="label">Job ID Activo</div><div id="evo-job-id" class="val text-purple">--</div></div>
-                         <div class="kpi-card"><div class="label">Ativos no Escopo</div><div id="evo-scope" class="val">68</div></div>
-                         <div class="kpi-card"><div class="label">Pareceres GPT</div><div id="evo-gpt" class="val text-info">--</div></div>
-                         <div class="kpi-card"><div class="label">Incidentes Abertos</div><div id="evo-incidents" class="val text-negative">--</div></div>
-                     </div>
-                 </div>
+                <div class="panel mb-4">
+                    <div class="panel-header text-info">STATUS DA RODADA SOBERANA ATUAL</div>
+                    <div class="grid-4 mt-2">
+                        <div class="kpi-card"><div class="label">Job ID Activo</div><div id="evo-job-id" class="val text-purple">--</div></div>
+                        <div class="kpi-card"><div class="label">Ativos no Escopo</div><div id="evo-scope" class="val">68</div></div>
+                        <div class="kpi-card"><div class="label">Pareceres GPT</div><div id="evo-gpt" class="val text-info">--</div></div>
+                        <div class="kpi-card"><div class="label">Incidentes Abertos</div><div id="evo-incidents" class="val text-negative">--</div></div>
+                    </div>
+                    
+                    <!-- LIVENESS TRACKER INJECTED V15 -->
+                    <div id="liveness-tracker" class="mt-4 p-4" style="background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--semantic-info);">
+                        <div class="text-muted text-center">Aguardando telemetria de Liveness...</div>
+                    </div>
+                </div>
 
-                 <div class="grid-2">
+                <div class="grid-2">
                      <div class="panel">
                          <div class="panel-header">Relatório de Ondas de Mutação (Storytelling)</div>
                          <div id="evo-storytelling-cards" style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
@@ -502,5 +507,46 @@
         </main>
     </div>
     <script src="/static/js/app_v7.js?v=14.7-REC3"></script>
+    
+    <!-- LIVENESS ENGINE V15 -->
+    <script>
+    setInterval(async () => {
+        try {
+            const res = await fetch('/api/v4/evolution/heartbeats');
+            if(res.ok) {
+                const data = await res.json();
+                const tracker = document.getElementById('liveness-tracker');
+                if(data.data && data.data.length > 0) {
+                    const job = data.data[0];
+                    let barColor = 'var(--semantic-info)';
+                    if(job.status === 'STALLED') barColor = 'var(--semantic-negative)';
+                    if(job.status === 'DONE') barColor = 'var(--semantic-positive)';
+                    
+                    let html = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <strong>Motor Quântico V-Core</strong>
+                            <span style="color:${barColor}; font-weight:bold;">${job.status}</span>
+                        </div>
+                        <div style="font-size:12px; margin-bottom: 12px; display:flex; gap: 24px; color: var(--text-secondary);">
+                            <div>ID: <span class="text-purple">${job.job_id}</span></div>
+                            <div>Ativo Atual: <strong>${job.current_asset}</strong></div>
+                            <div>Heartbeat: ${job.last_heartbeat}</div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div style="width:100%; background: #222; height: 16px; border-radius: 8px; overflow:hidden;">
+                            <div style="width: ${job.progress_pct}%; background: ${barColor}; height: 100%; transition: width 0.5s ease;"></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; margin-top:4px; color:var(--text-muted);">
+                            <span>Progresso: ${job.progress_pct}%</span>
+                            <span>Testes: ${job.completed_variants} / ${job.total_variants}</span>
+                        </div>
+                    `;
+                    tracker.innerHTML = html;
+                }
+            }
+        } catch(e) {}
+    }, 5000);
+    </script>
 </body>
 </html>

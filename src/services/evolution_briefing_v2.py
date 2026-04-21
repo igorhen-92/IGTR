@@ -52,8 +52,15 @@ class EvolutionBriefingServiceV2:
         briefing += f"- PADRÕES VENCEDORES COMUNS: {', '.join(win_patterns)}\n"
         briefing += f"- PADRÕES PERDEDORES (DRAG): {', '.join(loss_patterns)}\n"
         
-        briefing += "\n## DIRETRIZES DE EVOLUÇÃO\n"
-        briefing += "Com base nas métricas e nas fraquezas acima, forneça UMA única mutação lógica viável para o algoritmo. SEJA ESTRITO."
+        briefing += "\n## FEEDBACK DE PRODUÇÃO (EVIDENCE D+1 REVIEWS)\n"
+        briefing += "As seguintes falhas estruturais ocorreram recentemente:\n"
+        falhas = historical_metadata.get("dplus1_failures", ["Nenhuma falha recente registrada."])
+        for f in falhas:
+            briefing += f"- {f}\n"
+
+        briefing += "\n## DIRETRIZES DE EVOLUÇÃO (LOGIC MUTATION)\n"
+        briefing += "Com base nas fraquezas estatísticas e NAS FALHAS DE D+1, formule UMA única mutação lógica viável.\n"
+        briefing += "NÃO apenas otimize números (ex: TP de 2% para 3%). Diga 'Adicionar trava de contexto' ou 'Modificar gatilho'. SEJA ESTRITO.\n"
         
         return briefing
 

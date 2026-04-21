@@ -134,6 +134,7 @@ class EvolutionVariant(Base, TimestampMixin):
     
     is_shortlisted: Mapped[bool] = mapped_column(Boolean, default=False)
     is_promoted: Mapped[bool] = mapped_column(Boolean, default=False)
+    rejection_reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
 class AIRequestLog(Base, TimestampMixin):
     """Log de auditoria IA (Bloco 6)."""

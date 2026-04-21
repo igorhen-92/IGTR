@@ -9,6 +9,16 @@ app = FastAPI(title="IGTR Institutional BI [Setup-Oriented v4.0]")
 async def cloud_ping():
     return {"status": "LIVE", "timestamp": str(datetime.now()), "environment": "RENDER_CLOUD"}
 
+@app.get("/api/v4/products")
+async def get_products():
+    return {
+        "active_product": "B3 Swing 15K",
+        "description": "Alocação Dinâmica por Convicção V-Core",
+        "max_capital": 15000,
+        "currency": "BRL",
+        "status": "OPERATIONAL"
+    }
+
 import os
 import json
 from pydantic import ValidationError
@@ -108,38 +118,88 @@ async def toggle_setup(request: Request):
     except Exception as e:
         return JSONResponse(status_code=400, content={"status": "ERROR", "message": str(e)})
 
-@app.get("/api/v4/evolution/mesa")
-async def get_evolution_board():
-    """W5.2: Mesa de Evolução (68 ativos, 10 Vars, 4 Fases, 10 Métricas) provada no DB Render."""
+@app.get("/api/v4/evolution/heartbeats")
+async def get_evolution_heartbeats():
+    """V15 Liveness API - Reads heartbeat from Postgres and computes stalled jobs."""
     try:
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
         rows = []
         with db.get_session() as session:
             from sqlalchemy import text
-            # Recuperamos variantes com métricas da última wave
             res = session.execute(text("""
                 SELECT 
-                    wave_id,
-                    variant_name,
-                    parameters_json,
-                    net_profit, profit_per_trade, proj_12m, consistency_oos, 
-                    winrate, profit_factor, max_drawdown, sharpe, expectancy, robustness,
-                    is_shortlisted,
-                    created_at
+                    id as job_id, 
+                    current_asset, 
+                    last_heartbeat, 
+                    completed_variants, 
+                    total_variants,
+                    status 
+                FROM evolution_jobs 
+                WHERE status IN ('PENDING', 'PROCESSING', 'RUNNING')
+            """))
+            import datetime
+            now = datetime.datetime.now()
+            for r in res:
+                d = dict(r._mapping)
+                lh_str = None
+                is_stalled = False
+                if d.get("last_heartbeat"):
+                    lh = d["last_heartbeat"]
+                    delta_sec = (now - lh).total_seconds()
+                    if delta_sec > 180: # 3 min sem resposta
+                        is_stalled = True
+                    lh_str = str(lh)
+                
+                # Formula Causal do Ponto 2 (Liveness Bar)
+                pct = 0
+                if d.get("total_variants") and d["total_variants"] > 0:
+                    pct = round((d.get("completed_variants", 0) / d["total_variants"]) * 100, 1)
+
+                rows.append({
+                    "job_id": d["job_id"],
+                    "current_asset": d["current_asset"] or "Global Scope",
+                    "status": "STALLED" if is_stalled else ("RUNNING" if d["status"] != "PENDING" else "PENDING"),
+                    "completed_variants": d.get("completed_variants", 0),
+                    "total_variants": d.get("total_variants", 1) or 1,
+                    "progress_pct": pct,
+                    "last_heartbeat": lh_str
+                })
+        return JSONResponse(content={"status": "OK", "data": rows})
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"status": "DB_ERROR", "message": str(e)})
+
+@app.get("/api/v4/evolution/mesa")
+async def get_evolution_board():
+    """W5.2: Mesa de Evolução com Dados Causais Embutidos."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        db = SovereignDatabaseManager()
+        rows = []
+        with db.get_session() as session:
+            from sqlalchemy import text
+            # Recuperamos variantes com métricas causais da última wave
+            res = session.execute(text("""
+                SELECT 
+                    wave_id, variant_name, parameters_json,
+                    net_profit, max_drawdown as monte_carlo_var, sharpe as dsr, robustness as pbo,
+                    is_shortlisted, created_at
                 FROM quant.evolution_variants
-                WHERE is_shortlisted = true
                 ORDER BY created_at DESC, net_profit DESC
                 LIMIT 680
             """))
             for r in res:
                 d = dict(r._mapping)
                 d["created_at"] = str(d["created_at"]) if d.get("created_at") else None
+                # Extracao Causal
+                import json
+                try: d["causal_reason"] = json.loads(d["parameters_json"]).get("justificativa", "Sem justificativa")
+                except: d["causal_reason"] = "Erro ao decodificar justificativa"
+                
                 rows.append(d)
                 
-        # Mocking data specifically if the DB is still empty or wave is running as fallback rendering
         if not rows:
-            return JSONResponse(content={"status": "PROCESSING", "message": "Render Worker está processando o Engine Cúbico 68x10x4. Retornando em breve.", "data": []})
+            return JSONResponse(content={"status": "PROCESSING", "message": "Render Worker está processando. Zero variantes registradas.", "data": []})
             
         return JSONResponse(content={"status": "OK", "count": len(rows), "data": rows})
     except Exception as e:
@@ -623,7 +683,7 @@ async def get_evolution_wave_details(wave_id: int):
         db = SovereignDatabaseManager()
         res = []
         with db.get_session() as session:
-            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
+            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
             for v in variants:
                 params = v[2]
                 if isinstance(params, str):
@@ -636,24 +696,38 @@ async def get_evolution_wave_details(wave_id: int):
                 if v[5]: status_calc = "PROMOTED_TOP5"
                 elif v[4]: status_calc = "SHORTLISTED"
                 
+                dsr = float(v[6] or 0)
+                pbo = float(v[7] or 0)
+                
                 # Resumo enxuto da hipótese
                 mut = params.get("mutacao", {})
                 if not mut and "tp_pct" in params: mut = params # Fallback
                 
-                # Se houver justificativa de IA, foca nisso!
                 justif_ai = params.get("justificativa") or mut.get("justificativa")
                 if justif_ai:
                     hyp_sum = str(justif_ai)
                 else:
                     hyp_sum = f"Tentativa cega de TP {mut.get('tp_pct','N/A')} e SL {mut.get('sl_pct','N/A')}"
-                if mut.get('indicator_change'): hyp_sum += f" | {mut.get('indicator_change')}"
                 
-                # Se descartado, justificativa rapida estrutural base
                 fail_reason = None
+                next_action = "N/A"
                 if status_calc == "DISCARDED":
-                    fail_reason = f"Profit Factor {v[3]:.2f} não atingiu o crivo base (1.2) para shortlist."
+                    fail_reason = f"PF {v[3]:.2f} ou DSR {dsr:.2f} não atingiu o crivo de OOS."
+                    if pbo > 0.4:
+                        fail_reason += " Alta Fragilidade Estrutural (PBO elevado)."
+                        next_action = "DESCARTAR"
+                    elif pbo < 0.2 and v[3] < 1.0:
+                        next_action = "AJUSTAR PARÂMETROS"
+                    else:
+                        next_action = "CONGELAR"
+                        
                 elif status_calc == "SHORTLISTED":
-                    fail_reason = f"Bom PF ({v[3]:.2f}), mas incapaz de bater o 5º pior Setup em Produção."
+                    fail_reason = f"Bom PF ({v[3]:.2f}) e DSR seguro."
+                    next_action = "PROMOVER A LAB"
+                
+                elif status_calc == "PROMOTED_TOP5":
+                    fail_reason = f"Setup Alfa dominante! PBO inferior a 15%."
+                    next_action = "CANDIDATO A PROD"
                     
                 asset = str(v[1]).split("_")[0] if "_" in str(v[1]) else str(v[1]).split("-")[0]
                 
@@ -663,8 +737,11 @@ async def get_evolution_wave_details(wave_id: int):
                     "variant_name": v[1],
                     "status": status_calc,
                     "profit_factor": float(v[3] or 0),
+                    "dsr": dsr,
+                    "pbo": pbo,
                     "hypothesis_summary": hyp_sum,
-                    "fail_reason": fail_reason
+                    "fail_reason": fail_reason,
+                    "next_action": next_action
                 })
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:

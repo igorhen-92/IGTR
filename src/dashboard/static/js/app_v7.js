@@ -215,10 +215,18 @@ window.toggleWaveDetails = async function(wave_id) {
                                 <span style="color:${color}; font-weight:bold;">${v.status}</span>
                             </div>
                             <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
-                                Hyp: ${v.hypothesis_summary}
+                                Hipótese: ${v.hypothesis_summary}
                             </div>
-                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-                                ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
+                            <div style="display:flex; gap: 12px; margin-top: 4px; font-size: 10px;">
+                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PF: <strong class="text-info">${Number(v.profit_factor).toFixed(2)}</strong></span>
+                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">DSR: <strong class="text-purple">${Number(v.dsr).toFixed(2)}</strong></span>
+                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PBO: <strong class="${v.pbo > 0.4 ? 'text-negative' : 'text-positive'}">${Number(v.pbo*100).toFixed(1)}%</strong></span>
+                            </div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:4px; border-top: 1px dotted #444; padding-top: 4px;">
+                                Causador OOS: ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
+                            </div>
+                            <div style="font-size:11px; color:var(--semantic-warning); margin-top:2px; font-weight: bold;">
+                                Next Best Action: [${v.next_action}]
                             </div>
                         </div>
                         `;
@@ -1593,6 +1601,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const nr=document.getElementById('nav-ranking'); const nh=document.getElementById('nav-health');
     if(nr) nr.onclick=()=>navigateTo('view-ranking'); if(nh) nh.onclick=()=>navigateTo('view-health');
     initTabs(); checkHealthAndLoad();
+    
+    // Fetch Active Product
+    fetch('/api/v4/products')
+        .then(res => res.json())
+        .then(data => {
+            const el = document.getElementById('active-product-badge');
+            if(el && data.active_product) {
+                el.innerText = `PRODUTO: ${data.active_product.toUpperCase()}`;
+            }
+        })
+        .catch(err => console.log('Error fetching product:', err));
 });
 
 window.copyContractJSON = function() {
