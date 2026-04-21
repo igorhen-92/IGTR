@@ -10,6 +10,7 @@ class RobustnessReport:
     deflated_sharpe_ratio: float
     monte_carlo_var_95: float # Value at Risk baseado no percentile 5 das simulações de permutação
     monte_carlo_survival_rate: float # Frequência em que as trajetórias aleatórias terminam positivas (0 a 100)
+    monte_carlo_p_value: float # Probabilidade da performance original ser aleatória
     is_institutional_safe: bool
 
 class RobustezPro:
@@ -66,7 +67,14 @@ class RobustezPro:
         var_95 = (initial_capital - final_equities[idx_95]) / initial_capital
         survival_rate = (survival_count / self.mc_simulations) * 100.0
         
-        return {"var_95": var_95, "survival_rate": survival_rate}
+        # P-Value Calc: Quantas vezes o embaralhamento bateu o resultado original?
+        original_eq = initial_capital
+        for t in trade_results_pct: original_eq *= (1 + t)
+        
+        beaten_by_random = sum(1 for eq in final_equities if eq >= original_eq)
+        p_value = beaten_by_random / self.mc_simulations
+        
+        return {"var_95": var_95, "survival_rate": survival_rate, "p_value": p_value}
 
     def compute_pbo_naive(self, is_metrics: float, oos_metrics: float) -> float:
         """
@@ -93,11 +101,13 @@ class RobustezPro:
         if mc_data["survival_rate"] < 75.0: is_safe = False
         if mc_data["var_95"] > 0.30: is_safe = False # VaR95 > 30% = suicidio
         if dsr < 0.5: is_safe = False
+        if mc_data["p_value"] >= 0.05: is_safe = False # P-Value >= 5% significa rejeição estatística
 
         return RobustnessReport(
             pbo_score=pbo,
             deflated_sharpe_ratio=dsr,
             monte_carlo_var_95=mc_data["var_95"],
             monte_carlo_survival_rate=mc_data["survival_rate"],
+            monte_carlo_p_value=mc_data["p_value"],
             is_institutional_safe=is_safe
         )

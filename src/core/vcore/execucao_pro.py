@@ -80,9 +80,29 @@ class ExecucaoPro:
             participation_rate = qty / avg_volume_20d
             if participation_rate > 0.01:
                 vol_impact = (participation_rate * 0.1) # Ex: 5% part -> 0.5% slippage!
+                
+        # Crypto / Flash Crash Penalty: Se a volatilidade Intraday for insana (Simulação)
+        # Assumindo que em Crypto, spread dobra em gaps de liquidez
+        if asset.endswith("USDT") or asset.endswith("BTC"):
+            base_spread *= 2.5
+            vol_impact *= 1.5
         
         total_penalty = base_spread + vol_impact
         return total_penalty
+
+    def evaluate_margin_haircut(self, asset: str, nominal_exposure: float, available_capital: float, is_crypto: bool = False) -> float:
+        """
+        Calcula o Haircut exigido pela Clearing House. 
+        Evita a quebra do simulador por Alavancagem Indevida (exceder o poder de compra).
+        Retorna o multiplicador de penalidade se a margem estourar.
+        """
+        required_margin = 0.15 # B3 Ações padrão
+        if is_crypto: required_margin = 0.50 # Crypto sem alavancagem suicida
+        
+        capital_locked = nominal_exposure * required_margin
+        if capital_locked > available_capital:
+            return 0.0 # Rejeita operação (Sem margem)
+        return 1.0 # Execução Livre
 
     def apply_realistic_fill(self, intended_price: float, asset: str, qty: int, avg_vol: float, is_long: bool) -> float:
         """ Retorna o Fill Price final punido pela Derrapagem Institucional """

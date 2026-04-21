@@ -93,12 +93,22 @@ class SinaisPro:
         atr = self._calc_atr(df, atr_len)
         candle_valido = self._f_candle_valido(df, min_body_ratio)
 
-        c_last = close.iloc[-1]
-        atr_last = atr.iloc[-1] if not pd.isna(atr.iloc[-1]) else (high.iloc[-1] - low.iloc[-1])
-        c_shift1, c_shift2 = close.shift(1), close.shift(2)
-        h_shift1, h_shift2 = high.shift(1), high.shift(2)
-        l_shift1, l_shift2 = low.shift(1), low.shift(2)
-        o_shift1, o_shift2 = open_p.shift(1), open_p.shift(2)
+        # Otimização Cripto HFT: Se os dados superam 2 milhões de Ticks, forçamos Numpy views ao invés de pandas series
+        # para não estourar a memória RAM (O(1) Memory Layout)
+        if len(df) > 1000000:
+            c_last = close.values[-1]
+            atr_last = atr.values[-1] if not np.isnan(atr.values[-1]) else (high.values[-1] - low.values[-1])
+            c_shift1, c_shift2 = close.shift(1).values, close.shift(2).values
+            h_shift1, h_shift2 = high.shift(1).values, high.shift(2).values
+            l_shift1, l_shift2 = low.shift(1).values, low.shift(2).values
+            o_shift1, o_shift2 = open_p.shift(1).values, open_p.shift(2).values
+        else:
+            c_last = close.iloc[-1]
+            atr_last = atr.iloc[-1] if not pd.isna(atr.iloc[-1]) else (high.iloc[-1] - low.iloc[-1])
+            c_shift1, c_shift2 = close.shift(1), close.shift(2)
+            h_shift1, h_shift2 = high.shift(1), high.shift(2)
+            l_shift1, l_shift2 = low.shift(1), low.shift(2)
+            o_shift1, o_shift2 = open_p.shift(1), open_p.shift(2)
 
         # Basic Indicators
         emaF = close.ewm(span=ema_fast, adjust=False).mean()

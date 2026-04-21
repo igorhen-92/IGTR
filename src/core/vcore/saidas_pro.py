@@ -9,6 +9,7 @@ class ExitMode(Enum):
     REGIME_PULL = "REGIME_PULL"
     KILL_SWITCH = "KILL_SWITCH"
     TRAILING_STOP = "TRAILING_STOP"
+    TWAP_PARTIAL = "TWAP_PARTIAL"
     OPEN = "OPEN"
 
 @dataclass
@@ -72,6 +73,20 @@ class SaidasPro:
             if current_price <= entry_price - (atr * risk_ratio):
                 return min(current_stop, entry_price - epsilon)
         return current_stop
+
+    def calculate_twap_fractional_exit(self, intended_qty: int, market_volume_window: float, urgency: float) -> int:
+        """
+        Execução Institucional: Ao invés de despejar o lote inteiro no alvo (gerando slippage massivo),
+        fraciona a saída via Time-Weighted Average Price em múltiplos blocos dependendo da urgência.
+        Ex: Num Swing Trade, se o Alvo é atingido, o robô não vende 100%, vende no limite do book.
+        """
+        if urgency >= 90.0: return intended_qty # Pânico: Despeja a mercado (Flash Crash)
+        
+        # Num mercado normal (urgência baixa), fatiamos em porções <= 0.5% do volume janela
+        max_safe_slice = int(market_volume_window * 0.005)
+        if max_safe_slice <= 0: max_safe_slice = 100 # Default mínimo B3
+        
+        return min(intended_qty, max_safe_slice)
 
     def calculate_monotonic_trail(self, current_stop: float, current_price: float, atr: float, is_long: bool) -> float:
         """Garante que o StopLoss nunca afaste de um Breakeven, apenas se aproxime unidirecionalmente."""

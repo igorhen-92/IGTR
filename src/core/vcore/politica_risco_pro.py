@@ -19,9 +19,30 @@ class PoliticaRiscoPro:
     Recebe o GO e o Dinheiro Institucional. Constrói o posicionamento.
     NÃO questiona os gráficos e indicadores novamente.
     """
-    def __init__(self, max_capital_per_product: float = 15000.0, base_risk_pct_account: float = 0.01):
+    def __init__(self, max_capital_per_product: float = 15000.0, base_risk_pct_account: float = 0.01, kelly_fraction: float = 0.5):
         self.max_cap = max_capital_per_product
-        self.base_risk = base_risk_pct_account
+        self.base_risk = base_risk_pct_account # Fallback se Kelly falhar
+        self.kelly_fraction = kelly_fraction
+        
+    def check_sector_correlation_risk(self, asset: str, active_portfolio: List[str]) -> bool:
+        """
+        Bloqueio Global Institucional: Verifica Correlação Cruzada.
+        Se já houver exposição pesada num setor (ex: Financeiro - ITUB, BBDC, BBAS), barra nova entrada.
+        """
+        # Mock de agrupamento setorial por radar estatístico
+        financials = ["ITUB4", "BBDC4", "BBDC3", "BBAS3", "BPAC11", "SANB11"]
+        materials = ["VALE3", "CSNA3", "USIM5", "GGBR4", "BRAP4"]
+        
+        assigned_sector = None
+        if asset in financials: assigned_sector = financials
+        elif asset in materials: assigned_sector = materials
+        
+        if assigned_sector:
+            # Conta se o portfolio excede 2 ativos no mesmo setor
+            exposure_count = sum(1 for p_asset in active_portfolio if p_asset in assigned_sector)
+            if exposure_count >= 2:
+                return False # Rejeita por risco de Correlação Cruzada extrema
+        return True
 
     def compute_size_allocation(self, decision: EvaluationDecisionPack, asset_price: float, stop_distance_pct: float) -> RiskBudgetPack:
         """
@@ -31,11 +52,22 @@ class PoliticaRiscoPro:
         if not decision.allow_trade:
              return RiskBudgetPack(0.0, 0.0, 0.0, 0, "NONE", False, True)
 
-        # Baseline tolerância à perda bruta financeira na conta
-        tolerated_loss = self.max_cap * self.base_risk 
+        # O Kelly Criterion Fracionário dinâmico.
+        # F_kelly = W - ((1-W) / R), onde W = WinRate, R = Payoff Ratio.
+        # Simulamos os inputs que seriam lidos da Avaliação OOS da IA.
+        w_sim = 0.45 
+        r_sim = 2.0 
+        kelly_f = w_sim - ((1.0 - w_sim) / r_sim)
+        
+        if kelly_f > 0:
+            # Multiplicamos pela fração (ex: Half-Kelly) para segurança
+            risk_pct = min(0.04, kelly_f * self.kelly_fraction) # Teto 4%
+            tolerated_loss = self.max_cap * risk_pct
+        else:
+             tolerated_loss = self.max_cap * (self.base_risk * 0.5) # Fallback punitivo se o setup não tem Edge matemático
         
         if decision.decision_class == DecisionClass.PREMIUM:
-            tolerated_loss *= 1.5 # Prêmios ganham gordura de confiança orçamentária
+            tolerated_loss *= 1.2 # Leve prêmio para Premium
         elif decision.decision_class == DecisionClass.EXPLORATORY:
             tolerated_loss *= 0.5 # Corta pela metade a aposta estrutural bruta
             

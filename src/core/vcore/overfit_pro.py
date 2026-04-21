@@ -10,6 +10,7 @@ class OverfitEvidencePack:
     edge_concentration: float
     generalization_score: float
     complexity_penalty: float
+    degrees_of_freedom: int
 
 class OverfitPro:
     """
@@ -35,13 +36,28 @@ class OverfitPro:
         top_2_pct = sum(sorted_pnl[:max(1, int(len(sorted_pnl)*0.05))]) / total_pnl
         return min(1.0, top_2_pct) # 1.0 = Todo lucro veio do top 5% dos trades (Crime)
 
-    def pack_overfit_evidence(self, is_ret: float, oos_ret: float, sharpe: float, variants: int, pnl_array: List[float], nb_rules: int) -> OverfitEvidencePack:
+    def calculate_algorithmic_degrees_of_freedom(self, nb_rules: int, nb_parameters: int, dataset_size: int) -> int:
+        """
+        Calcula os Groys de Liberdade OOS. Se um modelo tem 10 parametros dinâmicos para apenas 50 trades,
+        os graus de liberdade se esgotam e a chance de curvar (overfit) é 100%.
+        """
+        # Regra de Bolso: Cada regra/param consome 5 Graus de Liberdade do Dataset.
+        consumed = (nb_rules * 5) + (nb_parameters * 10)
+        df = max(0, dataset_size - consumed)
+        return df
+
+    def pack_overfit_evidence(self, is_ret: float, oos_ret: float, sharpe: float, variants: int, pnl_array: List[float], nb_rules: int, nb_parameters: int = 5) -> OverfitEvidencePack:
         degradation_ratio = (is_ret - oos_ret) / is_ret if is_ret > 0 else 1.0
         pbo = min(1.0, max(0.0, degradation_ratio * 1.5))
         concentration = self.measure_edge_concentration(pnl_array)
-        complexity_penalty = (nb_rules / 20.0) # Penaliza modelos com muitas regras 
         
+        # Penalidade por Esgotamento de Graus de Liberdade
+        df = self.calculate_algorithmic_degrees_of_freedom(nb_rules, nb_parameters, len(pnl_array) if pnl_array else 0)
+        complexity_penalty = 0.0
+        if df < 30: # Limite crítico estatístico OOS
+            complexity_penalty = 1.0 - (df / 30.0) # Se DF=0, penaliza 100%
+            
         dsr = self.apply_dsr(sharpe, variants)
         generalization = max(0.0, 1.0 - (pbo + concentration + complexity_penalty)/3)
 
-        return OverfitEvidencePack(pbo, dsr, degradation_ratio, concentration, generalization, complexity_penalty)
+        return OverfitEvidencePack(pbo, dsr, degradation_ratio, concentration, generalization, complexity_penalty, df)
