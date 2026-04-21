@@ -612,6 +612,9 @@ async def get_evolution_incidents():
             except Exception:
                 pass
         return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
 @app.post("/api/v4/evolution/promote")
 async def promote_setup(request: Request):
     """V-Core Promotion Engine: Auto-instancia mutacoes vencedoras na base Prod"""
