@@ -707,6 +707,16 @@ async def get_evolution_contract_status():
             stats = session.execute(text("SELECT COUNT(id) FROM quant.evolution_variants")).fetchone()
             tested_variants = stats[0] if stats else 0
             
+            # Promoted vs Shortlisted
+            funnel_stats = session.execute(text("""
+                SELECT 
+                    SUM(CASE WHEN is_shortlisted = true THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN is_promoted = true THEN 1 ELSE 0 END)
+                FROM quant.evolution_variants
+            """)).fetchone()
+            shortlisted = int(funnel_stats[0]) if funnel_stats and funnel_stats[0] else 0
+            promoted = int(funnel_stats[1]) if funnel_stats and funnel_stats[1] else 0
+            
             # Quais ativos ja testamos na base?
             assets_db = session.execute(text("SELECT DISTINCT variant_name FROM quant.evolution_variants")).fetchall()
             asset_set = set()
@@ -716,7 +726,9 @@ async def get_evolution_contract_status():
                 
             completed_assets = len(asset_set)
             
-            progress_pct = round((tested_variants / TOTAL_CONTRACT_VARIANTS) * 100, 2) if TOTAL_CONTRACT_VARIANTS > 0 else 0
+            # Limita teto do cap em testes brutos para 100% de 2720
+            safe_variants = min(tested_variants, TOTAL_CONTRACT_VARIANTS)
+            progress_pct = round((safe_variants / TOTAL_CONTRACT_VARIANTS) * 100, 2) if TOTAL_CONTRACT_VARIANTS > 0 else 0
             
             return {
                 "status": "OK",
@@ -725,7 +737,9 @@ async def get_evolution_contract_status():
                     "tested_variants": tested_variants,
                     "progress_pct": progress_pct,
                     "completed_assets": completed_assets,
-                    "target_assets": 68
+                    "target_assets": 68,
+                    "shortlisted": shortlisted,
+                    "promoted": promoted
                 }
             }
     except Exception as e:

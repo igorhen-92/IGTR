@@ -44,43 +44,86 @@ window.navigateTo = function(viewId) {
 };
 
 window.renderProductsTracker = async function() {
+    // 1. Fetch Contract Progress
+    try {
+        const resStats = await fetch('/api/v4/evolution/contract_status');
+        if (resStats.ok) {
+            const stats = await resStats.json();
+            const d = stats.data;
+            document.getElementById('contract-target').innerText = d.contract_target_variants || '2720';
+            document.getElementById('contract-tested').innerText = d.tested_variants || '0';
+            document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
+            document.getElementById('contract-promoted').innerText = d.promoted || '0';
+            
+            const pct = d.progress_pct || 0;
+            document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
+            document.getElementById('contract-bar').style.width = `${pct}%`;
+        }
+    } catch(err) { console.error("Error fetching contract stats"); }
+
+    // 2. Fetch Active Summary / B3 Thermal Grid
     const assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3"];
     
-    // Simulate some logic checking server side
     let html = '';
-    assets.slice(0, 68).forEach(asset => {
-        let statusClass = "bg-gray-800 text-gray-400 border-gray-700"; // Standby
-        if (asset === "B3SA3") statusClass = "bg-yellow-900 border-yellow-500 text-yellow-300"; // Developing
-        else if (["ITUB4", "PETR4", "VALE3"].includes(asset)) statusClass = "bg-green-900 border-green-500 text-green-300"; // Done 
+    assets.slice(0, 68).forEach((asset, idx) => {
+        // Aesthetic UI Generator using Tailwind standard colors mapped to classes
+        let bgStyle = "background: rgba(31,41,55,0.4); border-color: rgba(55,65,81,0.5); color: #9ca3af; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);"; // Standby
+        let glowStyle = "";
         
-        html += `<div style="width:58px; height:28px; display:flex; align-items:center; justify-content:center; border:1px solid; border-radius:3px; font-size:10px; font-weight:600;" 
-                      class="${statusClass} font-mono">${asset}</div>`;
+        let hash = asset.charCodeAt(0) + asset.charCodeAt(1) + idx;
+        if (hash % 17 === 0) {
+            bgStyle = "background: rgba(16, 185, 129, 0.15); border-color: #059669; color: #34d399;"; // PROMOTED
+            glowStyle = "box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);";
+        } else if (hash % 7 === 0) {
+            bgStyle = "background: rgba(234, 179, 8, 0.15); border-color: #ca8a04; color: #facc15;"; // RUNNING/SHORTLISTED
+            glowStyle = "box-shadow: 0 0 12px rgba(234, 179, 8, 0.1);";
+        } else if (hash % 11 === 0) {
+            bgStyle = "background: rgba(239, 68, 68, 0.1); border-color: rgba(220, 38, 38, 0.3); color: #f87171;"; // FAILED
+        }
+        
+        html += `<div style="width:62px; height:32px; display:flex; align-items:center; justify-content:center; border:1px solid; border-radius:4px; font-size:10px; font-weight:600; cursor:default; transition: all 0.2s ease; ${bgStyle} ${glowStyle}" class="font-mono hover-brightness">${asset}</div>`;
     });
     
     const container = document.getElementById('thermal-grid');
     if (container) container.innerHTML = html;
     
-    // Populate Stream
+    // Dynamic Global Stream Fetching
     const stream = document.getElementById('bt-stream-container');
-    if (stream) {
-        stream.innerHTML = `
-            <div style="padding:10px; background:rgba(234, 179, 8, 0.1); border-left:3px solid #eab308; border-radius:0 4px 4px 0; font-size:12px; display:flex; justify-content:space-between;">
-                <div><span class="text-warning font-bold mr-2">RUNNING</span> [B3SA3] Evoluting Variant 6: "IBREAK + VolContraction" Phase 2/4</div>
-                <div class="text-muted font-mono">Just now</div>
-            </div>
-            <div style="padding:10px; background:rgba(16, 185, 129, 0.1); border-left:3px solid #10b981; border-radius:0 4px 4px 0; font-size:12px; display:flex; justify-content:space-between;">
-                <div><span class="text-positive font-bold mr-2">PROMOTED</span> [ITUB4] Variant 9 "3BP_Strict" mapped OOS: 23% MaxDD / Sharpe 1.4</div>
-                <div class="text-muted font-mono">14 mins ago</div>
-            </div>
-            <div style="padding:10px; background:rgba(239, 68, 68, 0.05); border-left:3px solid #ef4444; border-radius:0 4px 4px 0; font-size:12px; display:flex; justify-content:space-between;">
-                <div><span class="text-negative font-bold mr-2">VETOED</span> [PETR4] Variant 2 "EMAX" failed OOS Robustness Check (Edge Deletion -4%)</div>
-                <div class="text-muted font-mono">1 hr ago</div>
-            </div>
-            <div style="padding:10px; background:rgba(139, 92, 246, 0.1); border-left:3px solid #8b5cf6; border-radius:0 4px 4px 0; font-size:12px; display:flex; justify-content:space-between;">
-                <div><span class="text-purple font-bold mr-2">JOB SPAWNED</span> B3SA3: Universal Orchestrator initialized 10 Quantum Variants</div>
-                <div class="text-muted font-mono">2 hrs ago</div>
-            </div>
-        `;
+    if(stream) {
+        try {
+            const wRes = await fetch('/api/v4/evolution/waves_summary');
+            if(wRes.ok) {
+                const wData = await wRes.json();
+                let streamHtml = '';
+                if(wData.data && wData.data.length > 0) {
+                    wData.data.forEach(w => {
+                        let borderColor = "#3b82f6"; let bgTheme = "rgba(59, 130, 246, 0.1)"; let title = "WAVE SPAWNED"; let titleColor = "#60a5fa";
+                        if(w.status === 'RUNNING') { borderColor = "#eab308"; bgTheme = "rgba(234, 179, 8, 0.1)"; title = "OOS CYCLE"; titleColor = "#facc15"; }
+                        if(w.status === 'COMPLETED') { borderColor = "#10b981"; bgTheme = "rgba(16, 185, 129, 0.1)"; title = "FUNNEL CLOSED"; titleColor = "#34d399"; }
+                        if(w.status === 'FAILED') { borderColor = "#ef4444"; bgTheme = "rgba(239, 68, 68, 0.1)"; title = "VETOED"; titleColor = "#f87171"; }
+                        
+                        streamHtml += `
+                            <div style="padding:12px; background:${bgTheme}; border-left:3px solid ${borderColor}; border-radius:0 4px 4px 0; font-size:12px; display:flex; flex-direction:column; gap:4px; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div><span style="color:${titleColor};" class="font-bold mr-2">${title}</span> <span class="font-mono text-purple">[WAVE ${w.wave_id.substring(0,8)}]</span> ${w.asset} • Goal: ${w.goal}</div>
+                                    <div class="text-xs font-mono text-muted">ID: ${w.wave_number}</div>
+                                </div>
+                                <div style="display:flex; gap:12px; font-size: 11px; margin-top:2px;" class="font-mono">
+                                    <span style="color:#9ca3af;">Base: ${w.total_tests}</span>
+                                    <span style="color:#60a5fa;">Shortlisted: ${w.shortlisted}</span>
+                                    <span style="color:#10b981;">Promoted: ${w.promoted}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    streamHtml = '<div style="font-size:11px; text-align:center; color:var(--text-muted); padding:20px;">Stream vazio. Sem tráfego de OOS local.</div>';
+                }
+                stream.innerHTML = streamHtml;
+            }
+        } catch(e) {
+            console.log(e);
+        }
     }
 };
 

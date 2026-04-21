@@ -530,6 +530,26 @@
                          <div class="kpi-card"><div class="label">Ciclo OOS</div><div class="val text-positive">Ativo (Worker B3SA3)</div></div>
                      </div>
                  </div>
+                 
+                 <!-- CONTRATO MASTER DE EVOLUCAO -->
+                 <div class="panel mb-4" style="border-color: #8b5cf6; background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 0%, rgba(0,0,0,0) 100%);">
+                     <div class="panel-header text-purple" style="display:flex; justify-content:space-between;">
+                         <span>CONTRATO MASTER DE EVOLUÇÃO (10 Variantes × 68 Ativos × 4 Fases)</span>
+                         <span class="font-mono text-xs" id="contract-pct" style="color: #a78bfa;">0.00% CONCLUÍDO</span>
+                     </div>
+                     
+                     <!-- Tracker Progress Bar -->
+                     <div style="width:100%; background: #1f2937; height:8px; border-radius:4px; margin-top:12px; margin-bottom:16px; overflow:hidden;">
+                         <div id="contract-bar" style="width: 0%; height:100%; background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); box-shadow: 0 0 10px #a855f7; transition: width 1s ease-in-out;"></div>
+                     </div>
+                     
+                     <div class="grid-4">
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints do Contrato</div><div id="contract-target" class="val text-muted">2720</div></div>
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints Processadas (Phase 1)</div><div id="contract-tested" class="val text-warning">--</div></div>
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Edge Sobrevivente (Phase 2 & 3)</div><div id="contract-shortlisted" class="val text-info">--</div></div>
+                         <div class="kpi-card" style="background: rgba(16,185,129,0.05); border-color: #059669;"><div class="label text-positive">Setups Promovidos (Phase 4)</div><div id="contract-promoted" class="val text-positive" style="text-shadow: 0 0 10px #10b981;">--</div></div>
+                     </div>
+                 </div>
 
                  <div class="grid-2">
                      <div class="panel">
