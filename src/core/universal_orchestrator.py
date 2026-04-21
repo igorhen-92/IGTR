@@ -52,7 +52,7 @@ class UniversalBlueprintOrchestrator:
             # === PASSO 2: OBSERVAÇÃO & GATILHOS ===
             # CHAMADA VETORIZADA V2 (SEM FOR LOOPS OU DICT MOCKS)
             sinais_lib = SinaisPro(doctrine_profile=doctrine)
-            opportunities = sinais_lib.scan_opportunities_vectorized(market_data_df)
+            opportunities = sinais_lib.scan_opportunities_vectorized(market_data_df, params=setup_parameters)
             
             if not opportunities:
                 return {"status": "NO_SIGNAL", "audit_id": self.audit_id}

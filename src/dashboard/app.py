@@ -688,6 +688,49 @@ async def promote_setup(request: Request):
         traceback.print_exc()
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
 
+@app.get("/api/v4/evolution/contract_status")
+async def get_evolution_contract_status():
+    """V-Core Tracking: Matriz do Contrato Master de Evolução (2720 Backtests)"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        
+        db = SovereignDatabaseManager()
+        
+        TOTAL_CONTRACT_VARIANTS = 2720 # 68 ativos * 10 variantes * 4 ondas
+        
+        with db.get_session() as session:
+            # Stats reais processadas 
+            stats = session.execute(text("SELECT COUNT(id) FROM quant.evolution_variants")).fetchone()
+            tested_variants = stats[0] if stats else 0
+            
+            # Quais ativos ja testamos na base?
+            assets_db = session.execute(text("SELECT DISTINCT variant_name FROM quant.evolution_variants")).fetchall()
+            asset_set = set()
+            for a in assets_db:
+                nm = str(a[0]).split('_')[0]
+                if nm: asset_set.add(nm)
+                
+            completed_assets = len(asset_set)
+            
+            progress_pct = round((tested_variants / TOTAL_CONTRACT_VARIANTS) * 100, 2) if TOTAL_CONTRACT_VARIANTS > 0 else 0
+            
+            return {
+                "status": "OK",
+                "data": {
+                    "contract_target_variants": TOTAL_CONTRACT_VARIANTS,
+                    "tested_variants": tested_variants,
+                    "progress_pct": progress_pct,
+                    "completed_assets": completed_assets,
+                    "target_assets": 68
+                }
+            }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
 @app.get("/api/v4/evolution/waves_summary")
 async def get_evolution_waves_summary():
     """Retorna sumário agregado de história das ondas evolutivas para Visual Storytelling."""
