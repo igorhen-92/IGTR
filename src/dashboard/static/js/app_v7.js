@@ -49,20 +49,23 @@ window.renderProductsTracker = async function() {
         const resStats = await fetch('/api/v4/evolution/contract_status');
         if (resStats.ok) {
             const stats = await resStats.json();
-            const d = stats.data;
-            document.getElementById('contract-target').innerText = d.contract_target_variants || '2720';
-            document.getElementById('contract-tested').innerText = d.tested_variants || '0';
-            document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
-            document.getElementById('contract-promoted').innerText = d.promoted || '0';
-            
-            const pct = d.progress_pct || 0;
-            document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
-            document.getElementById('contract-bar').style.width = `${pct}%`;
+            if (stats.status === "OK") {
+                const d = stats.data;
+                document.getElementById('contract-target').innerText = d.contract_target_variants || '2720';
+                document.getElementById('contract-tested').innerText = d.tested_variants || '0';
+                document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
+                document.getElementById('contract-promoted').innerText = d.promoted || '0';
+                
+                const pct = d.progress_pct || 0;
+                document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
+                document.getElementById('contract-bar').style.width = `${pct}%`;
+            }
         }
-    } catch(err) { console.error("Error fetching contract stats"); }
+    } catch(err) { console.error("Error fetching contract stats:", err); }
 
     // 2. Fetch Active Summary / B3 Thermal Grid
-    const assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3"];
+    try {
+        const assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3"];
     
     let html = '';
     assets.slice(0, 68).forEach((asset, idx) => {
@@ -86,6 +89,7 @@ window.renderProductsTracker = async function() {
     
     const container = document.getElementById('thermal-grid');
     if (container) container.innerHTML = html;
+    } catch(err) { console.error("Error rendering thermal grid:", err); }
     
     // Dynamic Global Stream Fetching
     const stream = document.getElementById('bt-stream-container');
