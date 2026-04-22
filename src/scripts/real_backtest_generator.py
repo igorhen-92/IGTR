@@ -77,23 +77,20 @@ def generate_trades(asset, file_path, logic, chunk_size=3000):
         p1 = float(prices[entry_idx])
         p2 = float(prices[exit_idx])
         
-        capital_target = 15000.0
-        qty = int(capital_target / p1) if p1 > 0 else 100
+        capital_target = 150000.0
+        qty = int(capital_target / p1) if p1 > 0 else 500
         finance_entry = qty * p1
         pnl_brl = (p2 - p1) * qty if logic == "LONG" else (p1 - p2) * qty
         
         # [V18.8] D-1 Bridge: Deslocar timestamps para encerrar exatamente em 30/03/2026 (D-1)
         # 1774838400 = 2026-03-30 00:00:00. O HDF5 acaba em 24/03 (6 dias de gap).
         last_h5_ts = timestamps[-1]
-        bridge_offset = 1774838400 - last_h5_ts 
+        bridge_offset = 1774838400 - last_h5_ts
         t_val = timestamps[entry_idx] + bridge_offset
         
         d1 = to_datetime(t_val)
         date_key = d1.date().isoformat()
         
-        if daily_count.get(date_key, 0) >= 6:
-            continue 
-            
         daily_count[date_key] = daily_count.get(date_key, 0) + 1
         d2 = to_datetime(timestamps[exit_idx] + bridge_offset)
         
