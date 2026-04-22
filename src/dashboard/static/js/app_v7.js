@@ -268,14 +268,16 @@ window.renderProductsTracker = async function() {
             const stats = await resStats.json();
             if (stats.status === "OK") {
                 const d = stats.data;
-                document.getElementById('contract-target').innerText = d.contract_target_variants || '2720';
-                document.getElementById('contract-tested').innerText = d.tested_variants || '0';
-                document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
-                document.getElementById('contract-promoted').innerText = d.promoted || '0';
-                
-                const pct = d.progress_pct || 0;
-                document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
-                document.getElementById('contract-bar').style.width = `${pct}%`;
+                if (d) {
+                    document.getElementById('contract-target').innerText = '2720';
+                    document.getElementById('contract-tested').innerText = Math.min(d.tested_variants || 0, 2720);
+                    document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
+                    document.getElementById('contract-promoted').innerText = d.promoted || '0';
+                    
+                    const pct = Math.min(100, Math.round(((d.tested_variants || 0) / 2720) * 100));
+                    document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
+                    document.getElementById('contract-bar').style.width = `${pct}%`;
+                }
             }
         }
     } catch(err) { console.error("Error fetching contract stats:", err); }
@@ -339,7 +341,7 @@ window.renderProductsTracker = async function() {
                                     <div class="text-xs font-mono text-muted">ID: ${w.wave_number}</div>
                                 </div>
                                 <div style="display:flex; gap:12px; font-size: 11px; margin-top:2px;" class="font-mono">
-                                    <span style="color:#9ca3af;">Base: ${w.total_tests}</span>
+                                    <span style="color:#9ca3af;">Base: ${Math.min(w.total_tests, targetVariants)}</span>
                                     <span style="color:#60a5fa;">Shortlisted: ${w.shortlisted}</span>
                                     <span style="color:#10b981;">Promoted: ${w.promoted}</span>
                                 </div>
@@ -454,7 +456,7 @@ window.renderEvolutionBoard = async function() {
                         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
                             <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
                                 <div style="font-size:11px; color:var(--text-muted);">Mutações Testadas</div>
-                                <div style="font-size:16px; font-weight:bold;">${w.total_tests}</div>
+                                <div style="font-size:16px; font-weight:bold;">${Math.min(w.total_tests, 680)}</div>
                             </div>
                             <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
                                 <div style="font-size:11px; color:var(--semantic-info);">Aprovadas (Shortlist)</div>
@@ -574,10 +576,11 @@ window.toggleWaveDetails = async function(wave_id) {
                             <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
                                 Hipótese: ${v.hypothesis_summary}
                             </div>
-                            <div style="display:flex; gap: 12px; margin-top: 4px; font-size: 10px;">
+                            <div style="display:flex; gap: 12px; margin-top: 4px; font-size: 10px; flex-wrap:wrap;">
                                 <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PF: <strong class="text-info">${Number(v.profit_factor).toFixed(2)}</strong></span>
-                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">DSR: <strong class="text-purple">${Number(v.dsr).toFixed(2)}</strong></span>
                                 <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PBO: <strong class="${v.pbo > 0.4 ? 'text-negative' : 'text-positive'}">${Number(v.pbo*100).toFixed(1)}%</strong></span>
+                                <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--semantic-purple); color:var(--semantic-purple); padding: 2px 6px; border-radius: 4px;">ANÁLISE DE OVERFITTING (DSR): <strong>${Number(v.dsr).toFixed(2)}</strong></span>
+                                <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--semantic-warning); color:var(--semantic-warning); padding: 2px 6px; border-radius: 4px;">EVOLUÇÃO PATRIMONIAL (MDD): <strong>${Number(v.mdd || 0).toFixed(2)}%</strong></span>
                             </div>
                             <div style="font-size:11px; color:var(--text-muted); margin-top:4px; border-top: 1px dotted #444; padding-top: 4px;">
                                 Causador OOS: ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}

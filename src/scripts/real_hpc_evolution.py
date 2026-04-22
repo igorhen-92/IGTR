@@ -138,6 +138,21 @@ def run_physical_hpc():
                     except Exception as e:
                         print(f"Failed to load D+1 Reality context: {e}")
 
+                    # [PHASE 2.2] MITIGATION LEARNING: WORST DESTRUCTIVE SETUPS (DOUBLE CONTEXT BUDGET)
+                    worst_docs = session.execute(text(
+                        "SELECT parameters_json, rejection_reason FROM quant.evolution_variants WHERE parameters_json->>'asset' = :a AND is_promoted = false ORDER BY net_profit ASC LIMIT 2"
+                    ), {"a": asset}).fetchall()
+                    
+                    worst_payload = "Nenhuma tentativa falha gravada. Abordagem virgem."
+                    if worst_docs and len(worst_docs) > 0:
+                        worst_list = []
+                        for wd in worst_docs:
+                            w_param = wd[0]
+                            w_reason = wd[1]
+                            params_str = {"logic": w_param.get("logic"), "metrics": w_param.get("metrics")} if w_param else {}
+                            worst_list.append(f"- Rejection / Failure: {w_reason}\n- Destructive Metrics: {params_str}")
+                        worst_payload = "\n".join(worst_list)
+
                     # Reconstruindo o AI Prompt
                     ai_prompt = (
                         f"Aja como um consórcio dos 10 melhores traders institucionais B3 de Swing Core (prazo 3-5 dias), "
@@ -145,14 +160,18 @@ def run_physical_hpc():
                         f"e o filtro severo de exposição ao risco de Warren Buffet. \n"
                         f"O ativo atual é {asset} na ponta {logic}. O capital alocado pelo fundo é ESTRITAMENTE limitado a 15k BRL. \n"
                         f"O setup concorrente Benchmark exige superar Profit > R$ {bench_profit:.2f} e Sharpe > {bench_sharpe:.2f}. \n\n"
-                        f"--- ROOT DOCUMENTATION & PERFORMANCE DO BENCHMARK (120 METRICAS + TRADES) ---\n"
+                        f"--- ROOT DOCUMENTATION & PERFORMANCE DO BENCHMARK VENCEDOR (O QUE FUNCIONOU) ---\n"
                         f"{baseline_payload}\n"
+                        f"----------------------------------------------------------------------------\n"
+                        f"--- MITIGAÇÃO DE DESASTRES: PIORES VARIANTES REJEITADAS (O QUE DETONOU O PNL) ---\n"
+                        f"{worst_payload}\n"
                         f"----------------------------------------------------------------------------\n"
                         f"--- HARD REALITY D+1 (MÚLTIPLOS REAIS DE EXECUÇÃO TELEGRAM B3) ---\n"
                         f"{dplus_payload}\n"
                         f"----------------------------------------------------------------------------\n"
                         f"Analise estas métricas duras E os desvios de execução (Slippage Gaps). Proponha uma mutação matemática "
-                        f"focada em mitigar as ineficiências reais da B3 (ex: evite stop curtíssimo se slippage for alto).\n"
+                        f"focada em mitigar as ineficiências reais da B3 (ex: evite stop curtíssimo se slippage for alto). "
+                        f"DOBRE SUAS INFORMAÇÕES ANALÍTICAS NA RESPOSTA (!): Primeiro construa uma relação estrita de porque as 'Piores Variantes' fracassaram o PNL, e use essa fundação reversa para desenhar os parâmetros exatos da sua proposta para não repetir o erro.\n"
                     )
                     ai_res = {}
                     try:

@@ -1225,7 +1225,7 @@ async def get_evolution_wave_details(wave_id: int):
         db = SovereignDatabaseManager()
         res = []
         with db.get_session() as session:
-            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
+            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness, (parameters_json->>'max_drawdown')::float as mdd FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
             for v in variants:
                 params = v[2]
                 if isinstance(params, str):
@@ -1240,6 +1240,7 @@ async def get_evolution_wave_details(wave_id: int):
                 
                 dsr = float(v[6] or 0)
                 pbo = float(v[7] or 0)
+                mdd = float(v[8] or 0)
                 
                 # Resumo enxuto da hipótese
                 mut = params.get("mutacao", {})
@@ -1281,6 +1282,7 @@ async def get_evolution_wave_details(wave_id: int):
                     "profit_factor": float(v[3] or 0),
                     "dsr": dsr,
                     "pbo": pbo,
+                    "mdd": mdd,
                     "hypothesis_summary": hyp_sum,
                     "fail_reason": fail_reason,
                     "next_action": next_action
