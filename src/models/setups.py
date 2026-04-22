@@ -148,3 +148,75 @@ class AIRequestLog(Base, TimestampMixin):
     prompt_summary: Mapped[str] = mapped_column(String(1000))
     response_json: Mapped[dict] = mapped_column(JSON)
     tokens_used: Mapped[Optional[int]] = mapped_column(Integer)
+
+class SetupTypeRegistry(Base, TimestampMixin):
+    """Cadastro de Registry Institucional de Setup Types."""
+    __tablename__ = "setup_types_registry"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    type_name: Mapped[str] = mapped_column(String(100), unique=True)
+    product: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500))
+    required_libraries: Mapped[Optional[dict]] = mapped_column(JSON)
+    required_metrics: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class EvolutionHypothesis(Base, TimestampMixin):
+    """Auditoria rigorosa de cada Hipótese gerada pelo LLM."""
+    __tablename__ = "evolution_hypotheses"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"), nullable=True)
+    original_hypothesis: Mapped[str] = mapped_column(String(2000))
+    proposed_mutation: Mapped[str] = mapped_column(String(2000))
+    mutation_reason: Mapped[str] = mapped_column(String(2000))
+    delta_result_json: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class SetupTypeRegistry(Base, TimestampMixin):
+    """Cadastro de Registry Institucional de Setup Types."""
+    __tablename__ = "setup_types_registry"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    type_name: Mapped[str] = mapped_column(String(100), unique=True)
+    product: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500))
+    required_libraries: Mapped[Optional[dict]] = mapped_column(JSON)
+    required_metrics: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class EvolutionHypothesis(Base, TimestampMixin):
+    """Auditoria rigorosa de cada Hipótese gerada pelo LLM."""
+    __tablename__ = "evolution_hypotheses"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"), nullable=True)
+    original_hypothesis: Mapped[str] = mapped_column(String(2000))
+    proposed_mutation: Mapped[str] = mapped_column(String(2000))
+    mutation_reason: Mapped[str] = mapped_column(String(2000))
+    delta_result_json: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class SetupTypeRegistry(Base, TimestampMixin):
+    """Cadastro de Registry Institucional de Setup Types."""
+    __tablename__ = "setup_types_registry"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    type_name: Mapped[str] = mapped_column(String(100), unique=True)
+    product: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500))
+    required_libraries: Mapped[Optional[dict]] = mapped_column(JSON)
+    required_metrics: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class EvolutionHypothesis(Base, TimestampMixin):
+    """Auditoria rigorosa de cada Hipótese gerada pelo LLM."""
+    __tablename__ = "evolution_hypotheses"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"), nullable=True)
+    original_hypothesis: Mapped[str] = mapped_column(String(2000))
+    proposed_mutation: Mapped[str] = mapped_column(String(2000))
+    mutation_reason: Mapped[str] = mapped_column(String(2000))
+    delta_result_json: Mapped[Optional[dict]] = mapped_column(JSON)

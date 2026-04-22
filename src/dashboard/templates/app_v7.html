@@ -229,6 +229,7 @@
                     <div class="tab-btn" data-tab="tab-overfit">🛡️ OVERFITTING</div>
                     <div class="tab-btn" data-tab="tab-dna">🧬 DNA</div>
                     <div class="tab-btn" data-tab="tab-gov">⚖️ GOVERNANÇA</div>
+                    <div class="tab-btn" data-tab="tab-trades">📊 TRADES (D+1 REALITY)</div>
                 </div>
 
                 <!-- TAB 1: PERFORMANCE & EDGE -->
@@ -527,6 +528,30 @@
                         </div>
                     </div>
                 </div>
+                
+                <!-- TAB 7: TRADES E REALITY CHECK -->
+                <div id="tab-trades" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">AUDITORIA DE SINAIS INDIVIDUAIS (TRADES EFETUADOS)</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>ID do Trade</th>
+                                    <th>Gatilho (Entrada)</th>
+                                    <th>Fechamento (Saída)</th>
+                                    <th>Px Entrada</th>
+                                    <th>Px Saída</th>
+                                    <th>PnL Real (R$)</th>
+                                    <th>Direção Sinal</th>
+                                    <th>Tempo Retenção</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trades-list-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Aguarde o carregamento dos pregoes no cache Soberano...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
             </div>
 
@@ -701,6 +726,47 @@
         } catch(e) {}
         
     }, 5000);
+    
+    // Inject logic for the Trades Reality Tab
+    document.addEventListener('click', function(e) {
+        if(e.target.closest('.data-table tbody tr') && e.target.closest('#ranking-tbody')) {
+            // When user clicks a setup from the grid, wait 1 second for STATE to populate, then render the trades
+            setTimeout(() => {
+                if(window.STATE && window.STATE.selectedSetup) {
+                    renderTradesTab(window.STATE.selectedSetup);
+                }
+            }, 1000);
+        }
+    });
+
+    function renderTradesTab(setup) {
+        const tbody = document.getElementById('trades-list-tbody');
+        if(!tbody) return;
+        const trades = setup.trades_list || [];
+        if(!trades.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Sem trades na base do Sovereign Engine.</td></tr>';
+            return;
+        }
+        
+        let html = '';
+        trades.forEach((t, i) => {
+            const pnl = parseFloat(t.pnl_brl || t.pnl_abs || 0);
+            const pnlColor = pnl >= 0 ? '#10b981' : '#ef4444';
+            html += `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                    <td class="font-mono text-muted">TRD-${i}</td>
+                    <td>${t.entry_time || '--'}</td>
+                    <td>${t.exit_time || '--'}</td>
+                    <td class="font-mono text-info">${parseFloat(t.preco_de_entrada || t.entry_price || 0).toFixed(4)}</td>
+                    <td class="font-mono text-info">${parseFloat(t.preco_saida || t.exit_price || 0).toFixed(4)}</td>
+                    <td class="font-mono font-bold" style="color:${pnlColor}">${pnl.toFixed(2)}</td>
+                    <td class="text-center"><span class="badge" style="background:rgba(255,255,255,0.1);color:#fff">${t.direcao || t.side || '--'}</span></td>
+                    <td class="text-muted">${t.holding_bars || t.hold_time_min || 0} min</td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    }
     </script>
 </body>
 </html>

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Float,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -181,3 +182,33 @@ class OrderIntent(Base, TimestampMixin):
     execution_mode: Mapped[str] = mapped_column(String(20)) # SHADOW, FULL_AUTO
     adapter_receipt: Mapped[Optional[str]] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), default="SUBMITTED")
+
+class ExecutionRealityVsSignal(Base, TimestampMixin):
+    """Triangulação D+1 tracking execution reality vs ALFA signals."""
+    __tablename__ = "execution_reality_vs_signal"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    decision_id: Mapped[str] = mapped_column(String(100), index=True)
+    setup_id: Mapped[str] = mapped_column(String(100))
+    target_asset: Mapped[str] = mapped_column(String(50))
+    signal_entry_price: Mapped[float] = mapped_column(Float)
+    real_entry_price: Mapped[Optional[float]] = mapped_column(Float)
+    slippage_bps: Mapped[Optional[float]] = mapped_column(Float)
+    execution_gap_reason: Mapped[Optional[str]] = mapped_column(String(500))
+    is_missed: Mapped[bool] = mapped_column(Boolean, default=False)
+
+class ExecutionRealityVsSignal(Base, TimestampMixin):
+    """Triangulação D+1 tracking execution reality vs ALFA signals."""
+    __tablename__ = "execution_reality_vs_signal"
+    __table_args__ = {"schema": "ops", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    decision_id: Mapped[str] = mapped_column(String(100), index=True)
+    setup_id: Mapped[str] = mapped_column(String(100))
+    target_asset: Mapped[str] = mapped_column(String(50))
+    signal_entry_price: Mapped[float] = mapped_column(Float)
+    real_entry_price: Mapped[Optional[float]] = mapped_column(Float)
+    slippage_bps: Mapped[Optional[float]] = mapped_column(Float)
+    execution_gap_reason: Mapped[Optional[str]] = mapped_column(String(500))
+    is_missed: Mapped[bool] = mapped_column(Boolean, default=False)

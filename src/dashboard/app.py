@@ -428,6 +428,33 @@ async def api_get_setup_trades(setup_id: str, skip: int = 0, limit: int = 500):
         "data": chunk
     })
 
+@app.get("/api/v4/tracking/dplus1")
+async def api_get_dplus1_tracking():
+    """Deliverable E: Reality vs Signal API over ops.execution_reality_vs_signal"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            rows = session.execute(text("SELECT decision_id, setup_id, target_asset, signal_entry_price, real_entry_price, slippage_bps, execution_gap_reason, is_missed FROM ops.execution_reality_vs_signal ORDER BY id DESC LIMIT 100")).fetchall()
+            
+            data = []
+            for r in rows:
+                data.append({
+                    "decision_id": str(r[0]),
+                    "setup_id": str(r[1]),
+                    "asset": str(r[2]),
+                    "signal_price": float(r[3] or 0.0),
+                    "real_price": float(r[4] or 0.0) if r[4] else None,
+                    "slippage_bps": float(r[5] or 0.0) if r[5] else None,
+                    "gap_reason": str(r[6] or ""),
+                    "is_missed": bool(r[7])
+                })
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        print(f"D+1 Route Error: {e}")
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
 @app.get("/api/v14/setup/{setup_id}")
 @app.get("/api/v4/setup/{setup_id}")
 async def api_get_setup_detail_v14(setup_id: str):
@@ -474,6 +501,48 @@ async def api_get_setup_detail_v14(setup_id: str):
             print(f"[FAIL-SAFE] Error searching setup_id {setup_id}: {e}")
             
     return JSONResponse(content={"status": "NOT_FOUND", "message": f"Setup {setup_id} nÃ£o localizado na base Soberana."}, status_code=404)
+
+@app.get("/api/v4/setup/{setup_id}/export_csv")
+async def api_export_setup_csv(setup_id: str):
+    """Deliverable E: CSV Export Endpoint for TRADES list and Metric breakdown."""
+    import io
+    import csv
+    from fastapi.responses import StreamingResponse
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            v_data = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :vid"), {"vid": setup_id}).fetchone()
+            if v_data:
+                trades = v_data[0].get("trades_list", [])
+                
+                output = io.StringIO()
+                # Use strict CSV headers
+                writer = csv.writer(output)
+                writer.writerow(["trade_id", "entry_time", "exit_time", "entry_price", "exit_price", "size", "pnl_abs", "holding_time", "signal_method"])
+                for idx, t in enumerate(trades):
+                    writer.writerow([
+                        t.get('setup_id', f'TRD-{idx}'),
+                        t.get('entry_time', ''),
+                        t.get('exit_time', ''),
+                        t.get('preco_de_entrada', 0.0),
+                        t.get('preco_saida', 0.0),
+                        t.get('qty', 100),
+                        t.get('pnl_brl', 0.0),
+                        t.get('holding_bars', 0),
+                        t.get('direcao', 'N/A')
+                    ])
+                
+                output.seek(0)
+                headers = {
+                    'Content-Disposition': f'attachment; filename="trades_{setup_id}.csv"'
+                }
+                return StreamingResponse(iter([output.getvalue()]), media_type="text/csv", headers=headers)
+                
+    except Exception as e:
+        print(f"CSV Export Error: {e}")
+    return JSONResponse(status_code=404, content={"message": "Could not generate CSV. Setup or Trade list likely absent."})
 
 @app.get("/api/v8/quarantine")
 async def api_get_quarantine(token_data: dict = Depends(SecurityManager.verify_token)):
