@@ -492,6 +492,42 @@ async def api_get_ai_audit_metrics():
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": f"Erro SSOT: {e}"}, status_code=500)
 
+@app.get("/api/v4/ops/reality")
+async def api_get_ops_reality():
+    """Retorna os registros institucionais de Slippage e Execução vs Indicação (D+1 Telegram)"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            rows = session.execute(text("""
+                SELECT id, asset, data_sinal, data_execucao, 
+                       preco_signal, preco_execucao, gap_bps, is_missed,
+                       slippage_verdict, gap_reason, setup_hash, is_synchronized
+                FROM ops.execution_reality_vs_signal 
+                ORDER BY id DESC LIMIT 100
+            """)).fetchall()
+            
+            data = []
+            for r in rows:
+                data.append({
+                    "id": r[0],
+                    "asset": r[1],
+                    "signal_time": r[2].isoformat() if r[2] else None,
+                    "exec_time": r[3].isoformat() if r[3] else None,
+                    "price_signal": float(r[4]) if r[4] else 0.0,
+                    "price_exec": float(r[5]) if r[5] else 0.0,
+                    "gap_bps": float(r[6]) if r[6] else 0.0,
+                    "is_missed": bool(r[7]),
+                    "verdict": str(r[8]) if r[8] else "UNKNOWN",
+                    "reason": str(r[9]) if r[9] else "",
+                    "setup_hash": str(r[10]) if r[10] else "",
+                    "is_synced": bool(r[11])
+                })
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
 @app.get("/api/v4/products")
 async def api_get_products():
     """Retorna o Cadastro de Setup Types from quant.setup_types_registry"""

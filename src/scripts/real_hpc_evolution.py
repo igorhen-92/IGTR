@@ -154,15 +154,15 @@ def run_physical_hpc():
                         f"Analise estas métricas duras E os desvios de execução (Slippage Gaps). Proponha uma mutação matemática "
                         f"focada em mitigar as ineficiências reais da B3 (ex: evite stop curtíssimo se slippage for alto).\n"
                     )
+                    ai_res = {}
                     try:
                         ai_res = ai.consult(ai_prompt, {"asset": asset, "phase": 1, "bench_pnl": bench_profit, "capital": 15000})
                         ai_decision = ai_res.get('decisao', 'CONTINUAR')
                         if ai_decision.upper() == 'ABORTAR':
                             continue # AI explicitly commanded abort!
                     except Exception as e:
+                        print(f"Erro AI Engine: {e}")
                         pass
-
-                                # Fallbacks
                 trades = []
                 metrics = {}
                 rejection_reason = None
@@ -294,6 +294,18 @@ def run_physical_hpc():
                 )
                 session.add(v)
                 session.commit()
+
+                if ai_res and getattr(v, 'id', None):
+                    from src.models.setups import EvolutionHypothesis
+                    h = EvolutionHypothesis(
+                        variant_id=v.id,
+                        original_hypothesis=f"Benchmark Base PnL R${bench_profit:.2f}",
+                        proposed_mutation=str(ai_res.get('mutacao', 'Ajuste Sistêmico D+1 Fallback')),
+                        mutation_reason=str(ai_res.get('explicacao', 'Hard Constraint Triggered ou Time-out API')),
+                        delta_metrics=metrics
+                    )
+                    session.add(h)
+                    session.commit()
 
                 if 'evidence' in locals():
                     del evidence # reset for next iteration

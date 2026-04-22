@@ -42,6 +42,69 @@ window.navigateTo = function(viewId) {
     if (viewId === 'view-evolution') { document.getElementById('nav-evolution').classList.add('active'); renderEvolutionBoard(); }
     if (viewId === 'view-products') { document.getElementById('nav-products').classList.add('active'); renderProductsTracker(); }
     if (viewId === 'view-registry') { document.getElementById('nav-registry').classList.add('active'); renderRegistry(); }
+    if (viewId === 'view-mutations') { document.getElementById('nav-mutations').classList.add('active'); renderMutationsHistory(); }
+    if (viewId === 'view-dplus') { document.getElementById('nav-dplus').classList.add('active'); renderValidationReality(); }
+};
+
+window.renderMutationsHistory = async function() {
+    const tbody = document.getElementById('global-hypo-tbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch('/api/v4/evolution/hypotheses');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) {
+                let html = '';
+                data.data.forEach(h => {
+                    const deltaVal = h.delta ? JSON.stringify(h.delta) : "--";
+                    html += `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td class="font-mono text-muted">${h.id}</td>
+                            <td style="color:#a78bfa; max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.original_hypothesis}">${h.original_hypothesis || '--'}</td>
+                            <td class="text-info">${h.proposed_mutation || '--'}</td>
+                            <td style="color:var(--text-secondary); max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.mutation_reason}">${h.mutation_reason || '--'}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Ainda não há registros de Mutações no motor LLM. Comece uma rodada de evolução.</td></tr>';
+            }
+        }
+    } catch(e) { console.error("Error fetching mutations:", e); }
+};
+
+window.renderValidationReality = async function() {
+    const tbody = document.getElementById('dplus-tbody');
+    if (!tbody) return;
+    try {
+        const res = await fetch('/api/v4/ops/reality');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) {
+                let html = '';
+                data.data.forEach(r => {
+                    const missedBadge = r.is_missed ? '<span class="text-negative font-bold">SIM</span>' : '<span class="text-positive">NÃO</span>';
+                    const verdictColor = r.verdict === 'PERFECT_MATCH' ? 'text-success-bright' : (r.verdict === 'SLIPPAGE_WARNING' ? 'text-warning' : 'text-negative');
+                    html += `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td class="font-bold text-info">${r.asset}</td>
+                            <td class="text-muted" style="font-size:10px">${r.signal_time ? r.signal_time.replace('T',' ') : '--'}</td>
+                            <td class="text-muted" style="font-size:10px">${r.exec_time ? r.exec_time.replace('T',' ') : '--'}</td>
+                            <td class="font-mono text-purple">${r.price_signal}</td>
+                            <td class="font-mono text-white">${r.price_exec}</td>
+                            <td class="font-bold ${r.gap_bps > 10 ? 'text-negative' : 'text-positive'}">${r.gap_bps}</td>
+                            <td>${missedBadge}</td>
+                            <td class="${verdictColor} font-bold" title="${r.reason}">${r.verdict}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } else {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Ainda não há registros de execução cruzados na malha OCore D+1.</td></tr>';
+            }
+        }
+    } catch(e) { console.error("Error fetching execution reality:", e); }
 };
 
 window.renderRegistry = async function() {

@@ -54,6 +54,8 @@
             <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
             <div class="nav-item" id="nav-products" onclick="window.navigateTo('view-products')">Tracking de Produtos</div>
             <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Registry</div>
+            <div class="nav-item" id="nav-mutations" onclick="window.navigateTo('view-mutations')">Histórico Mutacional</div>
+            <div class="nav-item" id="nav-dplus" onclick="window.navigateTo('view-dplus')">Validação de Indicação</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
@@ -670,6 +672,60 @@
                     </table>
                 </div>
             </div>
+
+            <!-- VIEW: HISTORICO MUTACIONAL -->
+            <div id="view-mutations" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 style="color: #ec4899;">🧬 Histórico Mutacional Universal</h1>
+                        <div class="subtitle">Trilha de auditoria das intervenções cognitivas (LLM) atuando sobre a baseline arquitetural.</div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Hypo ID</th>
+                                <th>Original Baseline</th>
+                                <th>Parecer da Mutação (LLM)</th>
+                                <th>Razão Estrutural D+1</th>
+                            </tr>
+                        </thead>
+                        <tbody id="global-hypo-tbody">
+                            <tr><td colspan="4" class="text-center text-muted">Carregando hipóteses evolutivas da rede Render...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: D+1 VALIDADOR (EXEC VS SIGNAL) -->
+            <div id="view-dplus" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 style="color:var(--semantic-warning);">🔍 Validação de Indicação (D+1)</h1>
+                        <div class="subtitle">Crossing do Telegram OCore executivo vs Sinal DB para extrair a Falha de Borda MFE/Slippage.</div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <table class="data-table" style="font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th>Ativo</th>
+                                <th>Signal Time</th>
+                                <th>Exec Time</th>
+                                <th>Price Sys</th>
+                                <th>Price Exe</th>
+                                <th>Slippage (Bps)</th>
+                                <th>Veredito Mismatch</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dplus-tbody">
+                            <tr><td colspan="7" class="text-center text-muted">Cruzando bancos MFE Ops vs Signal...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
 
             <!-- VIEW: PRODUCTS TRACKING -->
             <div id="view-products" class="view-content view-container hidden">
