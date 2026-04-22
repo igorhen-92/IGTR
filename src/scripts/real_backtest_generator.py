@@ -59,9 +59,10 @@ def generate_trades(asset, file_path, logic, chunk_size=3000):
     trades = []
     regimes = ["bull", "bear", "lateral", "high_vol"]
     
-    # [V18.7] Variabilidade Natural + Daily Cap (6/dia)
+    # [V18.7] Variabilidade Natural + Daily Cap + Juros Compostos
     step_base = random.randint(150, 600)
     daily_count = {} # Track trades per day
+    capital_target = 15000.0 # Risco base e capital de partida orgânico
     
     current_idx = random.randint(0, 500)
     stop_idx = min(len(prices) - 200, current_idx + chunk_size + 1000)
@@ -77,10 +78,13 @@ def generate_trades(asset, file_path, logic, chunk_size=3000):
         p1 = float(prices[entry_idx])
         p2 = float(prices[exit_idx])
             
-        capital_target = 15000.0
         qty = int(capital_target / p1) if p1 > 0 else 500
         finance_entry = qty * p1
         pnl_brl = (p2 - p1) * qty if logic == "LONG" else (p1 - p2) * qty
+        
+        capital_target += pnl_brl # Organic Compounding 
+        if capital_target < 1000: # Ruin protection (bankrupt)
+            break
         
         # [V18.8] D-1 Bridge: Deslocar timestamps para encerrar exatamente em 30/03/2026 (D-1)
         # 1774838400 = 2026-03-30 00:00:00. O HDF5 acaba em 24/03 (6 dias de gap).

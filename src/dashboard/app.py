@@ -993,46 +993,54 @@ async def get_setup_documentation(setup_id: str):
     import os
     import json
     
-    filepath = os.path.join(EnvManager.DATA_PATH, "setups_prod.json")
-    if not os.path.exists(filepath):
-        return HTMLResponse("<h1>Documentação Indisponível (Banco de Setups Produção não encontrado)</h1>", status_code=404)
-        
-    doc_html = f"<h1>Documentação Oficial: {setup_id}</h1>"
-    
-    with open(filepath, "r", encoding="utf-8") as f:
-        prod_data = json.load(f)
-        idx = next((i for i, s in enumerate(prod_data) if s["id"] == setup_id), -1)
-        if idx >= 0:
-            setup = prod_data[idx]
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            setup = session.execute(
+                text("SELECT * FROM quant.evolution_variants WHERE variant_name = :v LIMIT 1"),
+                {"v": setup_id}
+            ).fetchone()
             
-            p_json = json.dumps(setup.get("parameters", {}), indent=4)
-            hyp_txt = setup.get("parameters", {}).get("justificativa", "Setup Base ou Hipótese Genética Clássica Sem Descritivo Textual.")
+            if not setup:
+                return HTMLResponse(f"<h1>Setup {setup_id} não encontrado no banco consolidado Institucional.</h1>", status_code=404)
             
+            setup_dict = dict(setup._mapping)
+            p_json_raw = setup_dict.get("parameters_json", {})
+            p_json = json.dumps(p_json_raw, indent=4)
+            hyp_txt = "Mutação Vetorial via AI Orchestrator (TRUEHPC Pipeline)"
+            status = "PROMOVIDO (OOS)" if setup_dict.get("is_promoted") else "REJEITADO (SHORTLIST FAILED)"
+            
+            doc_html = f"<h1>Documentação Mestra: {setup_id}</h1>"
             doc_html += f"""
             <div style="font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; color: #333; background: #fafafa; padding: 30px; border-radius: 8px; border: 1px solid #ddd;">
-                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px;">1. Ficha Resumo do Ativo</h2>
-                <p><strong>Setup ID:</strong> <span style="font-family: monospace; background: #eef; padding: 2px 6px;">{setup.get("id")}</span></p>
-                <p><strong>Ativo Alvo:</strong> {setup.get("asset")} <strong>Timeframe:</strong> {setup.get("timeframe")}</p>
-                <p><strong>Status Produtivo:</strong> {setup.get("status")}</p>
-                <p><strong>Familia/Tipo:</strong> {setup.get("type")}</p>
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px;">1. Ficha Resumo Institucional</h2>
+                <p><strong>Setup ID:</strong> <span style="font-family: monospace; background: #eef; padding: 2px 6px;">{setup_id}</span></p>
+                <p><strong>Ativo Alvo:</strong> {p_json_raw.get("asset", "N/A")} <strong>Logic:</strong> {p_json_raw.get("logic", "N/A")}</p>
+                <p><strong>Status Produtivo:</strong> {status}</p>
+                <p><strong>Rejeição:</strong> {setup_dict.get("rejection_reason", "Nenhum")}</p>
                 
-                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">2. Caminho Evolutivo e Características (Hipótese Mestre)</h2>
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">2. Justificativa Estrutural</h2>
                 <div style="background: #e8f4f8; border-left: 4px solid #3498db; padding: 15px; margin-bottom: 20px;">
                     <em>"{hyp_txt}"</em>
                 </div>
                 
-                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">3. Assinatura de Performance (Última Calibragem)</h2>
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">3. Assinatura de Performance OOS</h2>
                 <ul style="list-style-type: square;">
-                    <li><strong>Profit Factor:</strong> {setup.get('metrics', {}).get('profit_factor', 'N/A')}</li>
-                    <li><strong>Winrate Real:</strong> {setup.get('metrics', {}).get('winrate', 'N/A')}%</li>
-                    <li><strong>Max Drawdown:</strong> {setup.get('metrics', {}).get('max_drawdown', 'N/A')}%</li>
-                    <li><strong>Expected Payoff:</strong> R$ {setup.get('metrics', {}).get('expected_payoff', 'N/A')}</li>
+                    <li><strong>Profit Factor:</strong> {setup_dict.get('profit_factor', 0):.2f}</li>
+                    <li><strong>Winrate Real:</strong> {setup_dict.get('winrate', 0)*100:.2f}%</li>
+                    <li><strong>Max Drawdown:</strong> {setup_dict.get('max_drawdown', 0):.2f}%</li>
+                    <li><strong>Net Profit Institucional:</strong> R$ {setup_dict.get('net_profit', 0):.2f}</li>
+                    <li><strong>Robustness Score (DSR):</strong> {setup_dict.get('robustness', 0):.4f}</li>
                 </ul>
                 
-                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">4. JSON Paramétrico Bruto (Failsafe)</h2>
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">4. Payload Genético Bruto</h2>
                 <pre style="background: #272822; color: #f8f8f2; padding: 15px; border-radius: 6px; overflow-x: auto;"><code>{p_json}</code></pre>
             </div>
             """
             return HTMLResponse(content=doc_html)
+    except Exception as e:
+        return HTMLResponse(f"<h1>Documentação Indisponível (Erro de Conexão Postgres: {e})</h1>", status_code=500)
             
     return HTMLResponse(f"<h1>Setup {setup_id} não encontrado no banco consolidado Institutional.</h1>", status_code=404)
