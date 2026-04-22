@@ -21,8 +21,8 @@ def run_ai_institutional_audit():
     # Busca todas as versões ativas
     cur.execute("""
         SELECT sv.id, s.setup_code, s.nome, s.ativo, sv.status, sv.version
-        FROM setup_versions sv
-        JOIN setups s ON sv.setup_id = s.id
+        FROM quant.setup_versions sv
+        JOIN quant.setups s ON sv.setup_id = s.id
         WHERE sv.status IN ('PROD', 'LAB');
     """)
     versions = cur.fetchall()
@@ -34,7 +34,7 @@ def run_ai_institutional_audit():
         print(f"[AUDIT] Analisando {setup_code} {version}...")
         
         # Pega as métricas associadas
-        cur.execute("SELECT metric_name, metric_value FROM setup_metrics WHERE setup_version_id = %s;", (v_id,))
+        cur.execute("SELECT metric_name, metric_value FROM quant.setup_metrics WHERE setup_version_id = %s;", (v_id,))
         metrics = dict(cur.fetchall())
         
         # Gera prompt para auditoria (Bloco 6 exigência: métricas, regimes, perdas)
@@ -64,7 +64,7 @@ def run_ai_institutional_audit():
         # Persiste o parecer no log de mudanças conforme schema de governance.py
         log_reason = f"Auditoria IA (Sovereign Engine): {verdict}"
         cur.execute("""
-            INSERT INTO system_changes_log (entity_type, entity_id, change_reason, changed_by, created_at, updated_at)
+            INSERT INTO governance.system_changes_log (entity_type, entity_id, change_reason, changed_by, created_at, updated_at)
             VALUES (%s, %s, %s, 'IGTR_AUDITOR_AI', NOW(), NOW());
         """, ('setup_version', str(v_id), log_reason[:500]))
         

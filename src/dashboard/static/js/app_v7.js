@@ -41,6 +41,41 @@ window.navigateTo = function(viewId) {
     if (viewId === 'view-health') { document.getElementById('nav-health').classList.add('active'); renderHealthView(); }
     if (viewId === 'view-evolution') { document.getElementById('nav-evolution').classList.add('active'); renderEvolutionBoard(); }
     if (viewId === 'view-products') { document.getElementById('nav-products').classList.add('active'); renderProductsTracker(); }
+    if (viewId === 'view-registry') { document.getElementById('nav-registry').classList.add('active'); renderRegistry(); }
+};
+
+window.renderRegistry = async function() {
+    const tbody = document.getElementById('registry-tbody');
+    if (!tbody) return;
+    
+    try {
+        const res = await fetch('/api/v4/products');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) {
+                let html = '';
+                data.data.forEach(p => {
+                    const libs = Object.keys(p.libraries || {}).map(l => `<span class="badge" style="background:rgba(255,255,255,0.1); margin-right:4px;">${l}</span>`).join('');
+                    html += `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td class="font-mono text-muted">${p.id}</td>
+                            <td class="text-info font-bold">${p.type_name}</td>
+                            <td>${p.product}</td>
+                            <td class="text-muted" style="font-size:11px;">${p.description}</td>
+                            <td>${libs || '--'}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Ainda não há registros no Sistema SSOT. Rodar migrações.</td></tr>';
+            }
+        } else {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-negative text-center">Falha de API: ${res.statusText}</td></tr>`;
+        }
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-negative text-center">Crash: ${e.message}</td></tr>`;
+    }
 };
 
 window.renderProductsTracker = async function() {
@@ -1013,14 +1048,45 @@ function openSetupDetail(s) {
     set('liq-cap-zero', fm(15000)); set('liq-cap-opt', fm(50000)); set('liq-cap-max', fm(150000));
     set('liq-inst-grade', s.liquidity_grade || 'GOLD');
 
-    // --- TAB 5: DNA (20 KPI) ---
-    const dna = s.signal_intelligence || {};
-    set('dna-signals-count', (dna.signals_dna || []).length); set('dna-lib-dom', dna.dominant_library); set('dna-complexity', dna.logic_complexity);
-    set('dna-w-s1', fp(dna.signals_dna?.[0]?.weight_pct)); set('dna-w-s2', fp(dna.signals_dna?.[1]?.weight_pct)); set('dna-w-s3', fp(dna.signals_dna?.[2]?.weight_pct));
-    set('dna-w-risk', fp(dna.risk_weight_pct)); set('dna-w-reg', fp(dna.regime_filter_weight_pct)); set('dna-w-exec', fp(dna.execution_weight_pct));
-    set('dna-alpha-raw', f2(dna.alpha_score_raw)); set('dna-risk-audit', dna.risk_grade_audit); set('dna-vol-prot', dna.volatility_protection_active ? "ON" : "OFF");
-    set('dna-type', s.setup_type); set('dna-family', s.setup_family); set('dna-trig-pri', s.primary_trigger); set('dna-filt-pri', s.primary_filter);
-    set('dna-filt-sec', s.secondary_filter); set('dna-param-in', s.key_entry_param); set('dna-param-out', s.key_exit_param); set('dna-hash', s.dna_hash);
+    // --- TAB 5: DYNAMIC METRICS (120 KPI SSOT) ---
+    const metricsContainer = document.getElementById('dynamic-metrics-container');
+    if(metricsContainer) {
+        if(s.metrics && Object.keys(s.metrics).length > 0) {
+            let mHtml = '';
+            const mKeys = Object.keys(s.metrics).sort();
+            mKeys.forEach(k => {
+                let val = s.metrics[k];
+                let colorClass = "";
+                let formattedVal = val;
+                
+                if (typeof val === 'number') {
+                    if (k.includes('pct') || k.includes('winrate') || k.includes('ratio')) {
+                        formattedVal = fp(val * (k.includes('pct') ? 1 : 100));
+                        if(val > 0) colorClass = "text-positive";
+                        if(val < 0) colorClass = "text-negative";
+                    } else if (k.includes('brl') || k.includes('profit') || k.includes('loss') || k.includes('drawdown')) {
+                        formattedVal = fm(val);
+                        if(val > 0) colorClass = "text-positive";
+                        if(val < 0) colorClass = "text-negative";
+                    } else {
+                        formattedVal = Number.isInteger(val) ? val.toString() : val.toFixed(2);
+                    }
+                }
+                
+                const readableKey = k.replace(/_/g, ' ').toUpperCase();
+                
+                mHtml += `
+                    <div class="kpi-card" style="margin-bottom:4px; padding: 6px;">
+                        <div class="label" style="font-size:9px;" title="${k}">${readableKey}</div>
+                        <div class="val ${colorClass}" style="font-size:12px; margin-top:2px;">${formattedVal}</div>
+                    </div>
+                `;
+            });
+            metricsContainer.innerHTML = mHtml;
+        } else {
+            metricsContainer.innerHTML = '<div class="text-muted text-center" style="grid-column: span 5; padding: 20px;">Métricas Dinâmicas (120 KPI) Inexistentes no Payload do DB. Executar Evolution!</div>';
+        }
+    }
 
     // --- TAB 6: GOVERNANÇA (20 KPI) ---
     set('gov-engine', s.engine_version); set('gov-comp-score', f2(ga.institutional_composite_score)); set('gov-verdict-text', s.decision_verdict);

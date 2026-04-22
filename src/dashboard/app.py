@@ -492,6 +492,60 @@ async def api_get_ai_audit_metrics():
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": f"Erro SSOT: {e}"}, status_code=500)
 
+@app.get("/api/v4/products")
+async def api_get_products():
+    """Retorna o Cadastro de Setup Types from quant.setup_types_registry"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            rows = session.execute(text("SELECT id, type_name, product, description, required_libraries, required_metrics FROM quant.setup_types_registry ORDER BY id")).fetchall()
+            data = []
+            for r in rows:
+                data.append({
+                    "id": r[0],
+                    "type_name": r[1],
+                    "product": r[2],
+                    "description": r[3],
+                    "libraries": json.loads(r[4]) if r[4] and isinstance(r[4], str) else (r[4] or {}),
+                    "metrics": json.loads(r[5]) if r[5] and isinstance(r[5], str) else (r[5] or {})
+                })
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
+@app.get("/api/v4/evolution/hypotheses")
+async def api_get_evolution_hypotheses(setup_id: str = None):
+    """Retorna a trilha de hipóteses geradas no tracking de mutações"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            query = "SELECT id, variant_id, original_hypothesis, proposed_mutation, mutation_reason, delta_result_json, created_at FROM quant.evolution_hypotheses"
+            params = {}
+            # Minimal filtering logic if required
+            query += " ORDER BY id DESC LIMIT 50"
+            rows = session.execute(text(query), params).fetchall()
+            
+            data = []
+            for r in rows:
+                data.append({
+                    "id": r[0],
+                    "variant_id": r[1],
+                    "original_hypothesis": r[2],
+                    "proposed_mutation": r[3],
+                    "mutation_reason": r[4],
+                    "delta": json.loads(r[5]) if r[5] and isinstance(r[5], str) else (r[5] or {}),
+                    "created_at": r[6].isoformat() if r[6] else None
+                })
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
 @app.get("/api/v14/setup/{setup_id}")
 @app.get("/api/v4/setup/{setup_id}")
 async def api_get_setup_detail_v14(setup_id: str):

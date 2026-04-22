@@ -124,6 +124,21 @@ def run_physical_hpc():
                         except Exception:
                             pass
                             
+                    # [PHASE 2.1] REALITY D+1 INJECTION (SLIPPAGE & MISSED TRADES)
+                    dplus_payload = "Nenhuma falha de execução registrada na Reality Network (Sem OOS Deviation)."
+                    try:
+                        dplus_rows = session.execute(text(
+                            "SELECT preco_signal, preco_execucao, is_missed, gap_reason FROM ops.execution_reality_vs_signal WHERE asset = :a ORDER BY id DESC LIMIT 5"
+                        ), {"a": asset}).fetchall()
+                        if dplus_rows and len(dplus_rows) > 0:
+                            dplus_list = []
+                            for r in dplus_rows:
+                                dplus_list.append(f"- Signal: {r[0]}, Executed: {r[1]}, Missed: {r[2]}, Reason: {r[3]}")
+                            dplus_payload = "\n".join(dplus_list)
+                    except Exception as e:
+                        print(f"Failed to load D+1 Reality context: {e}")
+
+                    # Reconstruindo o AI Prompt
                     ai_prompt = (
                         f"Aja como um consórcio dos 10 melhores traders institucionais B3 de Swing Core (prazo 3-5 dias), "
                         f"integrando a mitigação impiedosa de fraquezas de Elon Musk, a obsessão arquitetural de Steve Jobs "
@@ -133,7 +148,11 @@ def run_physical_hpc():
                         f"--- ROOT DOCUMENTATION & PERFORMANCE DO BENCHMARK (120 METRICAS + TRADES) ---\n"
                         f"{baseline_payload}\n"
                         f"----------------------------------------------------------------------------\n"
-                        f"Analise estas métricas duras e os trades. Proponha uma mutação matemática.\n"
+                        f"--- HARD REALITY D+1 (MÚLTIPLOS REAIS DE EXECUÇÃO TELEGRAM B3) ---\n"
+                        f"{dplus_payload}\n"
+                        f"----------------------------------------------------------------------------\n"
+                        f"Analise estas métricas duras E os desvios de execução (Slippage Gaps). Proponha uma mutação matemática "
+                        f"focada em mitigar as ineficiências reais da B3 (ex: evite stop curtíssimo se slippage for alto).\n"
                     )
                     try:
                         ai_res = ai.consult(ai_prompt, {"asset": asset, "phase": 1, "bench_pnl": bench_profit, "capital": 15000})

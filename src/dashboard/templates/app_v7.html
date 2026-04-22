@@ -53,6 +53,7 @@
             <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
             <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
             <div class="nav-item" id="nav-products" onclick="window.navigateTo('view-products')">Tracking de Produtos</div>
+            <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Registry</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
@@ -231,6 +232,7 @@
                     <div class="tab-btn" data-tab="tab-gov">⚖️ GOVERNANÇA</div>
                     <div class="tab-btn" data-tab="tab-trades">📊 TRADES (D+1 REALITY)</div>
                     <div class="tab-btn" data-tab="tab-ai-audit">🤖 AUDITORIA DE IA (TOKENS)</div>
+                    <div class="tab-btn" data-tab="tab-hypo">🧬 MUTAÇÕES OOS (LLM)</div>
                 </div>
 
                 <!-- TAB 1: PERFORMANCE & EDGE -->
@@ -444,28 +446,10 @@
                         </div>
                     </div>
 
-                    <div class="panel-header mb-2" style="font-size: 11px; color: var(--text-secondary)">20 KPI DE ENGENHARIA REVERSA</div>
-                    <div class="grid-5 mb-4">
-                        <div class="kpi-card"><div class="label">Sinais Ativos #</div><div id="dna-signals-count" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Biblioteca Dominante</div><div id="dna-lib-dom" class="val text-info">--</div></div>
-                        <div class="kpi-card"><div class="label">Complexidade Lógica</div><div id="dna-complexity" class="val text-warning">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Sinal 1</div><div id="dna-w-s1" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Sinal 2</div><div id="dna-w-s2" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Sinal 3</div><div id="dna-w-s3" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Risco</div><div id="dna-w-risk" class="val text-negative">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Regime</div><div id="dna-w-reg" class="val text-info">--</div></div>
-                        <div class="kpi-card"><div class="label">Peso Execução</div><div id="dna-w-exec" class="val text-warning">--</div></div>
-                        <div class="kpi-card"><div class="label">Alpha Score (Raw)</div><div id="dna-alpha-raw" class="val text-positive">--</div></div>
-                        <div class="kpi-card"><div class="label">Risk Grade (Audit)</div><div id="dna-risk-audit" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Vol. Protection</div><div id="dna-vol-prot" class="val text-positive">--</div></div>
-                        <div class="kpi-card"><div class="label">Tipo de Setup</div><div id="dna-type" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Família Setup</div><div id="dna-family" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Gatilho Primário</div><div id="dna-trig-pri" class="val text-info">--</div></div>
-                        <div class="kpi-card"><div class="label">Filtro Primário</div><div id="dna-filt-pri" class="val text-warning">--</div></div>
-                        <div class="kpi-card"><div class="label">Filtro Secundário</div><div id="dna-filt-sec" class="val text-muted">--</div></div>
-                        <div class="kpi-card"><div class="label">Key Entry Param</div><div id="dna-param-in" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">Key Exit Param</div><div id="dna-param-out" class="val">--</div></div>
-                        <div class="kpi-card"><div class="label">DNA Version</div><div id="dna-hash" class="val text-muted" style="font-size:10px">--</div></div>
+                    <div class="panel-header mb-2" style="font-size: 11px; color: var(--text-secondary)">MÉTRICAS INTENSIVAS (120 KPI DINÂMICAS SSOT)</div>
+                    <div id="dynamic-metrics-container" class="grid-5 mb-4" style="max-height: 400px; overflow-y: auto; padding-right: 8px;">
+                        <!-- JS WILL INJECT BATCH PROCESSED METRICS HERE -->
+                        <div class="text-muted text-center" style="grid-column: span 5; padding: 20px;">Carregando Mapeamento Institucional...</div>
                     </div>
 
                     <div class="grid-3">
@@ -578,6 +562,27 @@
                     </div>
                 </div>
 
+                <!-- TAB 9: HYPOTHESIS & MUTACOES -->
+                <div id="tab-hypo" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid #ec4899; padding-left: 8px; color: #ec4899">HISTÓRICO INSTITUCIONAL DE MUTAÇÕES DE IA (OVERFIT DELTA)</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th style="width:50px">ID</th>
+                                    <th>Hipótese (LLM)</th>
+                                    <th>Ação de Mutação Lógica</th>
+                                    <th>Razão Matemático-Evolutiva</th>
+                                    <th>Delta de Sobrevivência (Metrics)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hypo-list-tbody">
+                                <tr><td colspan="5" class="text-center text-muted">Aguardando mapeamento de Mutações LLM para o Root...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
 
             <!-- VIEW: SYSTEM HEALTH -->
@@ -637,6 +642,33 @@
                          </table>
                      </div>
                  </div>
+            </div>
+            <!-- VIEW: REGISTRY SETUP TYPES -->
+            <div id="view-registry" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-info">Gestão de Registry (Setup Types)</h1>
+                        <div class="subtitle">Catálogo unificado das políticas matriz de risco e operação. Todos os setups no Cockpit derivam dessas chancelas.</div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">PRODUCTS & TYPES ROADMAP</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">ID</th>
+                                <th style="width: 250px;">Type Name</th>
+                                <th style="width: 150px;">Product Engine</th>
+                                <th>Description</th>
+                                <th style="width: 200px;">Required Libraries</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registry-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">Carregando Registry Master...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- VIEW: PRODUCTS TRACKING -->
@@ -829,6 +861,34 @@
                     ai_tbody.innerHTML = ai_html;
                 }
             }).catch(e => console.log('AI Audit Fetch err:', e));
+            
+        // Fetch Hypotheses on demand
+        fetch('/api/v4/evolution/hypotheses')
+            .then(res => res.json())
+            .then(res => {
+                const h_tbody = document.getElementById('hypo-list-tbody');
+                if(!h_tbody) return;
+                
+                if(res.status !== 'OK' || !res.data || res.data.length === 0) {
+                    h_tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum registro de mutação localizado nesta fase.</td></tr>';
+                    return;
+                }
+                
+                let h_html = '';
+                res.data.forEach(h => {
+                    const deltaVal = h.delta ? JSON.stringify(h.delta) : "--";
+                    h_html += `
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                            <td class="font-mono text-muted">${h.id || '--'}</td>
+                            <td style="color:#a78bfa; max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.original_hypothesis}">${h.original_hypothesis || '--'}</td>
+                            <td class="text-info">${h.proposed_mutation || '--'}</td>
+                            <td style="color:var(--text-secondary); max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.mutation_reason}">${h.mutation_reason || '--'}</td>
+                            <td class="font-mono text-positive">${deltaVal}</td>
+                        </tr>
+                    `;
+                });
+                h_tbody.innerHTML = h_html;
+            }).catch(e => console.log('Hypo Fetch err:', e));
     }
     </script>
 </body>
