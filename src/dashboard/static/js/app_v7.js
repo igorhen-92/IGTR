@@ -2077,9 +2077,10 @@ window.exportTradesCSV = function() {
     if(!s || !s.trades_list) return;
     
     const headers = ["ticket","side","quantity","entry_time","exit_time","entry_price","exit_price","pnl_brl","pnl_R","mae_pct","mfe_pct","hold_time_min","regime","slippage_bps","execution_cost_brl","market_impact_bps","logic_hash","signal_id","tp1_hit","tp2_hit","be_active","trail_active","stop_type","volume_at_entry"];
+    const safe = (val, f) => val !== undefined && val !== null ? val : '';
     let csv = headers.join(",") + "\n";
     s.trades_list.forEach(t => {
-        csv += headers.map(h => safe(t[h], 0)).join(",") + "\n";
+        csv += headers.map(h => safe(t[h], '')).join(",") + "\n";
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
