@@ -64,7 +64,9 @@ def generate_trades(asset, file_path, logic, chunk_size=3000):
     daily_count = {} # Track trades per day
     
     current_idx = random.randint(0, 500)
-    while current_idx < (len(prices) - 200):
+    stop_idx = min(len(prices) - 200, current_idx + chunk_size + 1000)
+    
+    while current_idx < stop_idx:
         current_idx += random.randint(step_base - 80, step_base + 80)
         if current_idx >= len(prices): break
         
