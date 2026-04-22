@@ -209,7 +209,16 @@ def run_physical_hpc():
                 max_dd = metrics.get('max_drawdown', 100.0)
                 pf = metrics.get('profit_factor', 0.0)
 
-                # [PHASE 4] COMITÃŠ E SHADOW (COMPETITIVE GATE)
+                # [PHASE 4] COMITÊ E SHADOW (COMPETITIVE GATE) + HARD INSTITUTIONAL GATE
+                # Hard Institutional Gate: Sharpe > 1.20 | Winrate > 0.60 | Proj PNL > 40K
+                if not rejection_reason:
+                    proj_12m = metrics.get('proj_12m', 0.0)
+                    if pf < 1.0 or winrate < 0.60 or sharpe <= 1.20 or proj_12m < 40000:
+                        rejection_reason = f"HARD GATE BREACH: Sharpe {sharpe:.2f}<1.2 OR Wr {winrate*100:.1f}%<60% OR Proj {proj_12m:.0f}<40k"
+                        promoted = False
+                        robustness = 0.0
+                        print(f"[REJECTED HARD GATE] {asset} - {rejection_reason}")
+                
                 if not rejection_reason and net_profit < bench_profit:
                     rejection_reason = f"Profit {net_profit:.2f} < Baseline {bench_profit:.2f}"
                     promoted = False
