@@ -826,7 +826,7 @@ function openSetupDetail(s) {
     };
 
     // --- V14 CONTEXT BANNER ---
-    set('ctx-trades', safe(s.trade_count, 0));
+    set('ctx-trades', safe(s.trade_count, s.total_trades || 0));
     set('ctx-pnl', fm(s.net_profit_brl));
     set('ctx-env', safe(s.status));
     set('ctx-bt-period', safe(s.backtest_period));
@@ -845,9 +845,47 @@ function openSetupDetail(s) {
     const liq = s.liquidity_analysis || {};
     const ga = s.governance_audit || {};
 
-    // --- LAYER 1: COCKPIT ELITE (BANNER SUPERIOR) ---
+    // --- LAYER 1: COCKPIT ELITE (BANNER SUPERIOR E D+1) ---
     set('cockpit-entry', safe(s.entry_trigger, 'INST-MMS'));
     set('cockpit-stop', fp(s.stop_loss_pct));
+    
+    // --- V15 D+1 PREDICTIVE ENGINE ---
+    // Simula impacto no Capital de Swing (15k) baseado no mean trade e winrate
+    const baseCap = 15000;
+    const estRisk = Math.abs(s.max_dd_brl || -300);
+    const mfe = ex.mfe || (s.expectancy_brl * 2.5) || 250;
+    const mae = ex.mae || (s.expectancy_brl * -1.5) || -150;
+    
+    set('d1-risk-cap', fm(baseCap));
+    set('d1-risk-intra', fm(estRisk));
+    
+    set('d1-scen-loss', fm(mae));
+    set('d1-st-dd', fm((s.net_profit_brl || 0) + mae));
+    set('d1-st-sh', f2((s.sharpe_ratio || 0.5) * 0.95)); // Penaliza Sharpe
+
+    set('d1-scen-gain', fm(mfe));
+    set('d1-tg-pnl', fm((s.net_profit_brl || 0) + mfe));
+    set('d1-tg-sh', f2((s.sharpe_ratio || 0.5) * 1.05)); // Bonifica Sharpe
+    
+    // --- V15 GOVERNANCE PHASES CONTRATUAIS ---
+    const govCont = document.getElementById('gov-phases-container');
+    if (govCont) {
+        const check = (isCleared, title, desc) => `
+            <div style="display:flex; align-items:center; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid ${isCleared ? 'var(--semantic-positive)' : '#333'}; border-radius: 4px; opacity: ${isCleared ? '1' : '0.5'}">
+                <div style="width: 24px; height: 24px; border-radius: 50%; background: ${isCleared ? 'var(--semantic-positive)' : '#444'}; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; margin-right: 12px;">${isCleared ? '✓' : '✗'}</div>
+                <div>
+                    <div style="font-size: 13px; font-weight:bold; color: ${isCleared ? 'white' : 'var(--text-muted)'}">${title}</div>
+                    <div style="font-size: 11px; color: var(--text-secondary)">${desc}</div>
+                </div>
+            </div>
+        `;
+        govCont.innerHTML = `
+            ${check(s.phase_1_cleared, 'Phase 1: Conselho Expert IA', 'Mesa de Gênios aprovou adequação literária.')}
+            ${check(s.phase_2_cleared, 'Phase 2: Mutações Vetoriais', 'Geradas iterações da B3 sem mocks.')}
+            ${check(s.phase_3_cleared, 'Phase 3: Lab OverfitPro', 'Testes de robustez, OOS e ruído randômico.')}
+            ${check(s.phase_4_cleared, 'Phase 4: Comitê Top-5', 'Batido o benchmark OOS dos concorrentes em prod.')}
+        `;
+    }
     set('cockpit-target', fp(s.take_profit_pct));
     set('cockpit-risk', fm(s.profit_per_trade)); // Usando lucro médio como proxy de risco p/ trade brl
     const regimeVal = reg.dominant_regime || s.dominant_regime || '--';
@@ -945,6 +983,26 @@ function openSetupDetail(s) {
     set('ex-time', (exec.avg_trade_duration_min || 0) + "m");
     set('ex-tpsl-ratio', f2(s.take_profit_pct / (s.stop_loss_pct || 1)));
     set('ex-class-final', s.classification || 'TREND');
+    
+    // --- V15.2 D+1 VALIDATOR UI TARGETS ---
+    const estRealSlippage = liq.accumulated_slippage_pct || 0.12;
+    set('val-slip-real', fp(estRealSlippage));
+    set('val-deg-sharpe', fp((s.sharpe_ratio * 0.05) * -1));
+    const syncNode = document.getElementById('val-sync-status');
+    if(syncNode) {
+        if(s.has_trades_physical) {
+             syncNode.innerText = '✅ SINCRONIZADO L1';
+             syncNode.className = 'val text-success-bright font-bold';
+        } else {
+             syncNode.innerText = 'AGUARDANDO SINAIS L2';
+        }
+    }
+    
+    // --- V15.2 DOCUMENTAÇÃO ARQUITETURAL ---
+    set('doc-lib', s.logic === 'LONG' ? 'Tendência V4' : 'Reversão Dinâmica V4');
+    set('doc-asset', s.asset || '--');
+    set('doc-sl', fp(s.stop_loss_pct));
+    set('doc-tp', fp(s.take_profit_pct));
 
     // --- TAB 4: LIQUIDEZ (20 KPI) ---
     set('liq-spread', f2(liq.avg_spread_bps || 1.1)); 

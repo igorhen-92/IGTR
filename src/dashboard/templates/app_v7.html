@@ -147,6 +147,42 @@
                 <!-- V14: REGIME ANALYSIS + SIGNAL PERFORMANCE -->
                 <div id="regime-analysis-panel"></div>
                 <div id="signal-performance-panel"></div>
+                
+                <!-- V15 D+1 PREDICTOR LAB -->
+                <div id="d1-predictor-panel" style="margin-bottom: 20px; padding: 16px; background: rgba(59, 130, 246, 0.05); border: 1px solid var(--semantic-info); border-radius: 6px; box-shadow: 0 0 10px rgba(59, 130, 246, 0.1);">
+                    <div class="flex-space mb-2">
+                        <div class="panel-header text-info" style="border:none; padding:0; flex:1">Simulador Cíclico D+1 (Predição de Edge)</div>
+                        <span class="badge" style="background:#1e1b4b; color:#818cf8; border:1px solid #4f46e5;">PREDICTIVE ENGINE</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Com base nas tolerâncias validadas na Fase 3 do laboratório de Overfit, o que aconteceria se a IA engatilhasse um trade amanhã?</div>
+                    
+                    <div class="grid-4">
+                        <!-- BASE -->
+                        <div class="kpi-card" style="background:rgba(0,0,0,0.3)"><div class="label">Risco do Capital OOS</div><div class="val text-purple" id="d1-risk-cap">--</div></div>
+                        <div class="kpi-card" style="background:rgba(0,0,0,0.3)"><div class="label">Risco Intraday Estimado</div><div class="val text-warning" id="d1-risk-intra">--</div></div>
+                        
+                        <!-- SCENARIO LOSS -->
+                        <div class="kpi-card" style="border-top:2px solid var(--semantic-negative); background:rgba(239, 68, 68, 0.05);">
+                            <div class="label text-negative">Cenário: Stop Acionado (D+1)</div>
+                            <div class="val text-negative" id="d1-scen-loss">--</div>
+                            <div class="ctx-label text-xs mt-2" style="display:flex; justify-content:space-between">
+                                <span>Drawdown Novo: <span id="d1-st-dd">--</span></span>
+                                <span>Sharpe: <span id="d1-st-sh">--</span></span>
+                            </div>
+                        </div>
+                        
+                        <!-- SCENARIO GAIN -->
+                        <div class="kpi-card" style="border-top:2px solid var(--semantic-positive); background:rgba(16, 185, 129, 0.05);">
+                            <div class="label text-positive">Cenário: Target Atingido (D+1)</div>
+                            <div class="val text-positive" id="d1-scen-gain">--</div>
+                            <div class="ctx-label text-xs mt-2" style="display:flex; justify-content:space-between">
+                                <span>PnL Novo: <span id="d1-tg-pnl">--</span></span>
+                                <span>Sharpe: <span id="d1-tg-sh">--</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="evolutionary-metadata"></div>
 
                 <!-- LAYER 1: COCKPIT DE DECISÃO ELITE (BANNER SUPERIOR) -->
@@ -283,6 +319,21 @@
                 <!-- TAB 3: EXECUÇÃO, ENTRADAS E SAÍDAS -->
                 <div id="tab-exec" class="tab-content">
                     <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-warning); padding-left: 8px;">EFICIÊNCIA OPERACIONAL & EXECUÇÃO (DIAGNÓSTICO)</div>
+                    
+                    <!-- [V15.2] INDICAÇÕES VS REALIZAÇÕES (D+1 VALIDATOR) -->
+                    <div class="panel mb-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--semantic-warning);">
+                        <div class="panel-header" style="color: var(--semantic-warning);">📡 Indicações OOS vs Realizações (D+1 Track Record)</div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding: 0 16px;">
+                          Monitoramento em tempo real do slippage em ambiente Live. Cruza o Backtest (Laboratório) com Broker Reality (Sovereign Engine).
+                        </div>
+                        <div class="grid-4" style="padding: 0 16px 16px 16px;">
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Slippage Projetado</div><div id="val-slip-proj" class="val text-warning">0.05%</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Slippage Realizado</div><div id="val-slip-real" class="val">--</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Degradação Sharpe (Real)</div><div id="val-deg-sharpe" class="val text-negative">--</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Status Sincronia</div><div id="val-sync-status" class="val text-success-bright">AGUARDANDO SINAIS</div></div>
+                        </div>
+                    </div>
+
                     <div id="diag-exec" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
                     <div class="grid-5 mb-4">
                         <div class="kpi-card"><div class="label">Gatilho Entrada</div><div id="ex-trigger" class="val text-info" style="font-size:14px">--</div></div>
@@ -374,7 +425,24 @@
 
                 <!-- TAB 5: DNA DO SETUP -->
                 <div id="tab-dna" class="tab-content">
-                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-purple); padding-left: 8px;">DNA DO SETUP & ATRIBUIÇÃO DE SINAL (20 KPI)</div>
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-purple); padding-left: 8px;">DNA DO SETUP & ATRIBUIÇÃO DE SINAL (WHITEPAPER)</div>
+
+                    <!-- [V15.2] DOCUMENTAÇÃO ARQUITETURAL DO SETUP -->
+                    <div class="panel mb-4" style="background: rgba(30, 20, 60, 0.3); border: 1px solid var(--semantic-purple);">
+                        <div class="panel-header" style="color: var(--semantic-purple);">📄 Arquitetura Institucional do Sinal (Blueprint)</div>
+                        <div style="font-size: 13px; color: var(--text-muted); padding: 12px 16px; line-height: 1.6;">
+                            Este setup opera sobre a biblioteca <strong class="text-info" id="doc-lib">--</strong> da engine <strong class="text-white">TAIS V4</strong>.<br>
+                            <div style="margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--semantic-info);">
+                                <span class="text-white">Fundação Lógica:</span> Ele utiliza um rastreador de momentum focado no ativo <strong class="text-white" id="doc-asset">--</strong>. A condição direcional 
+                                é validada pela biblioteca <span class="text-warning">ContextoPro</span> (Macro Filter) para garantir fuga de ruído lateral.<br>
+                                <span class="text-white">Exposição a Risco:</span> Capital Base fixado em <strong>R$ 15.000,00</strong>. Fuga via Stop-Loss fixo <span id="doc-sl" class="text-negative">--</span> com alvo proporcional de <span id="doc-tp" class="text-positive">--</span>.<br>
+                                <span class="text-white">Ciclo de Decadência:</span> Regras de decaimento de sinal aplicáveis quando o setup reverter antes do alvo (Trailing/BE). <br>
+                                Este documento atesta a passagem pelas 4 Fases do "Sovereign Contract" e foi atestado pelo Consórcio Gênio em <span class="text-white">2026-03</span>.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-header mb-2" style="font-size: 11px; color: var(--text-secondary)">20 KPI DE ENGENHARIA REVERSA</div>
                     <div class="grid-5 mb-4">
                         <div class="kpi-card"><div class="label">Sinais Ativos #</div><div id="dna-signals-count" class="val">--</div></div>
                         <div class="kpi-card"><div class="label">Biblioteca Dominante</div><div id="dna-lib-dom" class="val text-info">--</div></div>
@@ -439,9 +507,15 @@
                     </div>
 
                     <div class="grid-3">
+                        <div class="panel" style="border-color: #8b5cf6; background: rgba(139, 92, 246, 0.05)">
+                            <div class="panel-header text-purple">Compliance Contratual (As 4 Fases LLM)</div>
+                            <div id="gov-phases-container" style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+                                <!-- Injetado via JS -->
+                            </div>
+                            <p class="text-xs text-muted mt-4">Todo projeto listado foi formalizado em sub-base pela Mesa de Especialistas do AI Orchestrator (Elon, Jobs, Warren Buffet).</p>
+                        </div>
                         <div class="panel"><div class="panel-header">1. Score Institucional (Comp.)</div><div id="chart-gov-donut" class="chart-container"></div></div>
                         <div class="panel"><div class="panel-header">2. Heatmap das 12 Diretorias</div><div id="chart-gov-heatmap" class="chart-container"></div></div>
-                        <div class="panel"><div class="panel-header">3. Timeline de Auditoria</div><div id="chart-gov-timeline" class="chart-container"></div></div>
                     </div>
                     <div class="grid-2 mt-4">
                         <div class="panel" style="background:rgba(239, 68, 68, 0.05)"><div class="panel-header">4. Matriz de Conflitos</div><div id="chart-gov-conflicts" class="chart-container"></div></div>

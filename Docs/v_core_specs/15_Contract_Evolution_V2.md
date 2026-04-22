@@ -32,3 +32,10 @@ Onde "Mocks" morrem. Simulação Candle-a-Candle de Portfólio gerando:
 ## FASE 4 - COMITÊ ALGORÍTMICO / SHADOW E PROD
 As Variantes passam num funil e ranqueiam. O LLM propõe a promoção.
 A eleição entra no Cockpit. **Nenhuma operação sai do LAB sem botão VETAR/APROVAR dos diretores.**
+
+## FASE 5 (NOVO) - STRICT METRIC COMPILATION (Integrity Gate)
+**Mandatório e Absoluto.** Antes do registro e commit final no banco (POSTGRES / HDF5), o motor físico **deve** calcular **100% das métricas requiridas pelo Dashboard**, sem vazamentos de "AUSENTE". O Agente Compilador de Integridade é obrigado a empacotar:
+- *Regime Analysis:* Bull, Bear, Lateral, High Volatility (com profit, max_dd, sharpe e winrate fragmentados).
+- *Execution Analysis:* MFE, MAE, hit rates de SL/TP, Average Time in Trade.
+- *Liquidity Analysis:* Capacidade de absorção e Slippage de Execução Corrente.
+Nenhuma variação será tolerada sem o encapsulamento dessas métricas, sendo sumariamente invalidada em caso de JSON vago/parcial.
