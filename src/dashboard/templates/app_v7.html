@@ -53,7 +53,7 @@
             <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
             <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
             <div class="nav-item" id="nav-products" onclick="window.navigateTo('view-products')">Tracking de Produtos</div>
-            <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Registry</div>
+            <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Produtos</div>
             <div class="nav-item" id="nav-mutations" onclick="window.navigateTo('view-mutations')">Histórico Mutacional</div>
             <div class="nav-item" id="nav-dplus" onclick="window.navigateTo('view-dplus')">Validação de Indicação</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
@@ -645,29 +645,59 @@
                      </div>
                  </div>
             </div>
-            <!-- VIEW: REGISTRY SETUP TYPES -->
+            <!-- VIEW: GESTAO DE PRODUTOS -->
             <div id="view-registry" class="view-content view-container hidden">
                 <div class="flex-space mb-4">
                     <div>
-                        <h1 class="text-info">Gestão de Registry (Setup Types)</h1>
-                        <div class="subtitle">Catálogo unificado das políticas matriz de risco e operação. Todos os setups no Cockpit derivam dessas chancelas.</div>
+                        <h1 class="text-info">Gestão de Produtos Cúbicos</h1>
+                        <div class="subtitle">Catálogo unificado das entidades de mercado e rentabilidade de acúmulo (Desempenho Atual).</div>
                     </div>
+                    <button class="btn btn-primary" onclick="window.toggleProductForm()">+ Cadastrar Novo Produto</button>
                 </div>
                 
+                <div id="product-form-container" class="panel mb-4 hidden" style="border-left: 3px solid var(--semantic-positive);">
+                    <div class="panel-header mb-2" style="color:var(--semantic-positive)">Novo Produto de Engenharia Quantitativa</div>
+                    <div class="grid-4" style="gap:12px">
+                        <div><label class="text-xs text-muted mb-1 block">Sigla (Product Engine)</label><input type="text" id="prod-engine" class="form-input w-full" placeholder="Ex: WIN_SWING"></div>
+                        <div><label class="text-xs text-muted mb-1 block">Tipo de Trade</label>
+                            <select id="prod-type" class="form-input w-full">
+                                <option value="Day Trade">Day Trade</option>
+                                <option value="Swing Trade">Swing Trade</option>
+                                <option value="Position">Position</option>
+                                <option value="Crypto">Crypto (HFT)</option>
+                                <option value="Câmbio">Câmbio</option>
+                                <option value="Contrato Futuro">Contrato Futuro</option>
+                            </select>
+                        </div>
+                        <div><label class="text-xs text-muted mb-1 block">Exchange</label><input type="text" id="prod-exchange" class="form-input w-full" value="B3"></div>
+                        <div><label class="text-xs text-muted mb-1 block">Capital Inicial (Semente BRL)</label><input type="number" id="prod-capital" class="form-input w-full" value="15000"></div>
+                        
+                        <div style="grid-column: span 2;"><label class="text-xs text-muted mb-1 block">Nome Comercial</label><input type="text" id="prod-name" class="form-input w-full" placeholder="Ex: Alpha Swing Master"></div>
+                        <div style="grid-column: span 2;"><label class="text-xs text-muted mb-1 block">Descrição Contextual</label><input type="text" id="prod-desc" class="form-input w-full" placeholder="Propósito do swarm cúbico"></div>
+                        
+                        <div style="grid-column: span 4;"><label class="text-xs text-muted mb-1 block">Sub Parâmetros (JSON, ex: Faixa de Data, Thresholds Específicos)</label>
+                        <textarea id="prod-json" class="form-input w-full" style="height: 60px" placeholder='{"faixa_data": "2024-2026", "volatividade_alvo": 15}'></textarea></div>
+                    </div>
+                    <div class="mt-4 text-right">
+                        <button class="btn btn-secondary mr-2" onclick="window.toggleProductForm()">Cancelar</button>
+                        <button class="btn btn-primary" onclick="window.submitNewProduct()">Salvar no Banco (Institution SSOT)</button>
+                    </div>
+                </div>
+
                 <div class="panel">
-                    <div class="panel-header" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">PRODUCTS & TYPES ROADMAP</div>
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width: 50px;">ID</th>
-                                <th style="width: 250px;">Type Name</th>
-                                <th style="width: 150px;">Product Engine</th>
-                                <th>Description</th>
-                                <th style="width: 200px;">Required Libraries</th>
+                                <th>Produto Engine</th>
+                                <th>Tipo</th>
+                                <th>Exchange</th>
+                                <th>Capital Semente</th>
+                                <th>Desempenho Atual (Σ OOS)</th>
+                                <th>Descrição / Sub-Params</th>
                             </tr>
                         </thead>
                         <tbody id="registry-tbody">
-                            <tr><td colspan="5" class="text-center text-muted">Carregando Registry Master...</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted">Carregando Registry Master...</td></tr>
                         </tbody>
                     </table>
                 </div>

@@ -107,6 +107,45 @@ window.renderValidationReality = async function() {
     } catch(e) { console.error("Error fetching execution reality:", e); }
 };
 
+window.toggleProductForm = function() {
+    const fn = document.getElementById('product-form-container');
+    if(fn) fn.classList.toggle('hidden');
+};
+
+window.submitNewProduct = async function() {
+    const payload = {
+        product: document.getElementById('prod-engine').value,
+        type_name: document.getElementById('prod-name').value,
+        trade_type: document.getElementById('prod-type').value,
+        exchange: document.getElementById('prod-exchange').value,
+        initial_capital: parseFloat(document.getElementById('prod-capital').value || 15000),
+        description: document.getElementById('prod-desc').value,
+        sub_parameters: {}
+    };
+
+    try {
+        payload.sub_parameters = JSON.parse(document.getElementById('prod-json').value || '{}');
+    } catch(e) {
+        alert("Erro no JSON de sub parâmetros: " + e.message);
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/v4/products', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            alert('Produto cadastrado com sucesso!');
+            window.toggleProductForm();
+            window.renderRegistry(); // Recarrega tela
+        } else {
+            alert('Falha ao cadastrar: ' + res.statusText);
+        }
+    } catch(e) { console.error(e); alert('Crash na Inserção'); }
+};
+
 window.renderRegistry = async function() {
     const tbody = document.getElementById('registry-tbody');
     if (!tbody) return;
@@ -118,26 +157,28 @@ window.renderRegistry = async function() {
             if (data.data && data.data.length > 0) {
                 let html = '';
                 data.data.forEach(p => {
-                    const libs = Object.keys(p.libraries || {}).map(l => `<span class="badge" style="background:rgba(255,255,255,0.1); margin-right:4px;">${l}</span>`).join('');
+                    const perfColor = p.desempenho_atual > 0 ? 'text-success-bright' : (p.desempenho_atual < 0 ? 'text-negative' : 'text-muted');
+                    const subs = p.sub_parameters ? JSON.stringify(p.sub_parameters) : '--';
                     html += `
                         <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                            <td class="font-mono text-muted">${p.id}</td>
-                            <td class="text-info font-bold">${p.type_name}</td>
-                            <td>${p.product}</td>
-                            <td class="text-muted" style="font-size:11px;">${p.description}</td>
-                            <td>${libs || '--'}</td>
+                            <td class="font-bold text-info">${p.product} <span class="text-muted font-normal text-xs ml-1">(${p.id})</span></td>
+                            <td class="text-white">${p.trade_type || '--'}</td>
+                            <td class="font-mono" style="color:#a78bfa">${p.exchange || '--'}</td>
+                            <td class="font-bold">R$ ${(p.initial_capital || 0).toLocaleString()}</td>
+                            <td class="font-bold ${perfColor}">R$ ${(p.desempenho_atual || 0).toLocaleString()}</td>
+                            <td class="text-muted" style="font-size:11px;"><b>${p.type_name || ''}</b><br/>${p.description}<br/><span style="color:#d946ef">${subs}</span></td>
                         </tr>
                     `;
                 });
                 tbody.innerHTML = html;
             } else {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Ainda não há registros no Sistema SSOT. Rodar migrações.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Ainda não há produtos cadastrados na malha institucional.</td></tr>';
             }
         } else {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-negative text-center">Falha de API: ${res.statusText}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="text-negative text-center">Falha de API: ${res.statusText}</td></tr>`;
         }
     } catch(e) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-negative text-center">Crash: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-negative text-center">Crash: ${e.message}</td></tr>`;
     }
 };
 

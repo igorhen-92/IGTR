@@ -537,7 +537,14 @@ async def api_get_products():
         import json
         db = SovereignDatabaseManager()
         with db.get_session() as session:
-            rows = session.execute(text("SELECT id, type_name, product, description, required_libraries, required_metrics FROM quant.setup_types_registry ORDER BY id")).fetchall()
+            rows = session.execute(text("""
+                SELECT p.id, p.type_name, p.product, p.description, p.required_libraries, p.required_metrics,
+                       p.trade_type, p.exchange, p.initial_capital, p.sub_parameters,
+                       COALESCE((SELECT SUM(v.net_profit) FROM quant.evolution_variants v WHERE v.parameters_json->>'product' = p.product AND v.is_promoted = true), 0) as desempenho_atual
+                FROM quant.setup_types_registry p 
+                ORDER BY p.id
+            """)).fetchall()
+            
             data = []
             for r in rows:
                 data.append({
@@ -546,9 +553,40 @@ async def api_get_products():
                     "product": r[2],
                     "description": r[3],
                     "libraries": json.loads(r[4]) if r[4] and isinstance(r[4], str) else (r[4] or {}),
-                    "metrics": json.loads(r[5]) if r[5] and isinstance(r[5], str) else (r[5] or {})
+                    "metrics": json.loads(r[5]) if r[5] and isinstance(r[5], str) else (r[5] or {}),
+                    "trade_type": r[6],
+                    "exchange": r[7],
+                    "initial_capital": float(r[8]) if r[8] else 0.0,
+                    "sub_parameters": json.loads(r[9]) if r[9] and isinstance(r[9], str) else (r[9] or {}),
+                    "desempenho_atual": float(r[10]) if r[10] else 0.0
                 })
             return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
+@app.post("/api/v4/products")
+async def api_create_product(request: Request):
+    """Permite cadastrar novos produtos quantitativos via Dashboard."""
+    try:
+        data = await request.json()
+        from src.core.database_manager import SovereignDatabaseManager
+        from src.models.setups import SetupTypeRegistry
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            new_prod = SetupTypeRegistry(
+                type_name=data.get('type_name', f"T-{data.get('product')}"),
+                product=data.get('product', 'UNNAMED_ASSET'),
+                description=data.get('description', 'Produto Cadastrado via Interface'),
+                trade_type=data.get('trade_type', 'Swing'),
+                exchange=data.get('exchange', 'B3'),
+                initial_capital=float(data.get('initial_capital', 15000.0)),
+                sub_parameters=data.get('sub_parameters', {}),
+                required_libraries={},
+                required_metrics={}
+            )
+            session.add(new_prod)
+            session.commit()
+            return JSONResponse(content={"status": "OK", "message": "Produto cadastrado com sucesso", "product_id": new_prod.id})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
 

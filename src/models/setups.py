@@ -189,6 +189,11 @@ class SetupTypeRegistry(Base, TimestampMixin):
     required_libraries: Mapped[Optional[dict]] = mapped_column(JSON)
     required_metrics: Mapped[Optional[dict]] = mapped_column(JSON)
 
+    trade_type: Mapped[Optional[str]] = mapped_column(String(50), default="Swing")
+    exchange: Mapped[Optional[str]] = mapped_column(String(50), default="B3")
+    initial_capital: Mapped[Optional[float]] = mapped_column(Float, default=15000.0)
+    sub_parameters: Mapped[Optional[dict]] = mapped_column(JSON)
+
 class EvolutionHypothesis(Base, TimestampMixin):
     """Auditoria rigorosa de cada Hipótese gerada pelo LLM."""
     __tablename__ = "evolution_hypotheses"
