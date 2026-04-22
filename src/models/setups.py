@@ -137,17 +137,45 @@ class EvolutionVariant(Base, TimestampMixin):
     rejection_reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
 class AIRequestLog(Base, TimestampMixin):
-    """Log de auditoria IA (Bloco 6)."""
+    """Log de auditoria IA institucional e inquebrável (Bloco 6)."""
     __tablename__ = "ai_request_logs"
     __table_args__ = {"schema": "ai", "extend_existing": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    setup_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.setup_versions.id"), nullable=True)
-    evolution_wave_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_waves.id"), nullable=True)
-    model: Mapped[str] = mapped_column(String(50))
-    prompt_summary: Mapped[str] = mapped_column(String(1000))
-    response_json: Mapped[dict] = mapped_column(JSON)
-    tokens_used: Mapped[Optional[int]] = mapped_column(Integer)
+    ai_request_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    provider: Mapped[str] = mapped_column(String(50))
+    modelo: Mapped[str] = mapped_column(String(50))
+    fase: Mapped[Optional[str]] = mapped_column(String(50))
+    
+    evolution_wave_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Avoid foreign key strict locking for now
+    job_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    setup_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    variant_id: Mapped[Optional[str]] = mapped_column(String(100))
+    asset: Mapped[Optional[str]] = mapped_column(String(50))
+    
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    payload_hash: Mapped[Optional[str]] = mapped_column(String(100))
+    
+    # Token Tracking
+    token_count_in: Mapped[Optional[int]] = mapped_column(Integer, default=0)
+    token_count_out: Mapped[Optional[int]] = mapped_column(Integer, default=0)
+    token_count_total: Mapped[Optional[int]] = mapped_column(Integer, default=0)
+    
+    # Payload & Analytics Content
+    prompt_summary: Mapped[Optional[str]] = mapped_column(String(1000))
+    response_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    proposed_hypothesis: Mapped[Optional[str]] = mapped_column(String(1000))
+    risk_flags_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    
+    # Fallback & Health
+    fallback_occurred: Mapped[bool] = mapped_column(Boolean, default=False)
+    fallback_reason: Mapped[Optional[str]] = mapped_column(String(500))
+    
+    # Timing Tracking
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(50), default="INIT")
 
 class SetupTypeRegistry(Base, TimestampMixin):
     """Cadastro de Registry Institucional de Setup Types."""

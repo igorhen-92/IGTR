@@ -103,14 +103,37 @@ def run_physical_hpc():
 
                 # [PHASE 2] MULTI-EXPERT HYPOTHESIS & LITERATURE REVIEW
                 if ai:
+                    # Enriquecer o payload com as top métricas da geração anterior
+                    baseline_docs = session.execute(text(
+                        "SELECT parameters_json FROM quant.evolution_variants WHERE parameters_json->>'asset' = :a AND is_promoted = true ORDER BY net_profit DESC LIMIT 1"
+                    ), {"a": asset}).fetchone()
+                    
+                    baseline_payload = "{}"
+                    if baseline_docs and len(baseline_docs) > 0:
+                        import json
+                        # Truncate to avoid blowing up tokens, but include core 120 metrics block
+                        try:
+                            parent_json = baseline_docs[0]
+                            # Only extract the core metric block and first 5 trades to give context to AI
+                            doc_subset = {
+                                "asset": parent_json.get("asset"),
+                                "metrics": parent_json.get("metrics", {}),
+                                "top_5_trades": parent_json.get("trades_list", [])[:5]
+                            }
+                            baseline_payload = json.dumps(doc_subset, indent=2)
+                        except Exception:
+                            pass
+                            
                     ai_prompt = (
-                        f"Aja como um consÃ³rcio dos 10 melhores traders institucionais B3 de Swing Core (prazo 3-5 dias), "
-                        f"integrando a mitigaÃ§Ã£o impiedosa de fraquezas de Elon Musk, a obsessÃ£o arquitetural de Steve Jobs "
-                        f"e o filtro severo de exposiÃ§Ã£o ao risco de Warren Buffet. "
-                        f"O ativo atual Ã© {asset} na ponta {logic}. O capital alocado pelo fundo Ã© ESTRITAMENTE limitados a 15k BRL. "
-                        f"O setup concorrente Benchmark exige superar Profit > R$ {bench_profit:.2f} e Sharpe > {bench_sharpe:.2f}. "
-                        f"Combine a melhor literatura tÃ©cnica e prÃ¡ticas de corretoras para propor uma hipÃ³tese de mutaÃ§Ã£o vetorial "
-                        f"que garanta sobrevivÃªncia OOS e bata a meta sem falsificar PnL."
+                        f"Aja como um consórcio dos 10 melhores traders institucionais B3 de Swing Core (prazo 3-5 dias), "
+                        f"integrando a mitigação impiedosa de fraquezas de Elon Musk, a obsessão arquitetural de Steve Jobs "
+                        f"e o filtro severo de exposição ao risco de Warren Buffet. \n"
+                        f"O ativo atual é {asset} na ponta {logic}. O capital alocado pelo fundo é ESTRITAMENTE limitado a 15k BRL. \n"
+                        f"O setup concorrente Benchmark exige superar Profit > R$ {bench_profit:.2f} e Sharpe > {bench_sharpe:.2f}. \n\n"
+                        f"--- ROOT DOCUMENTATION & PERFORMANCE DO BENCHMARK (120 METRICAS + TRADES) ---\n"
+                        f"{baseline_payload}\n"
+                        f"----------------------------------------------------------------------------\n"
+                        f"Analise estas métricas duras e os trades. Proponha uma mutação matemática.\n"
                     )
                     try:
                         ai_res = ai.consult(ai_prompt, {"asset": asset, "phase": 1, "bench_pnl": bench_profit, "capital": 15000})
@@ -120,25 +143,26 @@ def run_physical_hpc():
                     except Exception as e:
                         pass
 
+                                # Fallbacks
+                trades = []
+                metrics = {}
+                rejection_reason = None
+                promoted = False
+                robustness = 0.0
+
                 try:
-                    # [PHASE 3] LABORATÃ“RIO (GeraÃ§Ã£o com Limitador 15k)
+                    # [PHASE 3] LABORATÓRIO
                     trades = generate_trades(asset, hdf5_file, logic, chunk_size=seed_chunk)
                 except Exception as e:
-                    import traceback
-                    print(f"Gen Error: {e}")
-                    traceback.print_exc()
-                    continue
+                    rejection_reason = f"Gen Error: {e}"
 
                 if len(trades) < 10:
-                    continue
-
-                try:
-                    metrics = TradeMetricsCompiler.compile_from_trades(trades)
-                except Exception as e:
-                    import traceback
-                    print(f"Compiler Error: {e}")
-                    traceback.print_exc()
-                    continue
+                    rejection_reason = "Trades < 10 (Compounding Failsafe)"
+                else:
+                    try:
+                        metrics = TradeMetricsCompiler.compile_from_trades(trades)
+                    except Exception as e:
+                        rejection_reason = f"Compiler Fault: {e}" 
 
                 pnl_array = [t['pnl_brl'] for t in trades]
                 winrate = metrics.get('winrate', 0.0)
@@ -148,13 +172,12 @@ def run_physical_hpc():
                 pf = metrics.get('profit_factor', 0.0)
 
                 # [PHASE 4] COMITÃŠ E SHADOW (COMPETITIVE GATE)
-                rejection_reason = None
-                if net_profit < bench_profit:
+                if not rejection_reason and net_profit < bench_profit:
                     rejection_reason = f"Profit {net_profit:.2f} < Baseline {bench_profit:.2f}"
                     promoted = False
                     robustness = 0.0
                     print(f"[REJECTED TOP-5] {asset} - {rejection_reason}")
-                else:
+                elif not rejection_reason:
                     evidence = pro.pack_overfit_evidence(
                         is_ret=winrate, oos_ret=winrate * 0.90, sharpe=sharpe,
                         variants=total_evaluated, pnl_array=pnl_array, nb_rules=2, nb_parameters=5
@@ -257,9 +280,9 @@ def run_physical_hpc():
                     del evidence # reset for next iteration
 
                 if promoted:
-                current_promoted += 1
-                sys.stdout.write(f"\n[AI-ORCH APROVADO] {variant_name} | NetProfit: R${net_profit:.2f} | Trades: {len(trades)}\n")
-                sys.stdout.flush()
+                    current_promoted += 1
+                    sys.stdout.write(f"\n[AI-ORCH APROVADO] {variant_name} | NetProfit: R${net_profit:.2f} | Trades: {len(trades)}\n")
+                    sys.stdout.flush()
                 
         print(f"\nâœ… SUCESSO DO GRID: Matriz 68x10 concluÃ­da no Swarm da Wave {wave_id}. {current_promoted} promovidos de {total_evaluated} testados.")
         

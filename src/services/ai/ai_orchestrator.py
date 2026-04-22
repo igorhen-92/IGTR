@@ -31,46 +31,57 @@ class AIOrchestrator:
         else:
             self.openai_client = None
 
-    def _persist_log(self, request_data: dict, response_data: dict, model_used: str, fallback_reason: str = None):
+    def _persist_log(self, request_data: dict, response_data: dict, model_used: str, fallback_reason: str = None, stats: dict = None):
+        import hashlib
         log_id = f"AILOG-{uuid.uuid4().hex[:8]}"
-        payload = {
-            "log_id": log_id,
-            "timestamp": datetime.now().isoformat(),
-            "model_used": model_used,
-            "request": request_data,
-            "response": response_data,
-            "fallback_occurred": fallback_reason is not None,
-            "fallback_reason": fallback_reason
-        }
         
-        # Arquivo Físico
-        path = os.path.join(self.log_dir, f"{log_id}.json")
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=4, ensure_ascii=False)
+        if stats is None:
+            stats = {"token_count_in": 0, "token_count_out": 0, "token_count_total": 0, "duration_ms": 0}
             
-        # Tabela no Banco para Dashboard
+        req_hash = hashlib.sha256(str(request_data).encode('utf-8')).hexdigest()[:64]
+        ctx = request_data.get("context", {})
+        
         try:
-            with self.db.get_session() as session:
+            with self.db.get_session() as s:
                 from sqlalchemy import text
-                session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS ai_orchestrator_logs (
-                        log_id VARCHAR(50) PRIMARY KEY,
-                        model_used VARCHAR(50),
-                        fallback_occurred BOOLEAN,
-                        fallback_reason TEXT,
-                        timestamp TIMESTAMP
+                s.execute(text("""
+                    INSERT INTO ai.ai_request_logs (
+                        ai_request_id, provider, modelo, fase, job_id, setup_id, 
+                        correlation_id, payload_hash, token_count_in, token_count_out, 
+                        token_count_total, prompt_summary, response_json, proposed_hypothesis, 
+                        risk_flags_json, duration_ms, status, started_at, finished_at, 
+                        fallback_occurred, fallback_reason
+                    ) VALUES (
+                        :req_id, :prov, :mod, :fase, :jid, :sid,
+                        :cid, :phash, :tin, :tout,
+                        :ttot, :psum, :rjson, :hypo,
+                        :rflag, :dur, :stat, NOW(), NOW(),
+                        :fb_occ, :fb_rsn
                     )
-                """))
-                session.execute(text("""
-                    INSERT INTO ai_orchestrator_logs (log_id, model_used, fallback_occurred, fallback_reason, timestamp)
-                    VALUES (:id, :mod, :fb, :fb_rea, :ts)
                 """), {
-                    "id": log_id, "mod": model_used, "fb": payload["fallback_occurred"], 
-                    "fb_rea": fallback_reason or "", "ts": datetime.now()
+                    "req_id": log_id,
+                    "prov": "GEMINI" if "gemini" in model_used else ("OPENAI" if "gpt" in model_used else "FAILED"),
+                    "mod": model_used,
+                    "fase": str(ctx.get("phase", "EVOLUTION")),
+                    "jid": str(ctx.get("job_id", "")),
+                    "sid": str(ctx.get("setup_id", "")),
+                    "cid": str(ctx.get("asset", "")),
+                    "phash": req_hash,
+                    "tin": stats.get("token_count_in", 0),
+                    "tout": stats.get("token_count_out", 0),
+                    "ttot": stats.get("token_count_total", 0),
+                    "psum": str(request_data.get("prompt", ""))[:999],
+                    "rjson": json.dumps(response_data),
+                    "hypo": response_data.get("hipotese", ""),
+                    "rflag": json.dumps({}), # AI Orch doesn't do risk_flags currently
+                    "dur": stats.get("duration_ms", 0),
+                    "stat": "SUCCESS" if model_used != "FAILED" else "FAILED",
+                    "fb_occ": fallback_reason is not None,
+                    "fb_rsn": fallback_reason or ""
                 })
-                session.commit()
+                s.commit()
         except Exception as e:
-            print(f"[AI ORCH] Erro ao persistir log no Banco: {e}")
+            print(f"[AI ORCH DB] Erro de SQL Tracking LLM: {e}")
 
     def _call_gemini(self, prompt: str) -> dict:
         if not self.genai:
@@ -87,7 +98,14 @@ class AIOrchestrator:
             "- \"decisao\" (string: 'CONTINUAR' ou 'ABORTAR')"
         )
         resp = model.generate_content(f"{inst}\n\n{prompt}", generation_config={"response_mime_type": "application/json"})
-        return json.loads(resp.text)
+        
+        usage = getattr(resp, "usage_metadata", None)
+        stats = {
+            "token_count_in": getattr(usage, "prompt_token_count", 0) if usage else 0,
+            "token_count_out": getattr(usage, "candidates_token_count", 0) if usage else 0,
+            "token_count_total": getattr(usage, "total_token_count", 0) if usage else 0,
+        }
+        return json.loads(resp.text), stats
 
     def _call_gpt_fallback(self, prompt: str) -> dict:
         if not self.openai_client:
@@ -104,26 +122,41 @@ class AIOrchestrator:
             ],
             response_format={"type": "json_object"}
         )
-        return json.loads(resp.choices[0].message.content)
+        data = json.loads(resp.choices[0].message.content)
+        usage = getattr(resp, "usage", None)
+        stats = {
+            "token_count_in": getattr(usage, "prompt_tokens", 0) if usage else 0,
+            "token_count_out": getattr(usage, "completion_tokens", 0) if usage else 0,
+            "token_count_total": getattr(usage, "total_tokens", 0) if usage else 0,
+        }
+        return data, stats
 
     def consult(self, prompt: str, context: dict) -> dict:
         fallback_reason = None
         model_used = "gemini-1.5-flash"
+        stats = {"token_count_in": 0, "token_count_out": 0, "token_count_total": 0, "duration_ms": 0}
+        
+        start_t = datetime.now()
         
         try:
-            response_data = self._call_gemini(prompt)
+            response_data, req_stats = self._call_gemini(prompt)
+            stats.update(req_stats)
         except Exception as e:
             fallback_reason = f"Gemini falhou ({type(e).__name__}): {str(e)[:100]}. Roteando para GPT-4 mini."
             print(f"[AI ORCH] {fallback_reason}")
             model_used = "gpt-4o-mini"
             try:
-                response_data = self._call_gpt_fallback(prompt)
+                response_data, req_stats = self._call_gpt_fallback(prompt)
+                stats.update(req_stats)
             except Exception as e2:
                 fallback_reason += f" | GPT também falhou: {str(e2)[:100]}"
                 response_data = {"error": "All AI providers failed.", "verdict": "FAIL"}
                 model_used = "FAILED"
                 
-        self._persist_log({"prompt": prompt, "context": context}, response_data, model_used, fallback_reason)
+        dur = int((datetime.now() - start_t).total_seconds() * 1000)
+        stats["duration_ms"] = dur
+                
+        self._persist_log({"prompt": prompt, "context": context}, response_data, model_used, fallback_reason, stats)
         return response_data
 
 if __name__ == "__main__":

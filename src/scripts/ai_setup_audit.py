@@ -55,22 +55,17 @@ def run_ai_institutional_audit():
         
         # Chama o consultor com tratamento de erro e fallback
         try:
-            result = consultant._call_audit("VERSION_AUDIT", {"version_id": v_id, "setup_code": setup_code}, prompt)
-            # Se retornar offline verdict por causa do 401
-            if result.get("model") == "offline" or "IA_OFFLINE" in result.get("risk_flags", []):
-                result["consultant_verdict"] = f"[MOCK AUDIT] {setup_code} aprovado por política de fallback institucional (Erro 401 detectado)."
-                result["recommendation"] = "Saneamento de API Key necessária para veredito GPT real."
-        except Exception:
-            result = {
-                "consultant_verdict": "[MOCK AUDIT] Falha crítica na chamada OpenAI. Status: PENDING_PROOFS.",
-                "recommendation": "Revisar API Key."
-            }
+            result = consultant._call_audit("VERSION_AUDIT", {"setup_id": setup_code}, prompt)
+            verdict = result.get("consultant_verdict", "Veredito ausente")
+        except Exception as e:
+            verdict = f"[FALHA_PROCESSAMENTO_IA] Erro na comunicacao ou parser: {e}"
+            print(verdict)
         
         # Persiste o parecer no log de mudanças conforme schema de governance.py
-        log_reason = f"Auditoria IA {setup_code}: {result.get('consultant_verdict', 'N/A')}"
+        log_reason = f"Auditoria IA (Sovereign Engine): {verdict}"
         cur.execute("""
             INSERT INTO system_changes_log (entity_type, entity_id, change_reason, changed_by, created_at, updated_at)
-            VALUES (%s, %s, %s, 'IGTR_AUDITOR_MOCK', NOW(), NOW());
+            VALUES (%s, %s, %s, 'IGTR_AUDITOR_AI', NOW(), NOW());
         """, ('setup_version', str(v_id), log_reason[:500]))
         
         conn.commit()

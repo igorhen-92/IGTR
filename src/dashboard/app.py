@@ -452,8 +452,45 @@ async def api_get_dplus1_tracking():
                 })
             return JSONResponse(content={"status": "OK", "data": data})
     except Exception as e:
-        print(f"D+1 Route Error: {e}")
-        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
+@app.get("/api/v4/audit/ai_metrics")
+async def api_get_ai_audit_metrics():
+    """Deliverable E.2: Rota para ler a trilha institucional imutavel de IA"""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            # Pegamos os ultimos 50 requests
+            rows = session.execute(text("""
+                SELECT ai_request_id, provider, modelo, fase, setup_id, asset,
+                       token_count_in, token_count_out, token_count_total, duration_ms, 
+                       status, fallback_occurred, started_at
+                FROM ai.ai_request_logs
+                ORDER BY id DESC LIMIT 50
+            """)).fetchall()
+            
+            data = []
+            for r in rows:
+                data.append({
+                    "id": str(r[0]),
+                    "provider": str(r[1]),
+                    "modelo": str(r[2]),
+                    "fase": str(r[3]),
+                    "setup_id": str(r[4]),
+                    "asset": str(r[5]),
+                    "tokens_in": r[6],
+                    "tokens_out": r[7],
+                    "tokens_total": r[8],
+                    "duration_ms": r[9],
+                    "status": str(r[10]),
+                    "fallback": bool(r[11]),
+                    "timestamp": r[12].isoformat() if r[12] else None
+                })
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": f"Erro SSOT: {e}"}, status_code=500)
 
 @app.get("/api/v14/setup/{setup_id}")
 @app.get("/api/v4/setup/{setup_id}")

@@ -230,6 +230,7 @@
                     <div class="tab-btn" data-tab="tab-dna">🧬 DNA</div>
                     <div class="tab-btn" data-tab="tab-gov">⚖️ GOVERNANÇA</div>
                     <div class="tab-btn" data-tab="tab-trades">📊 TRADES (D+1 REALITY)</div>
+                    <div class="tab-btn" data-tab="tab-ai-audit">🤖 AUDITORIA DE IA (TOKENS)</div>
                 </div>
 
                 <!-- TAB 1: PERFORMANCE & EDGE -->
@@ -552,6 +553,30 @@
                         </table>
                     </div>
                 </div>
+                
+                <!-- TAB 8: AUDITORIA DE IA (TOKENS) -->
+                <div id="tab-ai-audit" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid #8b5cf6; padding-left: 8px;">TRILHA INSTITUCIONAL DE CONSUMO E CONSULTA DE IA</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Token (Request ID)</th>
+                                    <th>Timestamp</th>
+                                    <th>Setup</th>
+                                    <th>Provider/Modelo</th>
+                                    <th>Tokens IN (Payload)</th>
+                                    <th>Tokens OUT (Resposta)</th>
+                                    <th>Total Tokens</th>
+                                    <th>Status (Fallback)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ai-audit-list-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Carregando Trilha de IA do Sovereign Engine...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
             </div>
 
@@ -766,6 +791,44 @@
             `;
         });
         tbody.innerHTML = html;
+        
+        // Fetch AI Logs on demand
+        fetch('/api/v4/audit/ai_metrics')
+            .then(res => res.json())
+            .then(res => {
+                const ai_tbody = document.getElementById('ai-audit-list-tbody');
+                if(!ai_tbody) return;
+                
+                if(res.status !== 'OK' || !res.data || res.data.length === 0) {
+                    ai_tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Nenhum request de IA atrelado nas últimas rodadas.</td></tr>';
+                    return;
+                }
+                
+                // Filtre pelo setup_id correntemente focado:
+                const setupAI = res.data.filter(r => r.setup_id === setup.id || r.setup_id === setup.setup_code);
+                
+                if(setupAI.length === 0) {
+                     ai_tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Aguardando IA processar este asset no DB... (Pipeline Rodando)</td></tr>';
+                } else {
+                    let ai_html = '';
+                    setupAI.forEach(a => {
+                        const fb = a.fallback ? '<span style="color:#ef4444">SIM</span>' : '<span style="color:#10b981">NÃO</span>';
+                        ai_html += `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                <td class="font-mono text-muted">${a.id || '--'}</td>
+                                <td>${a.timestamp || '--'}</td>
+                                <td class="text-info">${a.setup_id || '--'}</td>
+                                <td>${a.provider} / ${a.modelo}</td>
+                                <td class="font-bold text-success">${a.tokens_in}</td>
+                                <td class="font-bold text-success">${a.tokens_out}</td>
+                                <td class="font-bold" style="color:#8b5cf6">${a.tokens_total}</td>
+                                <td>${a.status} (Fallback: ${fb})</td>
+                            </tr>
+                        `;
+                    });
+                    ai_tbody.innerHTML = ai_html;
+                }
+            }).catch(e => console.log('AI Audit Fetch err:', e));
     }
     </script>
 </body>
