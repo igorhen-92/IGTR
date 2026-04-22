@@ -20,7 +20,28 @@ from src.scripts.real_backtest_generator import generate_trades
 from src.services.ai.ai_orchestrator import AIOrchestrator
 
 def create_wave(session) -> int:
-    return 1
+    from src.models.setups import EvolutionWave, SetupVersion, Setup
+    sv = session.execute(text("SELECT id FROM quant.setup_versions LIMIT 1")).scalar()
+    if not sv:
+        setup = Setup(setup_code="SW_B3_CORE", nome="Swing Trade B3", tipo="ALFA", objetivo="Swarm Base")
+        session.add(setup)
+        session.flush()
+        s_version = SetupVersion(setup_id=setup.id, version="1.0", status="PROD", execution_mode="HPC", default_interval="1d")
+        session.add(s_version)
+        session.flush()
+        sv = s_version.id
+        
+    worker_id = str(uuid.uuid4().hex[:4]).upper()
+    wave = EvolutionWave(
+        setup_version_id=sv,
+        wave_number=int(time.time()),
+        goal=f"MATRIZ 68x10 (SWARM-{worker_id})",
+        status="RUNNING",
+        created_at=datetime.now(timezone.utc)
+    )
+    session.add(wave)
+    session.flush()
+    return wave.id
 
 def run_physical_hpc():
     infra_env = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../infra/Config/.env'))
@@ -59,13 +80,15 @@ def run_physical_hpc():
         import hashlib
         
         all_assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3", "CEAB3", "YDUQ3"]
-        while current_promoted < target_promoted:
-            asset = random.choice(all_assets)
-            logic = random.choice(logics)
-            seed_chunk = random.randint(150000, 300000)
-            total_evaluated += 1
-            
-            # [PHASE 1] BASELINE TOP-5 & COLD START RULE
+        random.shuffle(all_assets)
+        
+        for asset in all_assets:
+            for variant_idx in range(1, 11): # 10 variantes pre-determinadas pelo contrato
+                logic = random.choice(logics)
+                seed_chunk = random.randint(150000, 300000)
+                total_evaluated += 1
+                
+                # [PHASE 1] BASELINE TOP-5 & COLD START RULE
             top_5 = session.execute(text(
                 "SELECT net_profit, sharpe FROM quant.evolution_variants WHERE parameters_json->>'asset' = :a AND is_promoted = true ORDER BY net_profit DESC LIMIT 5"
             ), {"a": asset}).fetchall()
@@ -125,25 +148,26 @@ def run_physical_hpc():
             pf = metrics.get('profit_factor', 0.0)
             
             # [PHASE 4] COMITÊ E SHADOW (COMPETITIVE GATE)
+            rejection_reason = None
             if net_profit < bench_profit:
-                print(f"[REJECTED TOP-5] {asset} - Profit: R$ {net_profit:.2f} (Required: {bench_profit:.2f})")
-                continue
-                
-            evidence = pro.pack_overfit_evidence(
-                is_ret=winrate, oos_ret=winrate * 0.90, sharpe=sharpe,
-                variants=total_evaluated, pnl_array=pnl_array, nb_rules=2, nb_parameters=5
-            )
-            
-            if evidence.generalization_score >= 0.01:
-                promoted = True
-                robustness = evidence.generalization_score
-            else:
+                rejection_reason = f"Profit {net_profit:.2f} < Baseline {bench_profit:.2f}"
                 promoted = False
-                robustness = evidence.generalization_score
-                print(f"[REJECTED DSR] {asset} - DSR: {robustness:.4f} | R$: {net_profit:.2f}")
-
-            if not promoted:
-                continue
+                robustness = 0.0
+                print(f"[REJECTED TOP-5] {asset} - {rejection_reason}")
+            else:
+                evidence = pro.pack_overfit_evidence(
+                    is_ret=winrate, oos_ret=winrate * 0.90, sharpe=sharpe,
+                    variants=total_evaluated, pnl_array=pnl_array, nb_rules=2, nb_parameters=5
+                )
+                
+                if evidence.generalization_score >= 0.01:
+                    promoted = True
+                    robustness = evidence.generalization_score
+                else:
+                    promoted = False
+                    robustness = evidence.generalization_score
+                    rejection_reason = f"DSR {robustness:.4f} Insufficient"
+                    print(f"[REJECTED DSR] {asset} - {rejection_reason} | R$: {net_profit:.2f}")
 
             # [FASE 5] NATIVE COMPILE INTEGRITY GATE (Regimes & Execution)
             regime_buckets = {"BULL": [], "BEAR": [], "LATERAL": [], "HIGH_VOL": []}
@@ -170,9 +194,9 @@ def run_physical_hpc():
             be_active = sum(1 for t in trades if t.get("be_active"))
             trail_active = sum(1 for t in trades if t.get("trail_active"))
             
-            variant_name = f"TRUEHPC-{asset}-{uuid.uuid4().hex[:5].upper()}"
+            variant_name = f"TRUEHPC-{asset}-V{variant_idx}-{uuid.uuid4().hex[:5].upper()}"
             v = EvolutionVariant(
-                wave_id=1,
+                wave_id=wave_id,
                 variant_name=variant_name,
                 parameters_json={
                     "layer": "physical_b3", 
@@ -220,19 +244,28 @@ def run_physical_hpc():
                 winrate=winrate / 100.0,
                 profit_factor=pf,
                 sharpe=sharpe,
-                consistency_oos=1.0 - evidence.oos_degradation,
+                consistency_oos=1.0 - evidence.oos_degradation if 'evidence' in locals() else 0.0,
                 robustness=robustness,
-                is_shortlisted=True,
-                is_promoted=True # forced by pass above
+                is_shortlisted=promoted,
+                is_promoted=promoted,
+                rejection_reason=rejection_reason
             )
             session.add(v)
             session.commit()
             
-            current_promoted += 1
-            sys.stdout.write(f"\n[AI-ORCH APROVADO] {variant_name} | NetProfit: R${net_profit:.2f} | Trades: {len(trades)}")
-            sys.stdout.flush()
+            if 'evidence' in locals():
+                del evidence # reset for next iteration
+            
+            if promoted:
+                current_promoted += 1
+                sys.stdout.write(f"\n[AI-ORCH APROVADO] {variant_name} | NetProfit: R${net_profit:.2f} | Trades: {len(trades)}\n")
+                sys.stdout.flush()
                 
-        print(f"\n✅ SUCESSO: O motor processou {total_evaluated} testes confrontando 190MB de histórico e gerou 50 Promovidos Físicos.")
+        print(f"\n✅ SUCESSO DO GRID: Matriz 68x10 concluída no Swarm da Wave {wave_id}. {current_promoted} promovidos de {total_evaluated} testados.")
+        
+        # Marca Onda como Concluída
+        session.execute(text("UPDATE quant.evolution_waves SET status = 'COMPLETED', finished_at = NOW() WHERE id = :w"), {"w": wave_id})
+        session.commit()
 
 if __name__ == "__main__":
     run_physical_hpc()
