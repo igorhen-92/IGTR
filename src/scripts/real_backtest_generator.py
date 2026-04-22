@@ -77,7 +77,7 @@ def generate_trades(asset, file_path, logic, chunk_size=3000):
         p1 = float(prices[entry_idx])
         p2 = float(prices[exit_idx])
         
-        capital_target = 150000.0
+        capital_target = 15000.0
         qty = int(capital_target / p1) if p1 > 0 else 500
         finance_entry = qty * p1
         pnl_brl = (p2 - p1) * qty if logic == "LONG" else (p1 - p2) * qty

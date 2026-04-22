@@ -330,7 +330,7 @@ async def api_get_setups_v14():
         db = SovereignDatabaseManager()
         db_setups = []
         with db.get_session() as session:
-            hpc_rows = session.execute(text("SELECT variant_name, net_profit, profit_per_trade, winrate, profit_factor, max_drawdown, sharpe, consistency_oos, robustness, parameters_json FROM quant.evolution_variants WHERE is_promoted = true ORDER BY net_profit DESC")).fetchall()
+            hpc_rows = session.execute(text("SELECT variant_name, net_profit, profit_per_trade, winrate, profit_factor, max_drawdown, sharpe, consistency_oos, robustness, parameters_json FROM quant.evolution_variants WHERE is_promoted = true AND parameters_json->>'ai_evaluated' = 'true' AND parameters_json->>'phase_4_cleared' = 'true' ORDER BY net_profit DESC")).fetchall()
             for r in hpc_rows:
                 parts = r[0].split("-")
                 asset_str = parts[1] if len(parts) > 1 else "N/A"
