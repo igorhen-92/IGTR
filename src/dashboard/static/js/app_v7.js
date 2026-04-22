@@ -323,6 +323,15 @@ window.renderProductsTracker = async function() {
                         if(w.status === 'COMPLETED') { borderColor = "#10b981"; bgTheme = "rgba(16, 185, 129, 0.1)"; title = "FUNNEL CLOSED"; titleColor = "#34d399"; }
                         if(w.status === 'FAILED') { borderColor = "#ef4444"; bgTheme = "rgba(239, 68, 68, 0.1)"; title = "VETOED"; titleColor = "#f87171"; }
                         
+                        // [NOVO] Progress Bar logic
+                        let targetVariants = 680; // default for 68x10 contract
+                        if (w.goal && w.goal.includes('68x10')) targetVariants = 680;
+                        
+                        let pct = Math.min(100, Math.round(((w.total_tests || 0) / targetVariants) * 100));
+                        if (w.status === 'COMPLETED') pct = 100;
+                        
+                        let progressColor = pct >= 100 ? "#10b981" : (pct > 0 ? "#8b5cf6" : "#4b5563");
+                        
                         streamHtml += `
                             <div style="padding:12px; background:${bgTheme}; border-left:3px solid ${borderColor}; border-radius:0 4px 4px 0; font-size:12px; display:flex; flex-direction:column; gap:4px; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -334,6 +343,12 @@ window.renderProductsTracker = async function() {
                                     <span style="color:#60a5fa;">Shortlisted: ${w.shortlisted}</span>
                                     <span style="color:#10b981;">Promoted: ${w.promoted}</span>
                                 </div>
+                                
+                                <!-- Barra de Progresso Isolada da Onda -->
+                                <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; margin-top: 6px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);">
+                                    <div style="height: 100%; width: ${pct}%; background: ${progressColor}; transition: width 0.5s ease; box-shadow: 0 0 5px ${progressColor};"></div>
+                                </div>
+                                <div style="font-size: 9.5px; text-align: right; margin-top: 1px; color: ${progressColor}; font-weight: bold; font-family: monospace;">${pct}%</div>
                             </div>
                         `;
                     });
@@ -451,14 +466,29 @@ window.renderEvolutionBoard = async function() {
                             </div>
                         </div>
                         
-                        <div style="margin-top: 12px; border-top: 1px dashed #3d3d3d; padding-top: 12px;">
-                            <button onclick="toggleWaveDetails(${w.wave_id})" class="btn btn-sm btn-outline" style="width: 100%; border-radius:4px; font-size:12px; color:var(--semantic-info); border-color:var(--semantic-info);">
-                                [+] Inspecionar Hipóteses Testadas
-                            </button>
-                            <div id="wave-details-${w.wave_id}" style="display:none; margin-top:12px; max-height:300px; overflow-y:auto; background:rgba(0,0,0,0.3); padding:8px; border-radius:4px;">
-                                <div class="text-center text-muted" style="font-size:12px;">Carregando hipóteses...</div>
+                        ${(() => {
+                            let targetVariants = 680;
+                            if (w.goal && w.goal.includes('68x10')) targetVariants = 680;
+                            let pct = Math.min(100, Math.round(((w.total_tests || 0) / targetVariants) * 100));
+                            if (w.status === 'COMPLETED') pct = 100;
+                            let pColor = pct >= 100 ? "#10b981" : (pct > 0 ? "#8b5cf6" : "#4b5563");
+                            return `
+                            <div style="margin-top:16px;">
+                                <div style="display:flex; justify-content:space-between; font-size:11px; color:#aaa; margin-bottom:4px;">
+                                    <span>Progresso da Onda (Escopo do Contrato)</span>
+                                    <span style="color:${pColor}; font-weight:bold;">${pct}%</span>
+                                </div>
+                                <div style="width: 100%; background: rgba(0,0,0,0.4); height: 6px; border-radius: 3px; overflow: hidden; border: 1px solid #333;">
+                                    <div style="height: 100%; width: ${pct}%; background: ${pColor}; transition: width 0.5s ease; box-shadow: 0 0 8px ${pColor};"></div>
+                                </div>
                             </div>
+                            `;
+                        })()}
+                        
+                        <div style="margin-top:16px; font-size:12px; color:var(--text-muted); text-align:center; padding: 8px; background: rgba(0,0,0,0.2); cursor:pointer; border-radius: 4px;" onclick="toggleWaveDetails(${w.wave_id})">
+                            [+] Inspecionar Hipóteses Testadas
                         </div>
+                        <div id="wave-details-${w.wave_id}" style="display:none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #333;"></div>
                     </div>`;
                     }).join('');
                 };

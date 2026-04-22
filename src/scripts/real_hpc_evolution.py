@@ -128,7 +128,7 @@ def run_physical_hpc():
                     dplus_payload = "Nenhuma falha de execução registrada na Reality Network (Sem OOS Deviation)."
                     try:
                         dplus_rows = session.execute(text(
-                            "SELECT preco_signal, preco_execucao, is_missed, gap_reason FROM ops.execution_reality_vs_signal WHERE asset = :a ORDER BY id DESC LIMIT 5"
+                            "SELECT signal_entry_price, real_entry_price, is_missed, execution_gap_reason FROM ops.execution_reality_vs_signal WHERE target_asset = :a ORDER BY id DESC LIMIT 5"
                         ), {"a": asset}).fetchall()
                         if dplus_rows and len(dplus_rows) > 0:
                             dplus_list = []
