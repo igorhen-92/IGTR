@@ -48,6 +48,17 @@ class SetupVersion(Base, TimestampMixin):
     rules_json: Mapped[Optional[dict]] = mapped_column(JSON)
     weights_json: Mapped[Optional[dict]] = mapped_column(JSON)
     veto_rules_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    
+    # Setup Governance Fields
+    owner: Mapped[Optional[str]] = mapped_column(String(100))
+    entry_logic: Mapped[Optional[str]] = mapped_column(String(1000))
+    exit_logic: Mapped[Optional[str]] = mapped_column(String(1000))
+    maintenance_logic: Mapped[Optional[str]] = mapped_column(String(1000))
+    target_regimes: Mapped[Optional[str]] = mapped_column(String(500))
+    forbidden_regimes: Mapped[Optional[str]] = mapped_column(String(500))
+    identified_risks: Mapped[Optional[str]] = mapped_column(String(1000))
+    libraries_used_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    execution_order: Mapped[Optional[str]] = mapped_column(String(200))
 
 class SetupRadarBinding(Base, TimestampMixin):
     """Vincula setups aos radares de dados."""
@@ -167,6 +178,13 @@ class AIRequestLog(Base, TimestampMixin):
     proposed_hypothesis: Mapped[Optional[str]] = mapped_column(String(1000))
     risk_flags_json: Mapped[Optional[dict]] = mapped_column(JSON)
     
+    # Strict Auditing Expansion
+    layer: Mapped[Optional[str]] = mapped_column(String(100))
+    resumo_do_payload: Mapped[Optional[str]] = mapped_column(String(2000))
+    resumo_da_analise_feita: Mapped[Optional[str]] = mapped_column(String(2000))
+    risco_apontado: Mapped[Optional[str]] = mapped_column(String(1000))
+    criterio_de_descarte: Mapped[Optional[str]] = mapped_column(String(1000))
+    
     # Fallback & Health
     fallback_occurred: Mapped[bool] = mapped_column(Boolean, default=False)
     fallback_reason: Mapped[Optional[str]] = mapped_column(String(500))
@@ -205,3 +223,50 @@ class EvolutionHypothesis(Base, TimestampMixin):
     proposed_mutation: Mapped[str] = mapped_column(String(2000))
     mutation_reason: Mapped[str] = mapped_column(String(2000))
     delta_result_json: Mapped[Optional[dict]] = mapped_column(JSON)
+
+class EvolutionMutation(Base, TimestampMixin):
+    __tablename__ = "evolution_mutations"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    hypothesis_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_hypotheses.id"))
+    field_mutated: Mapped[str] = mapped_column(String(100))
+    value_before: Mapped[Optional[str]] = mapped_column(String(500))
+    value_after: Mapped[Optional[str]] = mapped_column(String(500))
+    rationale: Mapped[str] = mapped_column(String(1000))
+
+class EvolutionVariantReview(Base, TimestampMixin):
+    __tablename__ = "evolution_variant_reviews"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"))
+    review_notes: Mapped[str] = mapped_column(String(2000))
+    reviewer_type: Mapped[str] = mapped_column(String(50), default="AI") # AI or HUMAN
+    verdict: Mapped[str] = mapped_column(String(50))
+
+class EvolutionMetricDelta(Base, TimestampMixin):
+    __tablename__ = "evolution_metric_deltas"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"))
+    metric_name: Mapped[str] = mapped_column(String(100))
+    baseline_value: Mapped[float] = mapped_column(Float)
+    variant_value: Mapped[float] = mapped_column(Float)
+    delta_pct: Mapped[float] = mapped_column(Float)
+
+class EvolutionRejection(Base, TimestampMixin):
+    __tablename__ = "evolution_rejections"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"))
+    rejection_stage: Mapped[str] = mapped_column(String(50)) # e.g. PHASE_3_LAB, PHASE_4_COMITEE
+    rejection_reason: Mapped[str] = mapped_column(String(2000))
+    hard_limit_breached: Mapped[Optional[str]] = mapped_column(String(100))
+
+class EvolutionPromotion(Base, TimestampMixin):
+    __tablename__ = "evolution_promotions"
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quant.evolution_variants.id"))
+    promoted_to_setup_id: Mapped[Optional[int]] = mapped_column(Integer)
+    promotion_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
+    promoted_by: Mapped[str] = mapped_column(String(100))

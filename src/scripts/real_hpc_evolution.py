@@ -293,19 +293,65 @@ def run_physical_hpc():
                     rejection_reason=rejection_reason
                 )
                 session.add(v)
+                session.add(v)
                 session.commit()
 
+                # Granularidade das Novas Tabelas MODO INSTITUCIONAL (Exigência 4)
+                from src.models.setups import EvolutionHypothesis, EvolutionRejection, EvolutionPromotion, EvolutionVariantReview, EvolutionMetricDelta, EvolutionMutation
+                
+                # 1. Delta Metrics Completo
+                if metrics:
+                    try:
+                        md = EvolutionMetricDelta(
+                            variant_id=v.id, metric_name="net_profit",
+                            baseline_value=bench_profit, variant_value=net_profit,
+                            delta_pct=((net_profit - bench_profit)/bench_profit)*100 if bench_profit>0 else 0
+                        )
+                        session.add(md)
+                    except: pass
+
+                # 2. Rejections vs Promotions Histórico Pleno
+                if rejection_reason:
+                    rj = EvolutionRejection(
+                        variant_id=v.id, rejection_stage="PHASE_4_COMITEE" if net_profit < bench_profit else "PHASE_3_LAB",
+                        rejection_reason=rejection_reason, hard_limit_breached="NetProfit < Bench OR Failed Trades"
+                    )
+                    session.add(rj)
+                elif promoted:
+                    pr = EvolutionPromotion(
+                        variant_id=v.id, promoted_to_setup_id=None, promotion_snapshot=metrics, promoted_by="SYSTEM_HPC_DPLUS"
+                    )
+                    session.add(pr)
+
+                # 3. Inteligencia AI Auditável via Review Notes
+                if ai_res:
+                    rv = EvolutionVariantReview(
+                        variant_id=v.id, reviewer_type="AI",
+                        verdict=ai_res.get('decisao', 'CONTINUAR'),
+                        review_notes=str(ai_res.get('explicacao', 'Hard Constraint Triggered ou Time-out API'))
+                    )
+                    session.add(rv)
+
+                # 4. Hypothesis e Mutação
                 if ai_res and getattr(v, 'id', None):
-                    from src.models.setups import EvolutionHypothesis
                     h = EvolutionHypothesis(
                         variant_id=v.id,
                         original_hypothesis=f"Benchmark Base PnL R${bench_profit:.2f}",
                         proposed_mutation=str(ai_res.get('mutacao', 'Ajuste Sistêmico D+1 Fallback')),
                         mutation_reason=str(ai_res.get('explicacao', 'Hard Constraint Triggered ou Time-out API')),
-                        delta_metrics=metrics
+                        delta_result_json=metrics
                     )
                     session.add(h)
-                    session.commit()
+                    session.flush() # obtem id
+                    
+                    em = EvolutionMutation(
+                        hypothesis_id=h.id, field_mutated="stop_loss / entry_logic",
+                        value_before="BASELINE_PRE", value_after="AI_MUTATED",
+                        rationale=str(ai_res.get('explicacao', 'Fallback'))[:999]
+                    )
+                    session.add(em)
+                
+                session.commit()
 
                 if 'evidence' in locals():
                     del evidence # reset for next iteration

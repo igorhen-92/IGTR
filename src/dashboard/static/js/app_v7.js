@@ -146,6 +146,84 @@ window.submitNewProduct = async function() {
     } catch(e) { console.error(e); alert('Crash na Inserção'); }
 };
 
+window.exportSetupMetricas = function() {
+    const title = document.getElementById('sdl-title').innerText || "Setup";
+    const grid = document.getElementById('sdl-metrics-grid');
+    if (!grid) return;
+    
+    let csv = "Metrica,Valor,Status\n";
+    grid.querySelectorAll('.kpi-card').forEach(c => {
+        const met = c.querySelector('.label')?.innerText.replace(","," ") || '';
+        const val = c.querySelector('.val')?.innerText.replace(","," ") || '';
+        const cl = c.querySelector('.val')?.className || '';
+        let status = 'UNKNOWN';
+        if(cl.includes('positive')) status = 'GOOD';
+        else if(cl.includes('negative')) status = 'BAD';
+        else if(cl.includes('warning')) status = 'ALERT';
+        else if(cl.includes('info')) status = 'OK';
+        
+        csv += `${met},${val},${status}\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `OOS_${title.replace(' ', '_')}.csv`;
+    a.click();
+};
+
+window.fetchSetupGovernance = async function() {
+    const q = document.getElementById('sdl-search')?.value;
+    if (!q) return;
+
+    try {
+        const res = await fetch('/api/v4/setup/' + q);
+        const data = await res.json();
+
+        if (data.status === 'OK') {
+            const d = data.data;
+            document.getElementById('sdl-body').classList.remove('hidden');
+            
+            document.getElementById('sdl-title').innerText = `${d.nome} (${d.setup_code})`;
+            document.getElementById('sdl-owner').innerText = d.owner || "Orfão";
+            document.getElementById('sdl-status').innerText = `${d.status} | Mode: ${d.mode}`;
+            document.getElementById('sdl-objetivo').innerText = d.objetivo || "--";
+            document.getElementById('sdl-risks').innerText = d.risks || "--";
+            
+            document.getElementById('sdl-entry').innerText = d.entry_logic || "--";
+            document.getElementById('sdl-exit').innerText = d.exit_logic || "--";
+            document.getElementById('sdl-maintenance').innerText = d.maintenance || "--";
+            document.getElementById('sdl-order').innerText = d.execution_order || "--";
+            document.getElementById('sdl-target').innerText = d.target_regimes || "--";
+            document.getElementById('sdl-forbidden').innerText = d.forbidden_regimes || "--";
+
+            // Render 120 Metricas
+            const mgrid = document.getElementById('sdl-metrics-grid');
+            if (mgrid && d.metrics) {
+                let mhtml = '';
+                d.metrics.forEach(m => {
+                    let color = "text-muted";
+                    if (m.status === 'GOOD') color = 'text-positive';
+                    else if (m.status === 'BAD') color = 'text-negative';
+                    else if (m.status === 'ALERT') color = 'text-warning';
+                    else if (m.status === 'BLOCKING') color = 'text-negative font-bold font-mono';
+                    
+                    mhtml += `<div class="kpi-card" style="border:1px solid rgba(255,255,255,0.05); padding:10px;">
+                                <div class="label" style="font-size:10px">${m.metric_name}</div>
+                                <div class="val ${color}" style="font-size:12px">${m.metric_value}</div>
+                              </div>`;
+                });
+                mgrid.innerHTML = mhtml || '<div class="text-muted">Nenhuma métrica dinâmica encontrada.</div>';
+            }
+        } else {
+            alert("Erro na governança: " + data.message);
+        }
+    } catch(e) {
+        alert("Falha de rede ao buscar Drill-Down.");
+        console.error(e);
+    }
+};
+
 window.renderRegistry = async function() {
     const tbody = document.getElementById('registry-tbody');
     if (!tbody) return;

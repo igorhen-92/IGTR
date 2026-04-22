@@ -56,6 +56,7 @@
             <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Produtos</div>
             <div class="nav-item" id="nav-mutations" onclick="window.navigateTo('view-mutations')">Histórico Mutacional</div>
             <div class="nav-item" id="nav-dplus" onclick="window.navigateTo('view-dplus')">Validação de Indicação</div>
+            <div class="nav-item border-l-info" id="nav-setup-drilldown" onclick="window.navigateTo('view-setup-drilldown')" style="color:var(--semantic-info)">Setup Governance</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
@@ -753,6 +754,65 @@
                             <tr><td colspan="7" class="text-center text-muted">Cruzando bancos MFE Ops vs Signal...</td></tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+            
+            <!-- VIEW: SETUP DRILL-DOWN GOVERNANCE -->
+            <div id="view-setup-drilldown" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-info" id="sdl-title">Setup Governance Drill-Down (SOT)</h1>
+                        <div class="subtitle" id="sdl-subtitle">Single Source of Truth para lógicas operacionais, métricas atômicas e donos de produto.</div>
+                    </div>
+                    <div class="flex" style="gap:8px">
+                        <input type="text" id="sdl-search" class="form-input" placeholder="ID ou Código do Setup..." value="WIN_SWING_CORE" style="width:200px">
+                        <button class="btn btn-primary" onclick="window.fetchSetupGovernance()">Load Drill-Down</button>
+                    </div>
+                </div>
+
+                <div id="sdl-body" class="hidden">
+                    <div class="grid-4 mb-4" style="gap:16px;">
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Owner Institucional</div>
+                            <div class="val text-white" id="sdl-owner" style="font-size:16px;">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Status & Frequência</div>
+                            <div class="val text-info" id="sdl-status" style="font-size:16px;">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Objetivo & Fator Alfa</div>
+                            <div class="val text-warning text-xs mt-1" id="sdl-objetivo" style="line-height:1.2">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Identified Risks (Board)</div>
+                            <div class="val text-negative text-xs mt-1" id="sdl-risks" style="line-height:1.2">--</div>
+                        </div>
+                    </div>
+
+                    <!-- LÓGICA E GOVERNANÇA -->
+                    <div class="panel mb-4">
+                        <div class="panel-header text-purple border-b mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1)">LÓGICAS BASE ESTRITAMENTE AUDITADAS (SSOT)</div>
+                        <div class="grid-2" style="gap:16px;">
+                            <div><div class="text-xs text-muted font-bold">ENTRY LOGIC</div><div class="text-sm mt-1" id="sdl-entry">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXIT LOGIC</div><div class="text-sm mt-1" id="sdl-exit">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">MAINTENANCE & TRAILING</div><div class="text-sm mt-1" id="sdl-maintenance">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXECUTION ORDER QUEUE</div><div class="text-sm mt-1 font-mono text-positive" id="sdl-order">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">TARGET REGIMES</div><div class="text-sm mt-1" id="sdl-target">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">FORBIDDEN REGIMES</div><div class="text-sm mt-1 text-negative" id="sdl-forbidden">--</div></div>
+                        </div>
+                    </div>
+
+                    <!-- 120 MÉTRICAS NAVEGÁVEIS -->
+                    <div class="panel">
+                        <div class="flex-space mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px">
+                            <div class="panel-header text-info mb-0">120 Métrica Dinâmicas (OOS Array)</div>
+                            <button class="btn btn-secondary text-xs" onclick="window.exportSetupMetricas()">Exportar Módulos CSV ⬇</button>
+                        </div>
+                        <p class="text-xs text-muted mb-4">Métricas agrupadas lidas diretamente do Pipeline de Inserção da IA OOS, sem mocks no Front-End.</p>
+                        
+                        <div class="grid-3" id="sdl-metrics-grid" style="gap:12px;"></div>
+                    </div>
                 </div>
             </div>
 

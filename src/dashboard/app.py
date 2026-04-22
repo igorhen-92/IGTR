@@ -590,6 +590,46 @@ async def api_create_product(request: Request):
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
 
+@app.get("/api/v4/setup/{setup_id}")
+async def api_get_setup_governance(setup_id: str):
+    """Retorna os metadados complexos de Governança e Métricas para Drill-Down de um Setup."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            row = session.execute(text("""
+                SELECT 
+                    s.setup_code, s.nome, s.tipo, s.objetivo,
+                    sv.version, sv.status, sv.execution_mode,
+                    sv.owner, sv.entry_logic, sv.exit_logic, sv.maintenance_logic, 
+                    sv.target_regimes, sv.forbidden_regimes, sv.identified_risks,
+                    sv.libraries_used_json, sv.execution_order,
+                    (SELECT json_agg(json_build_object('metric_name', sm.metric_name, 'metric_value', sm.metric_value, 'status', sm.metric_status)) 
+                     FROM quant.setup_metrics sm WHERE sm.setup_version_id = sv.id) as metrics
+                FROM quant.setups s
+                JOIN quant.setup_versions sv ON sv.setup_id = s.id
+                WHERE s.setup_code = :sid OR sv.id::text = :sid
+                ORDER BY sv.id DESC LIMIT 1
+            """), {"sid": setup_id}).fetchone()
+            
+            if not row:
+                return JSONResponse(content={"status": "ERROR", "message": "Setup não encontrado na governança."}, status_code=404)
+            
+            data = {
+                "setup_code": row[0], "nome": row[1], "tipo": row[2], "objetivo": row[3],
+                "version": row[4], "status": row[5], "mode": row[6],
+                "owner": row[7], "entry_logic": row[8], "exit_logic": row[9], "maintenance": row[10],
+                "target_regimes": row[11], "forbidden_regimes": row[12], "risks": row[13],
+                "libraries": json.loads(row[14]) if row[14] and isinstance(row[14], str) else (row[14] or {}),
+                "execution_order": row[15],
+                "metrics": row[16] if row[16] else []
+            }
+            return JSONResponse(content={"status": "OK", "data": data})
+    except Exception as e:
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
 @app.get("/api/v4/evolution/hypotheses")
 async def api_get_evolution_hypotheses(setup_id: str = None):
     """Retorna a trilha de hipóteses geradas no tracking de mutações"""
