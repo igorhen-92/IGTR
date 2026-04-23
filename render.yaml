@@ -32,10 +32,12 @@ services:
     env: python
     schedule: "0 17 * * 1-5" # 17:00 dias úteis
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python -m src.core.market_data_updater"
+    startCommand: "python -m src.scripts.continuous_market_updater"
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.0
+      - key: PYTHONPATH
+        value: "."
       - key: DATABASE_URL
         sync: false
 
@@ -44,10 +46,12 @@ services:
     env: python
     schedule: "0 2 * * *" # Diariamente as 2:00
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python src/core/data_retention_manager.py"
+    startCommand: "python -m src.core.data_retention_manager"
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.0
+      - key: PYTHONPATH
+        value: "."
       - key: DATABASE_URL
         sync: false
 
@@ -60,6 +64,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.10.0
+      - key: PYTHONPATH
+        value: "."
       - key: DATABASE_URL
         sync: false
       - key: MAKE_WEBHOOK_URL

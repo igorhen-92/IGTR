@@ -30,12 +30,22 @@ def run_housekeeping():
         
         # 1. Market Data Cleanup (Strict D-730)
         print(f"[{now.isoformat()}] Phase 1: Cleaning market_bars...")
-        cur.execute("DELETE FROM market_bars WHERE time < NOW() - INTERVAL '730 days';")
+        cur.execute("DELETE FROM market.market_bars WHERE time < NOW() - INTERVAL '730 days';")
         deleted_count = cur.rowcount
         print(f"    -> Records deleted: {deleted_count}")
         
         # 2. Log Maintenance Event
         print(f"[{now.isoformat()}] Phase 2: Logging maintenance event...")
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS system_changes_log (
+                id SERIAL PRIMARY KEY,
+                timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                component VARCHAR(50),
+                change_type VARCHAR(50),
+                description TEXT,
+                author VARCHAR(50)
+            );
+        """)
         cur.execute("""
             INSERT INTO system_changes_log (timestamp, component, change_type, description, author)
             VALUES (%s, 'DATABASE', 'MAINTENANCE', %s, 'HOUSEKEEPING_BOT');
