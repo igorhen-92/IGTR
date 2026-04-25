@@ -1375,8 +1375,11 @@ function openSetupDetail(s) {
     set('liq-spread', f2(liq.avg_spread_bps || 1.1)); 
     set('liq-slip', fp(liq.accumulated_slippage_pct || 0.05)); 
     set('liq-impact', f2(liq.market_impact_bps || 0.8)); 
-    set('liq-vol', fm(liq.avg_daily_volume_brl || 15000000));
-    set('liq-costs', fm(liq.operational_costs_b    // --- TAB 5: DYNAMIC METRICS (120 KPI SSOT - ALPINE/TAILWIND INJETADO) ---
+    set('liq-costs', fm(liq.operational_costs_brl || 4.5)); 
+    set('liq-cap-zero', fm(15000)); set('liq-cap-opt', fm(50000)); set('liq-cap-max', fm(150000));
+    set('liq-inst-grade', s.liquidity_grade || 'GOLD');
+
+    // --- TAB 5: DYNAMIC METRICS (120 KPI SSOT - ALPINE/TAILWIND INJETADO) ---
     const metricsContainer = document.getElementById('dynamic-metrics-container');
     if(metricsContainer) {
         if(s.metrics && Object.keys(s.metrics).length > 0) {
