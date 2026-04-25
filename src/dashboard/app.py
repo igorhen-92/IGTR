@@ -1667,7 +1667,7 @@ async def get_evolution_wave_details(wave_id: int):
         db = SovereignDatabaseManager()
         res = []
         with db.get_session() as session:
-            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness, (parameters_json->>'max_drawdown')::float as mdd FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
+            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness, net_profit, rejection_reason FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
             for v in variants:
                 params = v[2]
                 if isinstance(params, str):
@@ -1680,6 +1680,25 @@ async def get_evolution_wave_details(wave_id: int):
                 if v[5]: status_calc = "PROMOTED_TOP5"
                 elif v[4]: status_calc = "SHORTLISTED"
                 
+                metrics = params.get('metrics', {})
+                perf = metrics.get('performance', metrics) if isinstance(metrics, dict) else metrics
+                v_data = {
+                    "id": v[0],
+                    "variant_name": v[1],
+                    "profit_factor": v[3],
+                    "is_shortlisted": v[4],
+                    "is_promoted": v[5],
+                    "sharpe": v[6],
+                    "robustness": v[7],
+                    "net_profit": v[8],
+                    "rejection_reason": v[9],
+                    "asset": params.get('asset', 'UNKNOWN'),
+                    "layer": params.get('layer', 'UNKNOWN_PHASE'),
+                    "max_drawdown": perf.get('max_drawdown', 0.0),
+                    "winrate": perf.get('winrate', 0.0),
+                    "status": status_calc
+                }
+                res.append(v_data)
                 dsr = float(v[6] or 0)
                 pbo = float(v[7] or 0)
                 mdd = float(v[8] or 0)

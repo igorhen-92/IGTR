@@ -173,8 +173,8 @@ def process_variant(asset, variant_idx, wave_id, phase, hdf5_file):
 
 def run_physical_hpc():
     print("==================================================", flush=True)
-    print(">>> MULTI-THREAD HPC EVOLUTION SWARM (4 PHASES)", flush=True)
-    print(">>> PARALELISMO ATIVADO (MAX_WORKERS=20)", flush=True)
+    print(f">>> MULTI-PROCESS HPC EVOLUTION SWARM (4 PHASES)", flush=True)
+    print(f">>> PARALELISMO FISICO ATIVADO (MAX_WORKERS={os.cpu_count() or 4})", flush=True)
     print("==================================================", flush=True)
     
     hdf5_file = "src/dashboard/data/market_ticks_base_2Y.hdf5"
@@ -193,7 +193,7 @@ def run_physical_hpc():
     for phase in range(1, 5):
         print(f"\n[SWARM] INIT PHASE {phase}/4 IN PARALLEL...", flush=True)
         tasks = []
-        with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=os.cpu_count() or 4) as executor:
             for asset in all_assets:
                 for variant_idx in range(1, 11):
                     tasks.append(executor.submit(process_variant, asset, variant_idx, wave_id, phase, hdf5_file))

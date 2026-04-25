@@ -668,31 +668,29 @@ window.toggleWaveDetails = async function(wave_id) {
                     }
                     
                     vList.innerHTML = filtered.map(v => {
-                        let color = "var(--text-muted)";
-                        if (v.status === "PROMOTED_TOP5") color = "var(--semantic-positive)";
-                        else if (v.status === "SHORTLISTED") color = "var(--semantic-warning)";
-                        else if (v.status === "DISCARDED") color = "var(--semantic-negative)";
+                        let colorBorder = "#3f3f46";
+                        let bgClass = "bg-black/40";
+                        if (v.status === "PROMOTED_TOP5") { colorBorder = "#10b981"; bgClass = "bg-emerald-500/10"; }
+                        else if (v.status === "SHORTLISTED") { colorBorder = "#3b82f6"; bgClass = "bg-blue-500/10"; }
+                        else { colorBorder = "#e11d48"; }
                         
+                        let rejText = v.rejection_reason ? `<span class="text-[10px] text-rose-400 font-mono mt-1 font-bold">Bloqueio: ${v.rejection_reason}</span>` : '';
+                        let pnlText = v.net_profit ? `R$ ${Number(v.net_profit).toLocaleString()}` : '--';
+                        let wrText = v.winrate ? `${(Number(v.winrate)*100).toFixed(1)}%` : '--';
+
                         return `
-                        <div style="border-left: 3px solid ${color}; padding-left: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.02); padding-top:4px; padding-bottom:4px; padding-right:4px;">
-                            <div style="display:flex; justify-content:space-between; font-size:12px;">
-                                <strong class="text-purple">${v.variant_name}</strong>
-                                <span style="color:${color}; font-weight:bold;">${v.status}</span>
-                            </div>
-                            <div style="font-size:11px; color:var(--text-secondary); font-family:monospace; margin-top:4px;">
-                                Hipótese: ${v.hypothesis_summary}
-                            </div>
-                            <div style="display:flex; gap: 12px; margin-top: 4px; font-size: 10px; flex-wrap:wrap;">
-                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PF: <strong class="text-info">${Number(v.profit_factor).toFixed(2)}</strong></span>
-                                <span style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">PBO: <strong class="${v.pbo > 0.4 ? 'text-negative' : 'text-positive'}">${Number(v.pbo*100).toFixed(1)}%</strong></span>
-                                <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--semantic-purple); color:var(--semantic-purple); padding: 2px 6px; border-radius: 4px;">ANÁLISE DE OVERFITTING (DSR): <strong>${Number(v.dsr).toFixed(2)}</strong></span>
-                                <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--semantic-warning); color:var(--semantic-warning); padding: 2px 6px; border-radius: 4px;">EVOLUÇÃO PATRIMONIAL (MDD): <strong>${Number(v.mdd || 0).toFixed(2)}%</strong></span>
-                            </div>
-                            <div style="font-size:11px; color:var(--text-muted); margin-top:4px; border-top: 1px dotted #444; padding-top: 4px;">
-                                Causador OOS: ${v.fail_reason || `Venceu Top 5 com Profit Factor ${v.profit_factor}`}
-                            </div>
-                            <div style="font-size:11px; color:var(--semantic-warning); margin-top:2px; font-weight: bold;">
-                                Next Best Action: [${v.next_action}]
+                        <div style="border-left: 4px solid ${colorBorder}; margin-bottom: 8px; padding: 12px; border-radius: 6px; border-top: 1px solid rgba(255,255,255,0.02); border-right: 1px solid rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.02);" class="${bgClass}">
+                            <div style="display:grid; grid-template-columns: 2fr 1fr; align-items: start; gap: 8px;">
+                                <div>
+                                    <div style="font-size:13px; font-weight:bold; color:var(--text-primary); text-transform:uppercase;">${v.asset} • <span class="text-xs font-mono font-normal text-zinc-400">${v.variant_name}</span></div>
+                                    <div style="font-size:11px; color:var(--text-muted); margin-top: 4px;">Layer Engine: <span class="text-purple uppercase tracking-widest">${v.layer}</span> | Patamar: <span style="color:${colorBorder}; font-weight:bold">${v.status}</span></div>
+                                    ${rejText}
+                                </div>
+                                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 4px; text-align:right;">
+                                    <div class="kpi-box-inline"><span class="text-[9px] text-zinc-500 uppercase tracking-widest">Sharpe</span><span class="text-xs font-bold text-info">${Number(v.sharpe || 0).toFixed(2)}</span></div>
+                                    <div class="kpi-box-inline"><span class="text-[9px] text-zinc-500 uppercase tracking-widest">WinRate</span><span class="text-xs font-bold text-zinc-300">${wrText}</span></div>
+                                    <div class="kpi-box-inline" style="grid-column: span 2"><span class="text-[9px] text-zinc-500 uppercase tracking-widest">Net Profit Real (R$)</span><span class="text-sm font-bold ${v.net_profit > 0 ? 'text-positive' : 'text-negative'}">${pnlText}</span></div>
+                                </div>
                             </div>
                         </div>
                         `;
