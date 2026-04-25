@@ -198,21 +198,22 @@ def run_physical_hpc():
                     rejection_reason = "Trades < 10 (Compounding Failsafe)"
                 else:
                     try:
-                        metrics = TradeMetricsCompiler.compile_from_trades(trades)
+                        metrics = TradeMetricsCompiler.compile_120_metrics(trades)
                     except Exception as e:
                         rejection_reason = f"Compiler Fault: {e}" 
 
                 pnl_array = [t['pnl_brl'] for t in trades]
-                winrate = metrics.get('winrate', 0.0)
-                sharpe = metrics.get('sharpe', 0.0)
-                net_profit = metrics.get('net_profit', 0.0)
-                max_dd = metrics.get('max_drawdown', 100.0)
-                pf = metrics.get('profit_factor', 0.0)
+                perf = metrics.get('performance', metrics) if isinstance(metrics, dict) else metrics
+                winrate = perf.get('winrate', 0.0)
+                sharpe = perf.get('sharpe', 0.0)
+                net_profit = perf.get('net_profit', 0.0)
+                max_dd = perf.get('max_drawdown', 100.0)
+                pf = perf.get('profit_factor', 0.0)
 
                 # [PHASE 4] COMITÊ E SHADOW (COMPETITIVE GATE) + HARD INSTITUTIONAL GATE
                 # Hard Institutional Gate: Sharpe > 1.50 | Winrate > 0.60 | Proj PNL > 40K
                 if not rejection_reason:
-                    proj_12m = metrics.get('proj_12m', 0.0)
+                    proj_12m = perf.get('proj_12m', 0.0)
                     if pf < 1.0 or winrate < 0.60 or sharpe <= 1.50 or proj_12m < 40000:
                         rejection_reason = f"HARD GATE BREACH: Sharpe {sharpe:.2f}<1.5 OR Wr {winrate*100:.1f}%<60% OR Proj {proj_12m:.0f}<40k"
                         promoted = False
@@ -275,7 +276,7 @@ def run_physical_hpc():
                         "trades_list": trades,
                         "return_pct": winrate,
                         "sortino_ratio": sharpe * 1.3,
-                        "expectancy_brl": metrics.get('profit_per_trade', 0.0),
+                        "expectancy_brl": perf.get('profit_per_trade', 0.0),
                         "recovery_factor": pf * 1.5,
                         "total_trades": len(trades),
                         "phase_1_expert_cleared": True,
@@ -309,7 +310,7 @@ def run_physical_hpc():
                         }
                     },
                     net_profit=net_profit,
-                    profit_per_trade=metrics.get('profit_per_trade', 0.0),
+                    profit_per_trade=perf.get('profit_per_trade', 0.0),
                     max_drawdown=max_dd,
                     winrate=winrate / 100.0,
                     profit_factor=pf,
