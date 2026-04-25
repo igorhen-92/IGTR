@@ -1,0 +1,1993 @@
+IGTR — PRD + BLUEPRINT EXECUTIVO UNIFICADO FINAL V1
+DOCUMENTO-MÃE CONSOLIDADO
+
+NOTA DE ESTRUTURA
+Parte I = PRD Unificado
+Parte II = Blueprint Executivo Unificado Detalhado
+Este documento consolida as definições estratégicas, funcionais, arquiteturais, operacionais, de governança, evolução, evidência, homologação e produção do IGTR.
+
+============================================================
+PARTE I — PRD UNIFICADO
+============================================================
+
+IGTR — PRD UNIFICADO + DIRETRIZES EXECUTIVAS
+VERSAO: 1.1
+STATUS: DOCUMENTO-MAE DE PRODUTO PARA CONSOLIDAR MASTER BLUEPRINT + BLUEPRINT UNIVERSAL + BLUEPRINT ARCH + DIRETIVAS OPERACIONAIS DA THREAD
+
+====================================================================
+0. FINALIDADE DO DOCUMENTO
+====================================================================
+
+Este documento unifica, em uma unica fonte principal de leitura, tudo o que o projeto vinha espalhando entre multiplos blueprints, contratos, prompts e diretrizes executivas.
+
+Objetivos deste documento:
+1. eliminar ambiguidades e contradicoes entre documentos;
+2. consolidar o PRD institucional do IGTR;
+3. transformar o PRD na leitura principal do projeto;
+4. servir como base para o Blueprint Executivo Unificado na etapa seguinte;
+5. reduzir a fragmentacao mental e operacional do projeto;
+6. reforcar os principios de confiabilidade, evidencia, governanca, readiness e operacao 24/7.
+
+Este documento nao substitui a exigencia de contratos formais, tabelas, testes, health checks, readiness gates e evidencia vinculada. Ele organiza o produto, as regras de negocio, os produtos do IGTR, os papeis do Render, os contratos de setup, os contratos de evolucao, os agentes de desenvolvimento e os gaps a fechar.
+
+====================================================================
+1. PRINCIPIOS MESTRES
+====================================================================
+
+1.1. O IGTR e uma plataforma institucional de inteligencia operacional de mercado.
+1.2. O Render e o centro soberano do sistema.
+1.3. O Postgres no Render e a unica fonte oficial de verdade.
+1.4. O cockpit/dashboard e a interface principal do sistema.
+1.5. O shell nunca e a interface principal.
+1.6. Todo o sistema deve ficar online no Render, exceto o processamento pesado de evolucao de setups.
+1.7. O processamento pesado local e apenas um executor subordinado ao Render.
+1.8. Sem SQL, sem log, sem endpoint, sem tela, sem teste e sem evidencia, nao existe.
+1.9. Sem market data real, nenhum setup novo existe.
+1.10. Sem callback para o Render, o processamento pesado local nao existe institucionalmente.
+1.11. Sem D+1 e sem comparacao com realidade, o sistema nao aprende.
+1.12. Sem contratos formais, a complexidade vira improvisacao.
+1.13. Sem readiness e rollback, nenhuma mudanca pode ser promovida com seguranca.
+1.14. Sem SSOT estrito, o projeto degenera em artefatos concorrentes.
+1.15. Sem governanca, agentes, IA e automacao so amplificam confusao.
+
+====================================================================
+2. O QUE E O IGTR
+====================================================================
+
+O IGTR e uma plataforma proprietaria de inteligencia de trading orientada a produtos de indicacao e, futuramente, outros formatos de produtos operacionais de mercado.
+
+O que o IGTR faz:
+- le market data;
+- gera sinais estruturados;
+- interpreta contexto;
+- mede qualidade esperada do trade;
+- decide se a indicacao faz sentido;
+- aplica risco, parametros e regras operacionais;
+- envia indicacoes e relatorios;
+- acompanha a realidade da indicacao;
+- registra evidencias;
+- roda D+1;
+- evolui setups em ciclos formais;
+- promove, congela, rebaixa ou descarta setups com base em evidencias.
+
+O que o IGTR nao e:
+- nao e apenas um script Pine;
+- nao e apenas um scanner;
+- nao e apenas um dashboard;
+- nao e apenas uma automacao Telegram;
+- nao e apenas um sistema de backtest;
+- nao e uma colecao de setups sem governanca.
+
+====================================================================
+3. PROPOSTA DE VALOR
+====================================================================
+
+3.1. Valor central
+Transformar dados de mercado em indicacoes auditaveis, explicaveis, disciplinadas e governadas.
+
+3.2. Diferenciais desejados
+- separar oportunidade, contexto, qualidade, decisao, risco, execucao, saida e registros;
+- operar com governanca institucional e nao por improviso;
+- suportar multiplos produtos e multiplos tipos de setup;
+- aprender com a realidade e nao apenas com backtest;
+- permitir evolucao assistida por IA sem perder controle;
+- oferecer cockpit operacional, D+1 e trilha de evidencia.
+
+3.3. Diferenciais que devem superar o Pine legado
+- maior separacao semantica entre bibliotecas;
+- maior robustez estatistica;
+- overfit control institucionalizado;
+- D+1 e edge previsto vs realizado;
+- setup docs profundos;
+- promotion gates duros;
+- multiplos produtos;
+- operacao 24/7 no Render;
+- agentes de desenvolvimento/homologacao governados.
+
+====================================================================
+4. PRODUTOS DO IGTR
+====================================================================
+
+4.1. Definicao de produto
+Um produto do IGTR e uma familia operacional de indicacao ou de decisao, com regras proprias de mercado, capital, recorrencia, setups ativos, politica de risco, politica de relatorio, politica de D+1 e gates de promocao.
+
+4.2. Entidade formal Product
+Todo produto deve possuir:
+- product_id
+- nome oficial
+- descricao executiva
+- owner
+- status: draft / lab / prod / archived
+- mercado / exchange
+- moeda base
+- tipo do trade
+- subtipo/caracteristica adicional
+- horizonte operacional
+- capital inicial
+- capital minimo operacional
+- capital simultaneo maximo
+- reinvestimento permitido: sim/nao
+- regra de reinvestimento
+- teto de capital reinvestivel
+- teto por ativo
+- teto por setor
+- teto por correlacao
+- numero maximo de posicoes simultaneas
+- overnight permitido
+- hedge permitido
+- short permitido
+- alavancagem permitida
+- recorrencia do relatorio de indicacao
+- canais de entrega
+- politica de D+1
+- politica de promocao de setup
+- politica de congelamento
+- setup types permitidos
+- bibliotecas obrigatorias
+- metricas obrigatorias
+- thresholds de risco
+- thresholds de promocao
+- politica de capital do produto
+- politica de acumulacao e reinvestimento
+- politica de simultaneidade de capital
+- politica de capacidade do produto
+- budget maximo de risco agregado
+- budget maximo de tokens/IA por rodada de evolucao
+- status de health do produto
+- ultima revisao
+- evidencias vinculadas
+
+4.2.1. Regra de capital do produto
+A politica de capital do produto e insumo obrigatorio do motor de evolucao.
+Nenhum setup pode ser evoluido, avaliado ou promovido sem considerar:
+- capital inicial do produto
+- possibilidade de acumulacao
+- politica de reinvestimento
+- teto de capital reinvestivel
+- teto de capital simultaneamente exposto
+- numero maximo de posicoes simultaneas
+- limites por ativo / setor / correlacao
+
+A evolucao deve medir como cada setup se comporta sob a politica de capital real do produto.
+Isso significa que:
+- o backtest da variante nao pode ser avaliado de forma “capital-free”;
+- a lista de trades precisa refletir sizing e restricoes do produto;
+- as 120 metricas precisam considerar o contexto de capital do produto;
+- a promocao de setup precisa considerar comportamento sob capital real, nao so qualidade abstrata do sinal.
+
+4.3. Produto inicial
+PRODUTO 1: SWING_TRADE_B3_15K
+- exchange: B3
+- tipo do trade: swing trade
+- subtipo: swing curto com foco em ganhos em 2 a 5 dias
+- capital inicial: 15.000
+- reinvestimento: permitido
+- teto de capital reinvestivel: configuravel por contrato
+- politicas de risco: especificas do produto
+- objetivo: gerar indicacoes auditaveis e acompanhar seu desempenho real
+
+4.4. Produtos futuros previstos
+- swing trade B3 progressivo
+- day trade B3 15k
+- day trade B3 com teto de reinvestimento 40k
+- swing Nasdaq
+- futuros/indices
+- cambio
+- cripto
+- carteiras/model portfolios
+- produtos white-label futuros
+
+====================================================================
+5. CONTRATO DE ATIVACAO DE SETUPS POR PRODUTO
+====================================================================
+
+Todo produto deve controlar explicitamente quais setups estao ativos.
+
+Campos e regras:
+- product_id
+- setup_type_id
+- setup_instance_id
+- setup_version_id
+- ativo alvo
+- ativo para o produto: true/false
+- setup ativo para o produto: true/false
+- modo: shadow / lab / prod / off
+- data de ativacao
+- data de desativacao
+- owner da ativacao
+- justificativa
+- recorrencia de indicacao
+- politica de monitoramento
+- politica D+1
+- policy de reavaliacao
+
+Regra central:
+Todo setup ativo em um produto deve gerar indicacoes conforme o contrato do produto e depois ser confrontado com a realidade para alimentar o D+1 e a evolucao.
+
+Exemplo operacional:
+Se no produto SWING_TRADE_B3_15K forem ativados 68 ativos, com o melhor setup elegivel de cada ativo, o produto deve:
+- respeitar limites de recorrencia;
+- respeitar capital e simultaneidade;
+- respeitar risco e filtros do produto;
+- emitir indicacoes dentro do relatorio do produto;
+- acompanhar no D+1 o que aconteceu;
+- usar esse resultado como insumo da evolucao.
+
+====================================================================
+6. REPORT-AS-CONFIGURATION POR PRODUTO
+====================================================================
+
+Cada produto deve possuir um contrato de relatorio de indicacao configuravel.
+
+Campos minimos:
+- report_policy_id
+- product_id
+- recorrencia: diaria / intradiaria / semanal / sob evento
+- horarios de disparo
+- timezone
+- canal: Telegram / Make / Email / dashboard only / futuro app
+- formato: executivo / operacional / tecnico / completo
+- conteudo habilitado:
+  - setups ativos
+  - novas indicacoes
+  - mudancas de status
+  - ranking
+  - carteira sugerida
+  - alertas de risco
+  - incidentes
+  - resumo D+1
+- destinatarios
+- retries
+- escalonamento
+- versao do template
+- owner
+
+Regra:
+O relatorio deve ser produzido pelo Render de acordo com o contrato do produto.
+
+====================================================================
+7. TIPOS DE SETUP E GOVERNANCA MULTIPRODUTO
+====================================================================
+
+O sistema nao pode nascer preso a um unico projeto ou a um unico tipo de trade.
+
+7.1. Distincao obrigatoria
+- setup_type = categoria logica (swing, day trade, reversal, trend following, etc.)
+- setup_instance = instancia concreta
+- setup_version = versao governada
+- setup_policy = regras formais do setup
+
+7.2. Cada setup_type deve possuir
+- nome oficial
+- objetivo
+- mercado
+- timeframe
+- horizonte operacional
+- bibliotecas obrigatorias
+- metricas obrigatorias
+- regimes suportados
+- politica de saida
+- politica de sizing
+- owner
+- status
+
+7.3. Setup Governance obrigatorio
+Nenhum setup opera sem:
+- setup_id
+- nome oficial
+- versao
+- owner
+- status
+- objetivo
+- caracteristicas
+- parametros
+- logica de entrada
+- logica de saida
+- manutencao
+- regimes alvo
+- regimes proibidos
+- riscos
+- falhas conhecidas
+- metricas principais
+- bibliotecas utilizadas
+- versoes das bibliotecas
+- interacao com cada biblioteca
+- ordem de execucao
+- evidencias associadas
+
+====================================================================
+8. DOCUMENTACAO DO SETUP
+====================================================================
+
+Cada setup deve possuir um documento navegavel e um endpoint proprio no cockpit.
+
+Se a documentacao nao estiver completa, o setup nao pode ser considerado pronto.
+
+Conteudo obrigatorio:
+1. Identidade e lineage
+2. Objetivo estrategico
+3. Hipotese central
+4. Edge teorico
+5. Ambiente favorecido
+6. Ambiente proibido
+7. Capital alvo
+8. Restricoes
+9. Ordem das bibliotecas
+10. Mapa de integracao com cada biblioteca
+11. Funcoes usadas por biblioteca
+12. Parametros usados em cada funcao
+13. Origem de cada parametro
+14. Output produzido por cada biblioteca
+15. Como o output alimenta a biblioteca seguinte
+16. Fragilidades conhecidas
+17. Riscos
+18. Regimes alvo/proibidos
+19. Politica de entrada
+20. Politica de risco
+21. Politica de sizing
+22. Politica de manutencao
+23. Politica de saida
+24. Evidencias associadas
+25. Compliance check
+26. Ultima revisao
+27. Ultimo teste
+28. Ultimo incidente
+29. Ultimo parecer da diretoria
+
+====================================================================
+9. ARQUITETURA UNIVERSAL DE BIBLIOTECAS
+====================================================================
+
+A ordem canonica do sistema deve respeitar os blueprints.
+
+9.1. Ordem detalhada
+1. AdaptadorMercadoPro
+2. PerfilEstrategiaPro
+3. SinaisPro
+4. MacroContextoPro
+5. ContextoGrupoPro
+6. ContextoPro
+7. QualidadePro
+8. AvaliacaoPro
+9. PoliticaRiscoPro
+10. PoliticaParametrosPro
+11. ExecucaoPro
+12. SaidasPro
+13. RegistrosPro
+14. Labs (RobustezPro, OverfitPro, AblationPro, PesquisaPro, AtribuicaoPro, ValidPoliticaPro)
+15. Catálogo e Publicação (RegistroSetupsPro, PoliticaMetricasPro, PoliticaPublicacaoPro, PublicacaoPro)
+
+9.2. Ordem simplificada operacional
+1. dados / ingestao
+2. regime + contexto
+3. sinais-base
+4. interacao de sinais
+5. avaliacao do setup
+6. risco / policy
+7. alocacao
+8. execucao / saida / auditoria / registros
+
+9.3. Regra inviolavel
+Nenhum setup pode pular etapa.
+Nenhum trade pode existir sem passar pela ordem obrigatoria.
+
+====================================================================
+10. MAPA DE TRANSFORMACAO DO PINE LEGADO
+====================================================================
+
+10.1. EntradaPro
+- manter como patrimonio intelectual
+- os 19 sinais devem ser preservados dentro de SinaisPro
+- deixar de ser apenas funcoes Pine e virar taxonomia estruturada de oportunidade
+
+10.2. ContextoPro
+- desmembrar em MacroContextoPro, ContextoGrupoPro e ContextoPro
+- manter o que o legado faz bem: tendencia, volatilidade, liquidez, momentum, estrutura, sessao, choques, MTF e regime
+
+10.3. FiltrosPro
+- deixar de ser biblioteca solta
+- virar subcamada de penalidade suave dentro de QualidadePro ou adapters especificos
+
+10.4. ScoringPro
+- preservar bucket engine, telemetry EV e premium candidate como ideias
+- dividir em QualidadePro + consumo por PoliticaMetricasPro + ganchos em Overfit/Robustez
+
+10.5. AvaliadorPro
+- base de AvaliacaoPro
+- preservar permitir/exploratorio/premiumCandidate/sizeMultSug/riskMaxEfetivoBRL
+- tornar mais puro e explicavel
+
+10.6. ExecManagerPro + ManutencaoPro
+- desmembrar em:
+  - PoliticaParametrosPro
+  - ExecucaoPro
+  - SaidasPro
+  - RegistrosPro
+- preservar state machine, legs, kill switches, exit engine e payloads, mas sob fronteiras corretas
+
+====================================================================
+11. CONTRATO DE EVOLUCAO DE SETUPS
+====================================================================
+
+11.1. Regra soberana
+A evolucao nasce no Render-Brain.
+O processamento pesado local apenas executa.
+O Render cria o job, governa, persiste, recebe callback e publica o resultado.
+
+11.2. Escopo padrao
+- 68 ativos quando esse for o universo do produto
+- 10 NOVAS variacoes por ativo em CADA fase
+- 4 fases completas
+- market data real
+- lista de trades real
+- 120 metricas contratuais completas
+- politica de capital do produto aplicada
+- shortlist por fase e shortlist final
+- analise de promocao por fase e analise de promocao final
+- setups eleitos ao final da rodada
+
+11.3. Regra estrutural da rodada
+Cada uma das 4 fases deve reiniciar o ciclo completo de evolucao para todos os 68 ativos.
+Ou seja:
+- Fase 1 gera 10 novas variantes por ativo
+- Fase 2 gera outras 10 novas variantes por ativo a partir do aprendizado acumulado
+- Fase 3 gera outras 10 novas variantes por ativo a partir do aprendizado acumulado
+- Fase 4 gera outras 10 novas variantes por ativo a partir do aprendizado acumulado
+
+Regra central:
+Se uma variante ou setup ja parecer promissor na fase inicial, isso nao encerra a exploracao.
+Ao contrario, suas qualidades identificadas devem ser exploradas nas fases seguintes para tentar encontrar variantes ainda melhores.
+
+11.4. Estrutura obrigatoria de cada fase
+Cada fase deve executar, para todos os 68 ativos:
+1. leitura da documentacao completa do setup base ou variante anterior
+2. leitura da matriz setup x biblioteca x versao x ordem
+3. leitura do market data real
+4. leitura da lista de trades real da etapa anterior
+5. leitura das 120 metricas do setup/variante anterior
+6. leitura da politica de capital do produto
+7. geracao do briefing contratual enxuto
+8. consulta ao LLM para planejamento/refinamento
+9. geracao de 10 novas variantes por ativo
+10. backtest real das 10 variantes
+11. geracao da lista de trades real de cada variante
+12. calculo das 120 metricas de cada variante
+13. calculo de robustez, overfit, Monte Carlo e risk_of_ruin
+14. comparacao contra baseline e contra a fase anterior
+15. analise de promocao por fase
+16. registro das hipoteses, mutacoes, aprovacoes, rejeicoes e proximo passo
+
+11.5. Regra do LLM
+- primario: Gemini Flash
+- fallback: GPT-4 mini
+- LLM nunca promove sozinho
+- LLM propoe; o motor testa; a diretoria e o gate aprovam
+- toda chamada deve ser persistida com request, response, tokens, custo, fallback, motivo, setup_id, variant_id, wave_id, job_id
+- o briefing do LLM deve considerar obrigatoriamente:
+  - documentacao do setup
+  - bibliotecas e ordem de execucao
+  - market data real
+  - lista de trades real
+  - 120 metricas completas
+  - politica de capital do produto
+  - historico da fase anterior
+  - hipoteses testadas e descartadas
+
+11.6. Requisitos obrigatorios por fase
+Cada fase deve conter:
+- hipotese
+- mutacao proposta
+- justificativa
+- risco esperado
+- criterio de descarte
+- teste
+- resultado
+- decisao
+- analise de promocao da fase
+- registro do que funcionou
+- registro do que falhou
+- registro do proximo ajuste sugerido
+
+11.7. Analise de promocao por fase
+Ao final de cada fase, deve existir uma analise formal de promocao, com:
+- variantes elegiveis
+- variantes rejeitadas
+- motivo da rejeicao
+- setup(s) com maior potencial
+- riscos de promocao prematura
+- decisao da diretoria para seguir explorando ou congelar
+
+11.8. Regra de promocao final
+Somente ao fim da Fase 4 a rodada pode produzir:
+- shortlist final
+- setups eleitos
+- candidatos a LAB
+- candidatos a PROD
+
+11.9. Regra de capital e comportamento do setup
+A politica de capital do produto deve alterar o comportamento do setup e da variante.
+Isso deve afetar pelo menos:
+- sizing
+- numero de trades simultaneos
+- filtros de elegibilidade
+- robustez da lista de trades
+- metricas de risco
+- metricas de capacidade
+- metricas de portfolio
+- metricas de degradacao operacional
+
+11.10. Regra de evidencias da rodada
+Cada fase deve produzir evidencias explicitas de:
+- briefing usado
+- modelos chamados
+- 10 variantes geradas por ativo
+- lista de trades
+- 120 metricas
+- deltas contra baseline
+- shortlist da fase
+- pareceres da IA
+- pareceres da diretoria
+- proximo passo sugerido
+
+====================================================================
+12. METRICAS CONTRATUAIS
+====================================================================
+
+12.1. Nucleo minimo
+- net_profit
+- profit_per_trade
+- proj_12m
+- consistency_oos
+- winrate
+- profit_factor
+- max_drawdown
+- sharpe
+- expectancy
+- robustness
+
+12.2. Nucleo avancado
+- sortino
+- cagr
+- trade selection precision
+- regime classification accuracy
+- feature contribution quality
+- library stability score
+- entry win rate
+- entry efficiency
+- mae inicial
+- exit efficiency
+- partial exit quality
+- stop loss quality
+- maintenance event quality
+- regime robustness score
+- composite decision quality
+- out-of-sample degradation
+- parameter fragility score
+- payoff ratio
+- hit rate
+- average holding time
+- exposure efficiency
+- turnover
+- concentration score
+- correlation score
+- MFE
+- MAE
+- MFE/MAE ratio
+- tail loss score
+- regime drift score
+- library drift score
+- monte carlo survivability
+- risk_of_ruin
+- PBO
+- DSR
+- CPCV/CSCV stability
+- edge_concentration_score
+- sector_dependence_score
+- live_edge_preservation_score
+
+12.3. Regra de governanca
+Toda metrica deve ter:
+- nome
+- formula
+- owner
+- source_of_truth
+- frequencia
+- thresholds
+- evidência de calculo
+- uso no cockpit
+- uso no gate
+
+12.4. UI desejada
+- 120 metricas por setup
+- 6 grupos de 20
+- resumo executivo inicial
+- drilldown por metrica
+- export CSV
+- trade list vinculada
+
+12.5. Regra de dependencia da politica de capital
+As 120 metricas do setup devem ser calculadas e interpretadas sob a politica de capital do produto.
+Isso inclui:
+- capital inicial
+- reinvestimento
+- teto simultaneo
+- limite por ativo
+- limite por setor
+- limite por correlacao
+- maximo de posicoes simultaneas
+- capacidade do produto
+
+Sem isso, a metrica e considerada incompleta para fins de evolucao e promocao.
+
+====================================================================
+13. GATE DE PROMOCAO DE SETUPS
+====================================================================
+
+13.1. Gate minimo durissimo
+Nenhum setup pode ser promovido sem:
+- proj_12m > 40.000
+- sharpe > 1.5
+- winrate > 60%
+
+13.2. Gates adicionais recomendados
+- consistency_oos minima
+- robustness minima
+- max_drawdown abaixo do limite do produto
+- risk_of_ruin abaixo do limite
+- PBO abaixo do limite
+- DSR acima do limite
+- documentacao completa
+- 120 metricas calculadas
+- D+1 ativo
+- evidencias completas no Render
+
+13.3. Reavaliacao retroativa
+Todos os setups promovidos devem ser reavaliados retroativamente por esse gate.
+
+====================================================================
+14. D+1 E REALIDADE
+====================================================================
+
+14.1. O sistema deve medir o que realmente aconteceu depois da indicacao.
+
+14.2. Persistir:
+- decision_id
+- setup_id
+- ativo
+- regime
+- score
+- trade_box
+- delivery_id
+- timestamp
+- edge previsto
+- edge realizado
+- melhor excursao favoravel
+- pior excursao adversa
+- slippage
+- missed trade
+- false positive
+- context drift
+- regime mismatch
+- parameter overfit
+
+14.3. Usar isso como insumo formal do ciclo de evolucao.
+
+====================================================================
+15. COCKPIT OPERACIONAL
+====================================================================
+
+15.1. Modulos obrigatorios
+- operacao do dia
+- control plane
+- catalogo de produtos
+- catalogo de setup types
+- catalogo de setups
+- setup documentation viewer
+- metrics viewer
+- trade list viewer
+- mesa de evolucao
+- shortlist
+- setups eleitos
+- D+1
+- incidentes
+- health
+- evidence registry
+- release / homologacao / promote / rollback
+
+15.2. O cockpit deve dizer claramente:
+- o que esta rodando
+- o que travou
+- o que concluiu
+- o que foi reprovado
+- o que melhorou
+- o que piorou
+- qual proxima acao sugerida
+
+====================================================================
+16. RENDER — CENTRO VIVO
+====================================================================
+
+16.1. Online no Render
+- web
+- control brain
+- worker
+- cron jobs
+- postgres soberano
+- redis
+- observabilidade
+- incident manager
+- setup registry
+- product registry
+- metric registry
+- evidence registry
+- D+1 engine
+- AI requests / responses
+- validation / readiness
+- report scheduler
+- delivery orchestrator
+
+16.2. Fora do Render (excecao)
+Somente processamento pesado de evolucao de setups e estudos pesados:
+- backtests extensos
+- Monte Carlo pesado
+- CPCV/CSCV
+- ondas 68 x 10 x 4
+- estudos intensivos de overfit
+
+16.3. Regra
+Nada existe institucionalmente fora do Render sem job_id, heartbeat, callback, persistencia e visibilidade no dashboard.
+
+====================================================================
+17. AGENTES DE DESENVOLVIMENTO / HOMOLOGACAO
+====================================================================
+
+17.1. Objetivo
+Ajudar a construir, revisar, testar, documentar e homologar o IGTR sem interferir diretamente na producao.
+
+17.2. Regra
+- podem melhorar dev/hml
+- nao podem promover sozinhos para prod
+- nao podem burlar SSOT
+- nao podem alterar contratos soberanos sem gate
+
+17.3. Estrutura sugerida
+Ate 30 agentes por papel:
+- Control Brain de desenvolvimento
+- Planner
+- Reviewer
+- QA/Evidence
+- Release Gate
+- SSOT/Governance Manager
+- Product Architect
+- Setup Governance Agent
+- Setup Doc Agent
+- Metric Registry Agent
+- D+1 Agent
+- Overfit/Robustez Agent
+- Dashboard/Cockpit Agent
+- Product Registry Agent
+- Setup Type Registry Agent
+- Render/Infra Agent
+- Incident/Observability Agent
+- Tests/Readiness Agent
+- Telegram/Make Agent
+- Job Orchestration Agent
+- AI Audit Agent
+- Library Compliance Agent
+- Evolution Contract Agent
+- Portfolio Construction Agent
+- Reality Check Agent
+- ADR/Change Log Agent
+- Cost/Token Audit Agent
+- Data Quality Agent
+- Security/Access Agent
+- Repo Hygiene & Documentation Agent
+
+====================================================================
+18. AGENTE DE LIMPEZA / DOCUMENTACAO / HIGIENE
+====================================================================
+
+18.1. Nome sugerido
+Repository Hygiene & Documentation Agent
+
+18.2. Funcao
+- detectar arquivos mortos
+- detectar duplicidade documental
+- detectar artefatos fora do SSOT
+- detectar docs obsoletos
+- detectar mismatch entre codigo, contrato e documentacao
+- propor limpeza
+- atualizar documentacao processual e produtiva a cada mudanca relevante
+
+18.3. Regra
+Nao apaga direto.
+Fluxo:
+1. identificar candidato a remocao
+2. justificar por que parece sem uso
+3. verificar imports/endpoints/jobs/front/docs
+4. abrir change request
+5. mover para quarentena se aprovado
+6. remover definitivamente so apos gate
+
+18.4. Artefatos obrigatorios
+- unused_files_report
+- documentation_drift_report
+- cleanup_change_request
+- ssot_alignment_report
+- project_inventory
+- documentation_freshness_index
+
+====================================================================
+19. GOVERNANCA E SSOT
+====================================================================
+
+19.1. Arquivos oficiais unicos do sistema
+- task_principal.txt
+- historico_execucao.txt
+- implementation_plan.md
+- walkthrough.md (como relatorio/evidencia)
+- evidence_registry.md ou equivalente unico do sistema
+
+19.2. Regras
+- nada de proliferacao de arquivos concorrentes
+- arquivos devem ficar na raiz do projeto
+- toda atualizacao relevante deve atualizar os artefatos oficiais
+- item nao concluido deve ser carregado para a proxima versao do task
+- sem deixar pendencia perdida no tempo
+- commit hash e push hash devem ser registrados
+- proof de Render deve ser vinculado
+
+====================================================================
+20. HOMOLOGACAO / PROMOCAO / FALLBACK / ROLLBACK
+====================================================================
+
+20.1. O que significa 100% testada
+Uma versao so pode ser considerada 100% testada se tiver:
+- suites criticas aprovadas
+- smoke E2E aprovado
+- validation report gerado
+- data quality aprovada
+- health checks minimos aprovados
+- readiness gates aprovados
+- rollback path testado
+- trilha de mudanca registrada
+- sem veto aberto de QA / Operacoes / Governanca / Producao
+
+20.2. Fluxo
+- agentes constroem em dev/hml
+- sistema gera evidencias
+- diretoria/conselho/release gate aprovam
+- Release Manager promove
+- Rollback Manager reverte se necessario
+
+20.3. Fallback / rollback
+Niveis:
+A. setup/config
+B. release funcional
+C. operacional
+
+20.4. Visual no cockpit
+- Release Center
+- Readiness Card
+- O que melhora nesta versao
+- Diff executivo
+- Fallback plan
+- botoes controlados de promote / canary / rollback / freeze
+
+====================================================================
+21. TESTES E READINESS
+====================================================================
+
+21.1. Testes obrigatorios
+- unitarios
+- integracao
+- ponta a ponta
+- regressao
+- health
+- pipeline diario
+- job orchestration
+- callbacks
+- Telegram/Make
+- D+1
+- cockpit essencial
+- setup governance
+- metric contract
+- auto-healing
+
+21.2. Render readiness
+- URL publica ativa
+- health endpoint 200
+- web ativo
+- worker ativo
+- cron ativo
+- logs reais
+- testes rodando
+- rotina diaria ativa
+- operacao sem dependencia manual recorrente
+
+====================================================================
+22. FRAGILIDADES EXPLICITAS A SANAR
+====================================================================
+
+O documento unificado deve conter um Fragility Register com:
+- fragmentacao documental
+- contratos simplificados demais
+- setup docs incompletos
+- metricas insuficientemente governadas
+- cockpit ainda parcial
+- D+1 ainda incompleto
+- IA com risco de payload pobre
+- evidencias fracas
+- SSOT desalinhado com pratica
+- dependencias manuais excessivas
+- risco de overengineering
+- fragilidade de rollout/rollback
+- fragilidade de testes
+- fragilidade de observabilidade
+
+Cada fragilidade deve ter:
+- descricao
+- impacto
+- severidade
+- owner
+- status
+- evidencia
+- plano de correcao
+
+====================================================================
+23. LENTES DE REVISÃO EXECUTIVA
+====================================================================
+
+23.1. Lente Steve Jobs
+- clareza radical do produto
+- cockpit mais intuitivo
+- menos ruido e mais fluxo
+- foco em experiencia principal impecavel
+
+23.2. Lente Warren Buffett
+- moat real
+- disciplina de capital
+- previsibilidade
+- foco em produtos poucos, claros e rentaveis
+- nao inflar complexidade sem retorno comprovado
+
+23.3. Lente Elon Musk
+- first principles
+- eliminar o que e peso morto
+- automatizar o que e repetitivo
+- identificar gargalo real
+- Render como centro vivo e executor pesado somente onde necessario
+
+====================================================================
+24. O QUE OUTROS PRODUTOS DE MERCADO ENSINAM
+====================================================================
+
+Lições que devemos incorporar sem copiar superficialmente:
+- screeners multifatoriais com drill-down
+- continuidade pesquisa -> backtest -> operacao -> D+1
+- dashboards customizaveis por perfil/produto
+- risk cockpit com what-if e stress
+- alertas e report-as-configuration
+- watchlists/portfolios por produto
+- trilha de IA consultiva, nao decisora
+- auditoria e overfit control como modulo formal
+
+====================================================================
+25. DEFINICAO DE SUCESSO DO PRODUTO
+====================================================================
+
+O IGTR so sera considerado maduro quando:
+- rodar no Render como centro soberano
+- gerar indicacoes uteis e rastreaveis
+- tiver produtos formais
+- tiver setup governance real
+- tiver D+1 e feedback loop vivos
+- tiver evolucao contratual de setups
+- tiver gates de promocao duros
+- tiver cockpit operacional e executivo
+- tiver IA governada e auditavel
+- tiver testes automatizados e readiness formal
+- conseguir evoluir sem perder controle
+
+====================================================================
+26. FECHAMENTO
+====================================================================
+
+Este documento passa a ser a leitura principal de produto.
+A etapa seguinte e incorporar no mesmo arquivo o Blueprint Executivo Unificado, preservando:
+- PRD primeiro
+- Blueprint depois
+
+Este PRD nao autoriza force-go. Ele organiza o projeto, torna o produto inteligivel e explicita o que ainda esta fragil.
+
+============================================================
+PARTE II — BLUEPRINT EXECUTIVO UNIFICADO DETALHADO
+============================================================
+
+IGTR_BLUEPRINT_UNIFICADO_DETALHADO_V1
+
+OBJETIVO
+Unificar integralmente Master Blueprint, Blueprint Universal e Blueprint Arch em um planejamento único de blueprint executivo detalhado, 100% coerente com o PRD unificado e orientado a desenvolvimento saudável, previsível, auditável e sem simplificações indevidas.
+
+PRINCÍPIOS MESTRES
+1. Render é o centro soberano do sistema.
+2. Shell nunca é a interface principal.
+3. Cockpit é interface operacional, executiva e de governança.
+4. Executor pesado local existe apenas para evolução massiva de setups e sempre subordinado ao Render por job_id, heartbeat, callback e persistência.
+5. Sem prova real, não existe.
+6. Sem documentação de setup completa, setup não opera.
+7. Sem D+1 e sem realidade, evolução é incompleta.
+8. Sem SSOT e aderência à skill de governança, nenhuma entrega é aceita.
+9. Sem testes, readiness, rollback e change trace, nada é promovido.
+10. Nenhuma parte do contrato pode ser simplificada.
+
+BLOCO 1 — GESTÃO DOCUMENTAL E GOVERNANÇA OBRIGATÓRIA
+1.1 O projeto deve obedecer integralmente a skill de governança institucional.
+1.2 Devem existir como arquivos oficiais únicos do projeto:
+- task_principal.txt
+- historico_execucao.txt
+- implementation_plan.md
+- walkthrough.md
+- evidence_file oficial
+1.3 Esses arquivos devem permanecer na pasta oficial do projeto.
+1.4 É proibido espalhar versões concorrentes em pastas temporárias, paralelas ou artefatos sem reconciliação.
+1.5 Sempre que o task for atualizado:
+- tudo que não foi concluído deve obrigatoriamente ser carregado para a nova versão do task
+- nada pode “sumir no tempo”
+- toda pendência deve reaparecer até ser fechada com prova
+1.6 Toda mudança relevante deve atualizar:
+- task
+- histórico
+- implementation plan
+- walkthrough/evidência
+- commit hash
+- push hash
+- evidência Render
+1.7 Toda entrega deve ser classificada como:
+- não iniciado
+- em desenvolvimento
+- implementado
+- implementado mas não comprovado
+- parcial
+- bloqueado
+- comprovado
+- em produção
+
+BLOCO 2 — ESTRUTURA GERAL DO SISTEMA
+2.1 Tudo que é operação viva deve ficar online no Render:
+- web app
+- cockpit
+- control brain
+- control plane
+- worker
+- cron
+- postgres soberano
+- redis/estado quente
+- incident manager
+- evidence registry
+- metric registry
+- product registry
+- setup type registry
+- setup registry
+- D+1 engine
+- delivery orchestrator
+- AI audit
+- report scheduler
+2.2 Apenas o processamento pesado de evolução de setups pode rodar fora:
+- backtest farm
+- monte carlo
+- CPCV/CSCV
+- geração massiva de variantes
+2.3 Esse processamento fora sempre deve obedecer:
+- job_id oficial do Render
+- payload oficial vindo do Render
+- heartbeat
+- callback
+- persistência no Postgres do Render
+- reflexo no cockpit
+- trilha de auditoria
+
+BLOCO 3 — PRODUTOS DO IGTR
+3.1 Produto é uma entidade formal do sistema.
+3.2 Cada produto deve ter:
+- product_id
+- nome oficial
+- descrição
+- status
+- owner
+- exchange
+- classe de ativo
+- tipo do trade
+- subtipo/característica
+- capital inicial
+- capital mínimo
+- reinvestimento permitido
+- regra de reinvestimento
+- teto reinvestível
+- teto simultâneo
+- limite por ativo
+- limite por setor
+- limite por correlação
+- posições simultâneas máximas
+- overnight permitido
+- short permitido
+- hedge permitido
+- recorrência do relatório
+- política de D+1
+- política de setup ativo
+- política de promoção
+- política de congelamento/rebaixamento
+- métricas obrigatórias
+- bibliotecas obrigatórias
+- setup types permitidos
+3.3 Produto inicial:
+- Swing Trade B3 15K
+- capital inicial 15k
+- foco 1–5 dias
+- reinvestimento permitido conforme política do produto
+3.4 O sistema deve nascer multiproduto e multimercado.
+
+BLOCO 4 — ATIVAÇÃO DE SETUPS POR PRODUTO
+4.1 Cada produto deve permitir ativação/desativação de setups no cockpit.
+4.2 Deve existir:
+- setup ativo por produto
+- setup ativo por ativo
+- setup type permitido por produto
+- status shadow/lab/prod/off
+4.3 Exemplo:
+- produto Swing Trade B3 15K
+- 68 ativos
+- 1 melhor setup eleito por ativo
+- todos ativados conforme política do produto
+4.4 Todo setup ativo em um produto deve:
+- gerar indicações conforme a política de recorrência
+- respeitar capital e teto do produto
+- respeitar limites simultâneos
+- entrar no ciclo D+1
+- virar insumo da evolução
+
+BLOCO 5 — SETUP TYPES, SETUPS E GOVERNANÇA
+5.1 Deve existir arquitetura formal de:
+- setup_types
+- setup_type_versions
+- setup_type_fields
+- setup_type_validation_rules
+- setup_type_market_bindings
+- setup_type_templates
+- setup_instances
+- setup_versions
+- setup_policies
+5.2 Cada setup deve existir como entidade governada.
+5.3 Cada setup deve ter documentação completa e navegável.
+5.4 Sem setup doc completo, setup não opera.
+5.5 O setup doc deve conter:
+- identidade
+- owner
+- status
+- baseline
+- lineage
+- hipótese central
+- edge teórico
+- produto vinculado
+- ativo/timeframe
+- regimes favoráveis
+- regimes proibidos
+- riscos
+- falhas conhecidas
+- ordem das bibliotecas
+- matriz setup x biblioteca x versão x ordem
+- funções usadas em cada biblioteca
+- parâmetros usados
+- origem dos parâmetros
+- outputs de cada biblioteca
+- como o output alimenta a próxima
+- política de entrada
+- política de saída
+- política de manutenção
+- política de sizing
+- política de risco
+- evidências
+- compliance
+
+BLOCO 6 — ORDEM UNIVERSAL DAS BIBLIOTECAS
+6.1 O blueprint unificado deve consolidar a ordem lógica universal e a ordem operacional final.
+6.2 Ordem de alto nível:
+1. dados / ingestão
+2. regime + contexto
+3. sinais-base
+4. interação de sinais
+5. avaliação do setup
+6. risco / policy
+7. alocação
+8. execução / saída / registros / auditoria
+6.3 Ordem fina obrigatória:
+- AdaptadorMercadoPro
+- PerfilEstrategiaPro
+- SinaisPro
+- MacroContextoPro
+- ContextoGrupoPro
+- ContextoPro
+- QualidadePro
+- AvaliacaoPro
+- PoliticaRiscoPro
+- PoliticaParametrosPro
+- ExecucaoPro
+- SaidasPro
+- RegistrosPro
+- RobustezPro
+- OverfitPro
+- AblationPro
+- PesquisaPro
+- AtribuicaoPro
+- ValidPoliticaPro
+- RegistroSetupsPro
+- PoliticaMetricasPro
+- PoliticaPublicacaoPro
+- PublicacaoPro
+6.4 Nenhuma biblioteca pode misturar papéis.
+6.5 Toda biblioteca precisa de:
+- papel
+- inputs
+- outputs
+- owner
+- versão
+- testes
+- evidência
+- fragilidades
+
+BLOCO 7 — CONTRATO DE EVOLUÇÃO DE SETUPS
+7.1 O contrato de evolução deve considerar:
+- setup doc completo
+- ordem e versão das bibliotecas
+- market data real
+- trade list real
+- 120 métricas
+- política do produto e capital
+- D+1 quando disponível
+7.2 Escopo padrão do produto atual:
+- 68 ativos
+- 4 fases
+- cada fase gera 10 NOVAS variantes por ativo
+- total por rodada = 4 ondas completas de nova exploração
+7.3 A lógica é:
+- se uma variante é muito boa cedo, isso não encerra a exploração;
+- suas qualidades devem ser exploradas nas fases seguintes;
+- cada fase deve produzir novas variantes inspiradas nas melhores características detectadas
+7.4 Cada fase deve:
+1. ler setup base + setup doc + política do produto
+2. ler baseline de métricas
+3. ler market data real
+4. gerar lista de trades real
+5. calcular 120 métricas
+6. montar briefing contratual
+7. enviar para Gemini Flash
+8. fallback para GPT-4 mini se necessário
+9. gerar 10 novas variantes por ativo
+10. backtest real
+11. nova trade list
+12. novo cálculo de 120 métricas
+13. registrar hipótese, mutação, risco, rejeição/aprovação
+14. formar shortlist parcial
+15. alimentar a fase seguinte
+7.5 Ao final da fase 4:
+- shortlist final
+- setups eleitos
+- status LAB
+- candidato a promoção
+7.6 O LLM nunca promove sozinho.
+7.7 O LLM é consultivo; o sistema testa; a diretoria/gates promovem.
+
+BLOCO 8 — 120 MÉTRICAS
+8.1 Todo setup deve ter 120 métricas formais.
+8.2 Devem ser agrupadas em 6 grupos de 20:
+- Performance Absoluta
+- Dinâmica Quantitativa
+- Risco e Drawdown
+- Microestrutura e Eficiência
+- Robustez Analítica
+- Triangulação Real / Execução / D+1
+8.3 Cada métrica deve ter:
+- nome
+- fórmula
+- owner
+- source_of_truth
+- threshold bom/alerta/ruim/bloqueante
+- evidência de cálculo
+- uso no cockpit
+- uso no promotion gate
+8.4 Ao clicar num setup, deve abrir:
+- resumo executivo
+- 120 métricas em 6 abas
+- trade list
+- export CSV
+- setup doc
+- evolução
+- D+1
+
+BLOCO 9 — TRADE LIST E EVIDÊNCIA
+9.1 Todo backtest real deve gerar trade list real.
+9.2 Toda trade list deve estar vinculada a:
+- setup_id
+- setup_version
+- product_id
+- ativo
+- run_id
+- backtest_id
+- wave_id
+- phase
+9.3 Toda métrica deve nascer da trade list ou de dados claramente rastreáveis.
+9.4 Toda lista de trades deve ter visualização e export CSV.
+
+BLOCO 10 — D+1 / REALITY LOOP
+10.1 Todo setup ativo em produto deve emitir indicações futuras.
+10.2 O sistema deve registrar:
+- decision_id
+- setup_id
+- ativo
+- entrada
+- stop
+- alvo
+- sizing
+- regime
+- delivery_id
+- timestamp
+10.3 Depois, o sistema deve medir:
+- executou ou não
+- resultado real
+- slippage
+- missed trade
+- false positive
+- context drift
+- regime mismatch
+- parameter overfit
+10.4 Isso deve alimentar:
+- D+1 review
+- feedback de qualidade
+- evolução das próximas fases
+10.5 D+1 não é relatório lateral; é insumo estrutural de aprendizagem.
+
+BLOCO 11 — GATES DE PROMOÇÃO E REBAIXAMENTO
+11.1 Gate duro mínimo para promoção:
+- proj_12m > 40.000
+- sharpe > 1.5
+- winrate > 60%
+11.2 Regras adicionais recomendadas:
+- consistency_oos mínima
+- robustness mínima
+- max_drawdown abaixo do limite do produto
+- risk_of_ruin abaixo do limite
+- PBO abaixo do limite
+- DSR acima do limite
+- setup doc completo
+- 120 métricas calculadas
+- D+1 ativo
+- sem incidente crítico aberto
+11.3 Deve existir:
+- Promotion Gate Contract
+- Demotion Contract
+- Freeze Contract
+- Rollback de setup/version
+
+BLOCO 12 — IA E AUDITORIA COMPLETA
+12.1 A IA deve ser auditada integralmente.
+12.2 Cada chamada IA deve registrar:
+- ai_request_id
+- provider
+- modelo
+- job_id
+- wave_id
+- phase
+- setup_id
+- variant_id
+- asset
+- payload_hash
+- token_count_in
+- token_count_out
+- token_count_total
+- duration_ms
+- fallback_occurred
+- fallback_reason
+- status
+12.3 Deve também registrar:
+- resumo do payload
+- principais métricas analisadas
+- principais fragilidades analisadas
+- padrões de winners/losers
+- hipótese gerada
+- mutação proposta
+- risco apontado
+- critério de descarte
+12.4 Se o consumo de tokens parecer anormalmente baixo para o volume de análise:
+- abrir incidente
+- investigar payload pobre
+- investigar truncamento excessivo
+- investigar chamada falsa/ocasional
+
+BLOCO 13 — REPORT-AS-CONFIGURATION
+13.1 Cada produto deve ter política de relatório:
+- recorrência
+- horários
+- timezone
+- canais
+- conteúdo
+- formato
+- destinatários
+- retries
+- escalonamento
+13.2 Todo setup ativo no produto deve emitir conforme a política do produto.
+13.3 O relatório deve poder incluir:
+- novas indicações
+- setups ativos
+- mudanças de status
+- shortlist
+- D+1
+- incidentes
+- alertas de risco
+
+BLOCO 14 — COCKPIT
+14.1 O cockpit deve manter o visual principal atual sempre que possível.
+14.2 Ao entrar no setup, o detalhamento deve evoluir para:
+- setup doc completo
+- 120 métricas
+- trade list
+- evolução
+- D+1
+14.3 O cockpit deve ter módulos:
+- Operação do Dia
+- Control Plane
+- Produtos
+- Setup Types
+- Setups
+- Métricas
+- Mesa de Evolução
+- Shortlist
+- D+1
+- Incidentes
+- Health
+- Evidências
+- IA Audit
+- Release / Homologação
+14.4 A mesa de evolução deve mostrar:
+- job_id
+- wave
+- phase
+- progresso
+- heartbeat
+- callback
+- hipótese
+- mutações
+- rejeições
+- shortlist
+- eleitos
+- próximo passo
+
+BLOCO 15 — AGENTES DE DESENVOLVIMENTO / HOMOLOGAÇÃO
+15.1 Faz sentido ter até 30 agentes em dev/hml.
+15.2 Eles não podem alterar produção diretamente.
+15.3 Eles podem:
+- especificar
+- revisar
+- auditar
+- implementar em branch/hml
+- testar
+- gerar evidência
+- recomendar promoção
+15.4 Eles não podem:
+- promover sozinhos
+- burlar SSOT
+- fechar item sem prova
+15.5 Papéis mínimos:
+- Control Brain de Desenvolvimento
+- Planner
+- Reviewer
+- QA/Evidence
+- Release Gate
+- SSOT/Governance Manager
+- Product Architect
+- Setup Governance Agent
+- Setup Doc Agent
+- Metric Registry Agent
+- D+1 Agent
+- Overfit/Robustez Agent
+- Dashboard/Cockpit Agent
+- Product Registry Agent
+- Setup Type Registry Agent
+- Render/Infra Agent
+- Incident/Observability Agent
+- Tests/Readiness Agent
+- Telegram/Make Agent
+- Job Orchestration Agent
+- AI Audit Agent
+- Library Compliance Agent
+- Evolution Contract Agent
+- Portfolio Construction Agent
+- Reality Check Agent
+- ADR/Change Log Agent
+- Cost/Token Audit Agent
+- Data Quality Agent
+- Security/Access Agent
+- Repo Hygiene & Documentation Agent
+
+BLOCO 16 — REPO HYGIENE E DOCUMENTAÇÃO
+16.1 Deve existir um agente de higiene documental e do repositório.
+16.2 Ele nunca apaga direto.
+16.3 Ele deve:
+- identificar arquivos possivelmente mortos
+- identificar docs obsoletos
+- identificar artefatos fora do SSOT
+- abrir change request
+- mover para quarentena quando aprovado
+- só depois permitir remoção
+16.4 Toda atualização relevante deve atualizar documentação processual e produtiva.
+16.5 A documentação do projeto deve estar sempre viva, central e coerente.
+
+BLOCO 17 — CONTRATO DE HOMOLOGAÇÃO / PROMOÇÃO / FALLBACK / ROLLBACK
+17.1 “100% testada” deve significar:
+- suites críticas aprovadas
+- smoke E2E aprovado
+- validation report gerado
+- data quality aprovada
+- health checks aprovados
+- readiness gate aprovado
+- rollback path definido
+- trilha de mudança registrada
+- sem veto aberto de QA/Governança/Operações
+17.2 Fluxo:
+dev -> hml -> canário -> prod
+17.3 Agentes produzem e recomendam; Release Gate aprova.
+17.4 Fallback/rollback em 3 níveis:
+- setup/configuração
+- release funcional
+- operacional
+17.5 Deve existir visual no cockpit:
+- versão candidata
+- ambiente
+- status
+- readiness card
+- o que melhora
+- o que piora
+- riscos residuais
+- diff executivo
+- plano de fallback
+- botão de promover / rollback / congelar
+
+BLOCO 18 — TESTES, HEALTH E READINESS
+18.1 Testes obrigatórios:
+- unitários
+- integração
+- ponta a ponta
+- regressão
+- health
+- rotina diária
+- callbacks
+- Telegram/Make
+- D+1
+- cockpit essencial
+- metric contracts
+- setup governance
+- auto-healing
+18.2 Tudo crítico deve rodar no próprio Render.
+18.3 Toda promoção exige readiness report e validation report.
+
+BLOCO 19 — FRAGILITY REGISTER
+19.1 O blueprint unificado deve listar explicitamente tudo que hoje está frágil.
+19.2 Categorias mínimas:
+- contrato simplificado
+- setup docs incompletos
+- métricas incompletas
+- trade list não exposta
+- hypotheses tracking parcial
+- D+1 insuficiente
+- IA com payload pobre
+- cockpit parcial
+- observabilidade incompleta
+- governança inconsistente
+- testes insuficientes
+- rollout/rollback frágil
+- dependência manual excessiva
+- drift / overfit mal controlados
+19.3 Para cada fragilidade:
+- descrição
+- impacto
+- severidade
+- owner
+- status
+- evidência
+- plano de correção
+
+BLOCO 20 — REALITY ASSURANCE
+20.1 O sistema não pode usar mocks, placeholders ou simulações para parecer pronto.
+20.2 Tudo deve ser sempre baseado em fatos reais.
+20.3 Devem existir contratos formais de:
+- provider data
+- market data quality
+- freshness
+- trade list evidence
+- metric evidence
+- backtest reality
+- D+1 reality
+- execution reality
+- promotion reality gate
+
+BLOCO 21 — CRITÉRIOS DE ACEITE DO BLUEPRINT UNIFICADO
+21.1 O blueprint unificado só será considerado pronto quando:
+- conversar integralmente com o PRD
+- unificar Master + Universal + Arch
+- explicitar tudo que está funcionando mal
+- fechar o fluxo de produto, setup, evolução, D+1, IA, cockpit, Render, agentes, testes e SSOT
+- impedir simplificações futuras
+21.2 Nenhum item pode ficar vago, implícito ou “para depois” sem classificação formal.
+
+BLOCO 22 — SAÍDA ESPERADA DO ANTIGRAVITY
+22.1 O Antigravity deve transformar este planejamento em:
+- documento-mãe do Blueprint Unificado
+- contratos separados por domínio
+- tabelas e endpoints necessários
+- telas do cockpit
+- plano de implantação incremental
+- matriz de aderência ao PRD
+- matriz de fragilidades
+- plano de fechamento final
+
+FIM
+
+============================================================
+ADENDO E REVISÃO V2 — ROBUSTEZ, OVERFITTING, ADERÊNCIA DOCUMENTAL E MITIGAÇÃO DE FRAGILIDADES
+============================================================
+
+OBJETIVO DA REVISÃO V2
+Esta revisão V2 endurece o documento-mãe do IGTR para:
+1. inserir explicitamente o LAB DE OVERFITTING dentro do contrato de evolução;
+2. ampliar a robustez quantitativa e operacional do projeto;
+3. mitigar fragilidades do sistema e do processo de desenvolvimento;
+4. elevar o projeto atual para aderência documental, de governança, de prova e de produção.
+
+BLOCO A — CONTRATO DE EVOLUÇÃO DE SETUPS (VERSÃO ROBUSTA)
+A1. O contrato de evolução de setups deve conter, obrigatoriamente, dentro do próprio fluxo:
+- Setup Documentation Review
+- Library Compliance Review
+- Market Data Reality Check
+- Trade List Reality Check
+- Metric Contract Validation
+- Overfitting Lab
+- Robustness Lab
+- D+1 Reality Feedback
+- Promotion / Demotion Gate
+
+A2. Cada fase de evolução deve gerar:
+- 10 NOVAS variantes para cada um dos 68 ativos
+- nova lista de trades
+- novo cálculo das 120 métricas
+- nova rodada de análise de overfitting
+- nova rodada de análise de robustez
+- novo parecer consultivo da IA
+- novo delta vs baseline
+- novo status de shortlist parcial
+
+A3. O fato de uma variante parecer muito boa numa fase inicial NÃO encerra a exploração.
+As qualidades detectadas devem ser:
+- explicitadas
+- auditadas
+- testadas
+- reexploradas
+- recombinadas nas fases seguintes
+
+A4. FASES OBRIGATÓRIAS DO CONTRATO
+FASE 0 — PREPARAÇÃO CONTRATUAL
+- validar setup doc
+- validar aderência das bibliotecas
+- validar política do produto
+- validar capital / reinvestimento / teto simultâneo
+- validar market data real
+- validar baseline
+
+FASE 1 — HIPÓTESE E PRIMEIRAS 10 VARIANTES POR ATIVO
+- gerar 10 novas variantes por ativo
+- testar com market data real
+- gerar trade list
+- calcular 120 métricas
+- rodar Overfitting Lab e Robustness Lab
+- produzir shortlist parcial
+- registrar hipóteses aprovadas/rejeitadas
+
+FASE 2 — EXPLORAÇÃO DAS QUALIDADES DETECTADAS
+- identificar padrões positivos das variantes da fase 1
+- gerar 10 novas variantes por ativo explorando essas qualidades
+- retestar tudo
+- recalcular 120 métricas
+- rodar novamente Overfitting Lab e Robustness Lab
+- comparar com baseline e fase anterior
+
+FASE 3 — ESTRESSE, PODA E REFINAMENTO
+- gerar 10 novas variantes por ativo a partir das melhores sobreviventes
+- aplicar estresse por regime, custo, capital, concentração e D+1 quando disponível
+- rodar trade list real
+- rodar 120 métricas
+- rodar Overfitting Lab e Robustness Lab
+- descartar fragilizadas
+
+FASE 4 — CONSOLIDAÇÃO, SHORTLIST E CANDIDATOS À PROMOÇÃO
+- gerar 10 novas variantes finais por ativo
+- testar novamente
+- rodar 120 métricas
+- rodar Overfitting Lab e Robustness Lab finais
+- compor shortlist final
+- classificar LAB / candidato a promoção / descartar / congelar / re-evoluir
+
+A5. Isso significa que o ciclo completo padrão do produto inicial é:
+- 68 ativos
+- 4 fases
+- 10 novas variantes por ativo em cada fase
+- 40 variantes por ativo por rodada completa
+- 2.720 variantes por rodada completa, antes dos filtros e descartes
+
+BLOCO B — OVERFITTING LAB (OBRIGATÓRIO)
+B1. O Overfitting Lab deve ser um laboratório formal do sistema, não uma análise opcional.
+B2. Deve existir como componente com:
+- owner
+- contrato
+- tabelas
+- endpoints
+- UI no cockpit
+- evidências
+- thresholds
+- incidentes
+
+B3. O Overfitting Lab deve executar, no mínimo:
+- PBO
+- DSR
+- OOS degradation
+- parameter fragility
+- complexity penalty
+- edge concentration
+- window stability
+- regime dependence
+- sector dependence
+- trade concentration
+- sensitivity analysis
+- permutation / resampling when applicable
+- CPCV/CSCV when computacionalmente viável
+- Monte Carlo survivability
+- risk_of_ruin
+
+B4. Saídas obrigatórias do Overfitting Lab:
+- overfit_status
+- overfit_score
+- pbo_value
+- dsr_value
+- oos_degradation_score
+- parameter_fragility_score
+- complexity_penalty_score
+- edge_concentration_score
+- regime_dependence_score
+- sector_dependence_score
+- monte_carlo_survivability
+- risk_of_ruin
+- overfit_reason_pack
+- recommendation:
+  - continuar
+  - cautela
+  - congelar
+  - descartar
+  - re-evoluir
+
+B5. Nenhuma variante pode entrar em shortlist sem passar pelo Overfitting Lab.
+B6. Nenhum setup pode ser promovido sem:
+- Overfitting Lab aprovado
+- Robustness Lab aprovado
+- D+1 em conformidade quando já existir histórico suficiente
+
+BLOCO C — ROBUSTNESS LAB (OBRIGATÓRIO)
+C1. O Robustness Lab deve testar:
+- robustness por regime
+- robustness por janela temporal
+- robustness por setor
+- robustness por volatilidade
+- robustness por custo/slippage
+- robustness por capital do produto
+- robustness por concentração
+- robustness por liquidez
+
+C2. Saídas:
+- robustness_status
+- robustness_score
+- regime_robustness_score
+- capital_robustness_score
+- slippage_robustness_score
+- liquidity_robustness_score
+- concentration_robustness_score
+- robustness_reason_pack
+
+C3. A política de capital do produto deve entrar explicitamente no laboratório.
+Exemplos:
+- capital inicial 15k
+- reinvestimento permitido ou não
+- teto de reinvestimento
+- teto de capital simultâneo
+- limite por ativo/setor/correlação
+Isso deve alterar:
+- lista de trades simulada
+- sizing
+- exposure
+- saturação de oportunidade
+- drawdown
+- turnover
+- capacidade do setup
+
+BLOCO D — SETUP DOCUMENTATION ADHERENCE
+D1. O projeto atual deve ser elevado para aderir documentalmente ao contrato.
+D2. A aderência documental deve ser obrigatória em 4 camadas:
+- documentação processual do projeto
+- documentação produtiva do sistema
+- documentação contratual do produto
+- documentação detalhada de cada setup
+
+D3. Cada setup deve ter aderência documental medida por score:
+- doc_completeness_score
+- library_traceability_score
+- parameter_traceability_score
+- evidence_linkage_score
+- governance_compliance_score
+
+D4. Nenhum setup pode operar com documentação parcial.
+Estados possíveis:
+- draft
+- incomplete
+- compliant
+- compliant_with_risks
+- blocked
+
+D5. O cockpit deve mostrar para cada setup:
+- doc status
+- compliance status
+- bibliotecas
+- ordem
+- versões
+- parâmetros
+- evidências
+- lacunas documentais
+
+BLOCO E — FRAGILIDADES DO PROJETO E DO PROCESSO DE DESENVOLVIMENTO
+E1. Fragilidades do sistema a mitigar
+- contratos simplificados
+- setup docs curtas
+- métricas sem evidência
+- UI sem SQL
+- SQL sem UI
+- endpoint sem SSOT
+- payloads pobres para IA
+- D+1 insuficiente
+- overfitting parcial
+- robustez parcial
+- cockpit sem causalidade executiva
+- gaps de observabilidade
+- fragilidade de rollout/rollback
+- falhas de test coverage
+- canário insuficiente
+- promotion gate frouxo
+- dependência manual excessiva
+
+E2. Fragilidades do processo de desenvolvimento
+- muitos artefatos concorrentes
+- pendências que somem do task
+- documentação não atualizada a cada mudança
+- evidência fraca
+- simulação/mocks usados como se fossem realidade
+- mudança sem diff executivo
+- homologação sem explicação intuitiva
+- promoção sem rollback claro
+- melhoria sem medição de impacto
+- correção que não volta para o SSOT
+
+E3. Mitigações obrigatórias
+- SSOT estrito
+- carry-forward obrigatório no task
+- evidence-first development
+- contract-first development
+- UI/API/SQL/TEST quad check
+- release card com “o que melhora / o que piora / risco residual”
+- rollback path validado
+- fragility register ativo
+- documentação viva no projeto
+- hygiene agent
+- governance agent
+- QA/evidence gate
+
+BLOCO F — DESENVOLVIMENTO SAUDÁVEL
+F1. Toda entrega deve seguir:
+planejamento > especificação > implementação > evidência > teste > revisão > homologação > produção > observação > melhoria
+
+F2. Nenhuma atividade deve ser dada como concluída sem:
+- atualização no task
+- atualização no histórico
+- atualização no implementation plan
+- atualização do walkthrough/evidência
+- commit hash
+- prova Render quando aplicável
+
+F3. Toda pendência não concluída deve permanecer viva e reaparecer na próxima atualização do task.
+F4. O time de agentes em dev/hml deve ser medido por:
+- qualidade de evidência
+- aderência contratual
+- número de regressões evitadas
+- velocidade com estabilidade
+- clareza documental
+
+BLOCO G — ELEVAÇÃO DO PROJETO ATUAL
+G1. O blueprint unificado deve assumir explicitamente que o projeto atual ainda possui lacunas.
+G2. O documento deve servir como plano de elevação do estado atual para:
+- conformidade total com o PRD
+- conformidade total com o blueprint
+- conformidade documental
+- conformidade de cockpit
+- conformidade de dados reais
+- conformidade de testes
+- conformidade de promoção
+
+G3. Deve existir um plano de migração do estado atual para o estado-alvo com:
+- gap item a item
+- owner
+- evidência esperada
+- tela/endpoint/tabela envolvidos
+- bloqueadores
+- prioridade
+- data de revisão
+
+BLOCO H — REFORÇO DO COCKPIT
+H1. O cockpit deve mostrar, além do já definido:
+- status do Overfitting Lab por setup/variante
+- status do Robustness Lab por setup/variante
+- doc adherence score
+- fragility flags
+- evolution health
+- causalidade executiva:
+  - o que melhorou
+  - o que piorou
+  - o que foi descartado
+  - por quê
+  - o que a próxima fase vai explorar
+
+H2. No clique do setup, a página deve mostrar:
+- resumo executivo
+- 120 métricas
+- trade list
+- setup doc completo
+- bibliotecas e ordem
+- hipóteses por fase
+- mutações
+- rejeições
+- overfitting lab
+- robustness lab
+- D+1
+- promoção/rebaixamento histórico
+
+BLOCO I — CRITÉRIO DE ACEITE DA REVISÃO V2
+I1. O documento só será considerado robusto quando:
+- o Overfitting Lab constar expressamente no contrato de evolução
+- a política de capital do produto influenciar a evolução
+- as fragilidades do sistema e do desenvolvimento estiverem listadas e mitigadas
+- a aderência documental estiver tratada como obrigação
+- o cockpit refletir essa robustez
+- não houver simplificações indevidas
+
+FIM DO ADENDO V2

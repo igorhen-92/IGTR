@@ -1,0 +1,13 @@
+def test_baseline_regression():
+        """Testa rollback UI/API regression stability."""
+        from fastapi.testclient import TestClient
+        from src.dashboard.app import app
+        client = TestClient(app)
+    
+        resp = client.get("/api/v7/audit/agents")
+        print(resp.json())
+>       assert resp.status_code == 200
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+tests\test_full_coverage.py:63: AssertionError

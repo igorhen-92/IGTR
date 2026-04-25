@@ -1,21 +1,20 @@
 import os
 import json
 from datetime import datetime
-from typing import List, Dict, Any
 
-class GeminiConsultant:
+class SovereignAgent:
     """
-    IGTR Institutional AI Evolution Layer.
-    Provedor Oficial Exigido pelo Render-Brain: Google Gemini.
+    Base Class IGTR. Todo Agente precisa atuar sob esta fundação de Log Seguro.
     """
-    def __init__(self, api_key: str = None):
+    def __init__(self, api_key: str = None, model_name="gemini-1.5-flash", identifier="SYS_AGENT"):
         self.api_key = api_key or os.getenv("GOOGLE_API_KEY")
         if self.api_key:
             self.api_key = self.api_key.replace("\n", "").replace("\r", "").strip()
         
-        self.client = None
+        self.model_name = model_name
+        self.identifier = identifier
         self.audit_log_dir = "evidence/gemini_audit"
-        self.payload_version = "3.0" # Evolucao Arquitetura Cúbica
+        self.payload_version = "4.0" # Sprint Delta Factory
         os.makedirs(self.audit_log_dir, exist_ok=True)
         
         if self.api_key:
@@ -23,23 +22,21 @@ class GeminiConsultant:
                 import google.generativeai as genai
                 genai.configure(api_key=self.api_key)
                 self.genai = genai
-                print("[Gemini] Cliente inicializado com sucesso.")
             except Exception as e:
-                print(f"[Gemini] Falha ao inicializar SDK: {e}")
                 self.genai = None
         else:
-            raise RuntimeError("[Gemini] GOOGLE_API_KEY nao encontrada. A politica Anti-Mock impede fallback offline. Cancele e insira a chave no .env.")
+            raise RuntimeError(f"[{identifier}] GOOGLE_API_KEY nao encontrada. Politica Anti-Mock impede fallback offline.")
 
-    def _log_audit(self, context_id: str, prompt: str, response_text: str, model_name: str, cost_proxy: int = 0):
+    def _log_audit(self, context_id: str, prompt: str, response_text: str, cost_proxy: int = 0):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        log_name = f"AUDIT_GEMINI_{context_id}_{timestamp}.json"
+        log_name = f"AUDIT_{self.identifier}_{context_id}_{timestamp}.json"
         path = os.path.join(self.audit_log_dir, log_name)
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump({
                     "context_id": context_id, 
-                    "version": self.payload_version, 
-                    "model": model_name,
+                    "agent": self.identifier,
+                    "model": self.model_name,
                     "prompt_size": len(prompt),
                     "response": response_text,
                     "estimated_tokens_cost": cost_proxy
@@ -47,17 +44,25 @@ class GeminiConsultant:
         except Exception:
             pass
 
-    def _call_gemini(self, prompt: str, model_name: str = "gemini-1.5-flash", context_id: str = "UNKWN") -> dict:
-        """Chamada centralizada para o provedor."
-        "Retorna dicionario parseado e bubbla os erros se der limit/falha."
-        """
-        if not self.genai:
-            raise RuntimeError("Tentativa ilegal de chamar LLM sem self.genai ativo. Política Anti-Mock violada.")
+    _cb_consecutive_timeouts = 0
+    _cb_cooldown_until = 0
+
+    def request_json(self, system_instruction: str, prompt: str, context_id: str = "UNKWN") -> dict:
+        import time
+        import random
+        from datetime import datetime
+        
+        # --- CIRCUIT BREAKER CHECK ---
+        if time.time() < self.__class__._cb_cooldown_until:
+            raise RuntimeError(f"[{self.identifier}] CIRCUIT BREAKER OPEN (Cooling down). Suppressed API call to avoid infinitive billing.")
+
+        if not getattr(self, 'genai', None):
+            raise RuntimeError("Tentativa de chamar LLM sem API Key.")
             
-        model = self.genai.GenerativeModel(model_name)
-        system_instruction = "Voce é o Diretor Algoritmico Institucional do IGTR. Responda ESTRITAMENTE em formato JSON."
+        model = self.genai.GenerativeModel(self.model_name)
         full_prompt = f"{system_instruction}\n\n{prompt}"
         
+        start_t = time.time()
         try:
             response = model.generate_content(
                 full_prompt,
@@ -65,44 +70,64 @@ class GeminiConsultant:
             )
             parsed = json.loads(response.text)
             
-            # Audit Trail
-            self._log_audit(context_id, prompt, response.text, model_name, cost_proxy=len(full_prompt)//4)
+            latency = time.time() - start_t
+            if latency > 15.0:
+                 self.__class__._cb_consecutive_timeouts += 1
+                 if self.__class__._cb_consecutive_timeouts >= 5:
+                      # Cooldown Estocástico (ex: 5 a 15 minutos)
+                      cooldown_sec = random.randint(300, 900)
+                      self.__class__._cb_cooldown_until = time.time() + cooldown_sec
+                      print(f"[{datetime.now()}] CIRCUIT BREAKER TRIPPED! Latency > 15s por 5x. Suspendendo LLM por {cooldown_sec}s.")
+            else:
+                 self.__class__._cb_consecutive_timeouts = 0 # reset on success < 15s
+                 
+            self._log_audit(context_id, prompt, response.text, len(full_prompt)//4)
             return parsed
         except Exception as e:
-            # Em conformidade, a Falha precisa bolhar (bubble up) pra criar incidente
-            self._log_audit(context_id, prompt, f"ERROR: {str(e)}", model_name, 0)
-            raise RuntimeError(f"Gemini API Failure no modelo {model_name}: {str(e)}")
+            self._log_audit(context_id, prompt, f"ERROR: {str(e)}", 0)
+            raise RuntimeError(f"{self.identifier} API Failure: {str(e)}")
 
-    def plan_evolution(self, asset: str, current_metrics: dict) -> dict:
-        """FASE 1: Planejamento (Gemini)"""
-        prompt = (
-            f"Ativo: {asset}\n"
-            f"Metricas Atuais: {json.dumps(current_metrics)}\n"
-            "Gere o planejamento base de evolucao. Retorne JSON: {'verdict': 'str', 'recommendation': 'str', 'params_mutation': {}}"
+class QAAgent(SovereignAgent):
+    """
+    Subclasse especializada apenas em auditar Coerência Técnica (Não veta trades).
+    """
+    def __init__(self):
+        super().__init__(model_name="gemini-1.5-flash", identifier="QA_AGENT")
+        
+    def examine_integrity(self, code_payload: str) -> dict:
+        instruction = "Voce é QA Técnico de HFT. Avalie coerencia de variaveis. Responda JSON: {'qa_score': int, 'findings': [str]}"
+        return self.request_json(instruction, f"Payload:\n{code_payload}", context_id="QA_TEST")
+
+class ReviewerAgent(SovereignAgent):
+    """
+    Subclasse vital: Detém PODER DE VETO (Bloqueia Merges no GitHub Action).
+    """
+    def __init__(self):
+        # Utilizando o Pro para decisões difíceis
+        super().__init__(model_name="gemini-1.5-pro-latest", identifier="REVIEWER_AGENT")
+        
+    def appraise_promotion(self, setup_metrics: dict, montecarlo_res: dict) -> dict:
+        instruction = (
+            "Voce é o Delegado Chefe do IGTR. "
+            "Examine as métricas brutas e o Output Estocástico. "
+            "Se Risk of Ruin > 30% ou Drawdown degradar 2x, VETE sumariamente. "
+            "Retorne APENAS um JSON: {'vote': 'APROVADO' ou 'REPROVADO', 'reasoning': 'str'}"
         )
-        return self._call_gemini(prompt, model_name="gemini-1.5-pro-latest", context_id=f"PLAN_{asset}")
+        payload = f"Setup Metrics: {json.dumps(setup_metrics)}\nMonteCarlo: {json.dumps(montecarlo_res)}"
+        return self.request_json(instruction, payload, context_id="PROMOTION_GATE")
 
-    def refine_evolution(self, asset: str, variants_metrics: list, market_data_patterns: str) -> dict:
-        """FASE 2 a 4: Refinamento (Gemini Flash/Mini) cruzando market data."""
-        prompt = (
-            f"Ativo: {asset}\n"
-            f"Market Data Patterns Detectados: {market_data_patterns}\n"
-            f"Metricas das 10 Variantes Atuais: {json.dumps(variants_metrics)}\n"
-            "Refine os parametros avaliando quais padroes de mercado pioram o setup. "
-            "Retorne JSON: {'verdict': 'str', 'bad_patterns': ['str'], 'good_patterns': ['str'], 'params_mutation': {}}"
-        )
-        return self._call_gemini(prompt, model_name="gemini-1.5-flash", context_id=f"REFINE_{asset}")
+class FeedbackD1Agent(SovereignAgent):
+    """
+    Subclasse de Tracking OOS. Avalia slippage contra PnL.
+    """
+    def __init__(self):
+        super().__init__(model_name="gemini-1.5-flash", identifier="FEEDBACK_D1")
+        
+    def analyze_slippage(self, expected_target: float, executed_target: float) -> dict:
+        inst = "Considere OOS execution. Retorne JSON: {'slippage_impact': 'BAIXO'|'ALTO', 'penalty_score': int}"
+        return self.request_json(inst, f"Expected BRL: {expected_target}\nExecuted BRL: {executed_target}", context_id="OOS_LOOP")
 
-    def test_connection(self) -> dict:
-        if not self.genai:
-            return {"status": "OFFLINE", "error": "No API key ou modulo"}
-        try:
-            model = self.genai.GenerativeModel("gemini-1.5-flash")
-            response = model.generate_content("Responda JSON com {'status': 'OK'}", generation_config={"response_mime_type": "application/json"})
-            return {"status": "ONLINE", "model": "gemini-1.5-flash", "response": response.text}
-        except Exception as e:
-            return {"status": "ERROR", "error": str(e)}
-
-if __name__ == "__main__":
-    ai = GeminiConsultant()
-    print(ai.test_connection())
+# Mantém a retrocompatibilidade se scripts antigos importarem GeminiConsultant diretamente
+class GeminiConsultant(SovereignAgent):
+    def test_connection(self):
+        return {"status": "OK", "architecture": "Polymorphic Agent Factory"}

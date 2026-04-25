@@ -35,3 +35,6 @@ polyfactory>=2.15.0
 # Scheduling & Migrations
 apscheduler>=3.10.4
 alembic>=1.13.1
+
+# System Observability
+psutil>=5.0.0

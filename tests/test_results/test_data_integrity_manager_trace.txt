@@ -1,0 +1,33 @@
+def test_data_integrity_manager():
+        """Valida D+1 Pipeline Data Integrity e Conexão de origin real."""
+>       db = SovereignDatabaseManager()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_full_coverage.py:10: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.core.database_manager.SovereignDatabaseManager object at 0x0000028761D86F90>
+
+    def __init__(self):
+        raw_url = os.getenv("DATABASE_URL")
+    
+        # QA BYPASS FOR LOCAL SPILLOVER AUDITING
+        if os.getenv("ALLOW_QA_SQLITE") == "1":
+             raw_url = "sqlite:///qa_spillover_test.db"
+    
+        # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local.
+        if not raw_url:
+            msg = (
+                "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
+                "  SQLite NAO e permitido.\n"
+                "  Configure DATABASE_URL no .env com postgresql://...\n"
+                "  Status atual do Hard Reality Gate: NO-GO"
+            )
+            print(msg)
+>           raise RuntimeError(msg)
+E           RuntimeError: [FATAL] DATABASE_URL NAO CONFIGURADA.
+E             SQLite NAO e permitido.
+E             Configure DATABASE_URL no .env com postgresql://...
+E             Status atual do Hard Reality Gate: NO-GO
+
+src\core\database_manager.py:281: RuntimeError

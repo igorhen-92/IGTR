@@ -117,6 +117,8 @@ class EvolutionWorker:
 
         from src.services.evolution_briefing_v2 import EvolutionBriefingServiceV2
         from src.core.backtest_engine import BacktestExecutionEngine
+        from src.core.quant.montecarlo import MonteCarloSimulator
+        from src.core.quant.risk_of_ruin import RiskOfRuinCalculator
         
         briefing_svc = EvolutionBriefingServiceV2()
         backtest = BacktestExecutionEngine(self.db_manager)
@@ -167,15 +169,32 @@ class EvolutionWorker:
                 rules = {"tp_pct": noise_tp, "sl_pct": base_sl, "justificativa": justificativa}
                 var_real_trades = backtest._simulate_trades(df, rules)
                 
-                # Coleta PNL isolado percentual
-                trades_pct = [(t["pnl_brl"]/20000) for t in var_real_trades]
-                if not trades_pct: continue
-                profit = sum([float(t["pnl_brl"]) for t in var_real_trades])
+                # --- LABS FÍSICOS DE GOVERNANÇA (Sprint 3) ---
+                trades_pnl_brl = [float(t["pnl_brl"]) for t in var_real_trades]
+                if not trades_pnl_brl: continue
+                profit = sum(trades_pnl_brl)
                 
-                # LABS: MonteCarlo e DSR
-                # Simulando IS_RET = 15% e OOS_RET = 7%
-                is_ret, oos_ret = 0.15, 0.07 
-                lab_report = self.robustness_lab.evaluate_setup_resilience(trades_pct, sharpe=1.2, trials=10, is_ret=is_ret, oos_ret=oos_ret)
+                wins = [p for p in trades_pnl_brl if p > 0]
+                losses = [p for p in trades_pnl_brl if p <= 0]
+                wr = len(wins) / len(trades_pnl_brl) if trades_pnl_brl else 0
+                avg_win = sum(wins)/len(wins) if wins else 0
+                avg_loss = sum(losses)/len(losses) if losses else 0
+                
+                mc_sim = MonteCarloSimulator(5000)
+                mc_res = mc_sim.execute(trades_pnl_brl)
+                
+                ror_calc = RiskOfRuinCalculator(15000.0, 30000.0)
+                ror_res = ror_calc.execute(wr, avg_win, avg_loss)
+                
+                # Rejeição Sumária Institucional baseada nos limiares críticos
+                is_safe = True
+                fail_reason = ""
+                if "REJECTED" in mc_res.get("status", ""):
+                    is_safe = False
+                    fail_reason = mc_res["status"]
+                elif "REJECTED" in ror_res.get("status", ""):
+                    is_safe = False
+                    fail_reason = ror_res["status"]
                 
                 with self.db_manager.get_session() as session:
                     variant = EvolutionVariant(
@@ -183,18 +202,29 @@ class EvolutionWorker:
                         variant_name=f"{asset}_P{phase}_VAR_{v_idx}",
                         parameters_json=json.dumps(parsed_ai),
                         net_profit=profit,
-                        profit_per_trade=profit/100.0,
+                        profit_per_trade=profit/max(1, len(trades_pnl_brl)),
                         proj_12m=profit*12,
-                        consistency_oos=0.0, # Legado
-                        winrate=0.55,
-                        profit_factor=1.5,
-                        max_drawdown=lab_report.monte_carlo_var_95, # Agora mapeia Monte Carlo VaR OOS Real
-                        sharpe=lab_report.deflated_sharpe_ratio, # Deflated Sharpe!
-                        expectancy=0.5,
-                        robustness=lab_report.pbo_score, # Invés de Survivability burra, mede Probability of Overfit Real
-                        is_shortlisted=lab_report.is_institutional_safe
+                        consistency_oos=mc_res.get("mc_degradation_ratio", 0.0),
+                        winrate=wr,
+                        profit_factor=(sum(wins)/abs(sum(losses))) if sum(losses) != 0 else 99.0,
+                        max_drawdown=mc_res.get("mc_var_95_maxdd", 0.0),
+                        sharpe=0.0,
+                        expectancy=profit/max(1, len(trades_pnl_brl)),
+                        robustness=ror_res.get("risk_of_ruin_pct", 100.0),
+                        is_shortlisted=is_safe
                     )
                     session.add(variant)
+                    session.flush()
+                    
+                    if not is_safe:
+                        # Registro Duro de falha física (Audit)
+                        session.execute(text("INSERT INTO ai.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected) VALUES (:vid, :orig, :mut, :reason, 1)"), {
+                            "vid": variant.id,
+                            "orig": "Teste Cego VCORE",
+                            "mut": str(parsed_ai),
+                            "reason": f"VETO INSTITUCIONAL: {fail_reason}"
+                        })
+                        
                     session.commit()
             
             # Morte do Mock: Liveness Real a cada fase conclúida no Asset

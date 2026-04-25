@@ -1,0 +1,36 @@
+def test_ai_circuit_breaker_trip():
+        """
+        Testes provando a funcionalidade do Disjuntor no Orchestrator,
+        onde N falhas consecutivas desarmam as chamadas locais poupando a Nuvem.
+        """
+>       orchestrator = AIOrchestrator()
+                       ^^^^^^^^^^^^^^^^
+
+tests\test_circuit_breaker.py:10: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\services\ai\ai_orchestrator.py:14: in __init__
+    self.db = SovereignDatabaseManager()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.core.database_manager.SovereignDatabaseManager object at 0x00000281E332C950>
+
+    def __init__(self):
+        raw_url = os.getenv("DATABASE_URL")
+    
+        # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local.
+        if not raw_url:
+            msg = (
+                "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
+                "  SQLite NAO e permitido.\n"
+                "  Configure DATABASE_URL no .env com postgresql://...\n"
+                "  Status atual do Hard Reality Gate: NO-GO"
+            )
+            print(msg)
+>           raise RuntimeError(msg)
+E           RuntimeError: [FATAL] DATABASE_URL NAO CONFIGURADA.
+E             SQLite NAO e permitido.
+E             Configure DATABASE_URL no .env com postgresql://...
+E             Status atual do Hard Reality Gate: NO-GO
+
+src\core\database_manager.py:190: RuntimeError

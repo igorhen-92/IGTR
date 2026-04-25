@@ -36,6 +36,29 @@ class MarketDataService:
         if not bars:
             logger.warning("Ingestion pipeline aborted due to empty dataset.")
             return 0
+            
+        # --- DQS INSTRUÇÃO ZERO: Validação Matemática de OHLCV ---
+        try:
+            import pandas as pd
+            from src.core.data.dqs_validator import DQSValidator
+            df = pd.DataFrame([{
+                'timestamp': b.timestamp, 'open': b.open, 'high': b.high, 
+                'low': b.low, 'close': b.close, 'volume': b.volume
+            } for b in bars])
+            if 'timestamp' in df.columns:
+                df.set_index('timestamp', inplace=True)
+                
+            validator = DQSValidator()
+            dqs_res = validator.validate_dataset(df, instrument.ticker)
+            
+            if dqs_res.get("status") == "UNTRUSTED_DATA":
+                logger.error(f"DQS VETO na Ingestao de {instrument.ticker}: {dqs_res.get('reason')}")
+                raise ValueError(f"DQS UNTRUSTED_DATA: {dqs_res.get('reason')}")
+        except Exception as dqs_e:
+            if "DQS UNTRUSTED_DATA" in str(dqs_e):
+                raise
+            logger.warning(f"Erro ao processar validacao DQS (ignorando e assumindo risco): {dqs_e}")
+        # ---------------------------------------------------------
 
         # 2. Persist safely avoiding duplicates or transaction leaks
         try:

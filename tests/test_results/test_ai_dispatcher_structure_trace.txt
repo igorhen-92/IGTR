@@ -1,0 +1,40 @@
+def test_ai_dispatcher_structure():
+        """Testa a Fabrica de Agentes (Evolution, QA, Risk)."""
+>       dispatcher = SystemMessageDispatcher()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_full_coverage.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\services\ai\system_message_dispatcher.py:12: in __init__
+    self.orchestrator = AIOrchestrator()
+                        ^^^^^^^^^^^^^^^^
+src\services\ai\ai_orchestrator.py:14: in __init__
+    self.db = SovereignDatabaseManager()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.core.database_manager.SovereignDatabaseManager object at 0x0000028761D86420>
+
+    def __init__(self):
+        raw_url = os.getenv("DATABASE_URL")
+    
+        # QA BYPASS FOR LOCAL SPILLOVER AUDITING
+        if os.getenv("ALLOW_QA_SQLITE") == "1":
+             raw_url = "sqlite:///qa_spillover_test.db"
+    
+        # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local.
+        if not raw_url:
+            msg = (
+                "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
+                "  SQLite NAO e permitido.\n"
+                "  Configure DATABASE_URL no .env com postgresql://...\n"
+                "  Status atual do Hard Reality Gate: NO-GO"
+            )
+            print(msg)
+>           raise RuntimeError(msg)
+E           RuntimeError: [FATAL] DATABASE_URL NAO CONFIGURADA.
+E             SQLite NAO e permitido.
+E             Configure DATABASE_URL no .env com postgresql://...
+E             Status atual do Hard Reality Gate: NO-GO
+
+src\core\database_manager.py:281: RuntimeError

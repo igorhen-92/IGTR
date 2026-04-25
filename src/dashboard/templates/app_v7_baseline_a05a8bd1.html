@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR V15.2-GOLD — Institutional Cockpit</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/institutional.css?v=15.1-GOLD">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        .chart-container { width: 100%; min-height: 300px; background: var(--bg-panel); border-radius: 4px; padding: 16px; margin-top: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .apexcharts-tooltip { background: #18181b !important; border: 1px solid #3f3f46 !important; color: #f4f4f5 !important; }
+        .apexcharts-tooltip-title { background: #27272a !important; border-bottom: 1px solid #3f3f46 !important; }
+        .gov-box { background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+        .gov-header { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 8px; text-transform: uppercase; }
+        .gov-positive { border-left: 3px solid var(--semantic-positive); }
+        .gov-negative { border-left: 3px solid var(--semantic-negative); }
+        .gov-council { border-left: 3px solid var(--semantic-warning); background: rgba(234, 179, 8, 0.05); }
+        /* V11.1 Additions */
+        .context-banner { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 12px 16px; background: rgba(67, 56, 202, 0.08); border: 1px solid rgba(67, 56, 202, 0.25); border-radius: 4px; margin-bottom: 16px; }
+        .context-banner .ctx-item { text-align: center; }
+        .context-banner .ctx-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 600; }
+        .context-banner .ctx-val { font-size: 14px; font-weight: 700; color: var(--text-primary); font-family: var(--font-mono); margin-top: 2px; }
+        .exec-block { display: flex; gap: 12px; margin-bottom: 20px; padding: 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 6px; }
+        .exec-kpi { flex: 1; text-align: center; padding: 12px; border-radius: 4px; }
+        .exec-kpi .exec-val { font-size: 28px; font-weight: 800; font-family: var(--font-mono); }
+        .exec-kpi .exec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-top: 4px; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; font-family: var(--font-mono); }
+        .badge-apto { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+        .badge-revisar { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-nao-apto { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .badge-class { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; font-family: var(--font-mono); background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); margin-left: 6px; }
+        .semaphore-green { border: 2px solid #10b981; background: rgba(16, 185, 129, 0.05); }
+        .semaphore-yellow { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.05); }
+        .semaphore-red { border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.05); }
+        /* V14: PnL Decomposition pills */
+        .kpi-box-inline { display:inline-flex; flex-direction:column; align-items:center; padding:4px 10px; background:rgba(0,0,0,0.3); border:1px solid var(--border-subtle); border-radius:4px; margin-right:4px; transition: all 0.2s; }
+        .kpi-val-sm { font-size:13px; font-weight:700; font-family:var(--font-mono); }
+        
+        /* Interatividade e Feedback Visual */
+        .interactable { cursor: pointer; }
+        .interactable:hover { background: rgba(16, 185, 129, 0.15) !important; border-color: rgba(16, 185, 129, 0.4) !important; transform: translateY(-1px); }
+        .data-table tbody tr { cursor: pointer; transition: background 0.2s; }
+        .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.05) !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">IGTR V15.6-GOLD (PROOF)</div>
+            <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Diagnóstico Elite</div>
+            <div class="nav-item active" id="nav-ranking" onclick="window.navigateTo('view-ranking')">Comitê de Alocação</div>
+            <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
+            <div class="nav-item" id="nav-evolution" onclick="window.navigateTo('view-evolution')">Mesa de Evolução & Shortlist</div>
+            <div class="nav-item" id="nav-products" onclick="window.navigateTo('view-products')">Tracking de Produtos</div>
+            <div class="nav-item" id="nav-registry" onclick="window.navigateTo('view-registry')">Gestão de Produtos</div>
+            <div class="nav-item" id="nav-mutations" onclick="window.navigateTo('view-mutations')">Histórico Mutacional</div>
+            <div class="nav-item" id="nav-dplus" onclick="window.navigateTo('view-dplus')">Validação de Indicação</div>
+            <div class="nav-item border-l-info" id="nav-setup-drilldown" onclick="window.navigateTo('view-setup-drilldown')" style="color:var(--semantic-info)">Setup Governance</div>
+            <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
+            <div class="nav-item text-warning interactable" id="nav-release" onclick="window.navigateTo('view-release')" style="color: #f59e0b; border-left: 3px solid #f59e0b;">🛡️ Release Center & Fallback</div>
+            <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <div class="top-meta text-xs">
+                    <span id="pipeline-status" class="gov-box gov-positive" style="padding: 4px 8px; font-size: 10px;">GATEWAY: V15.2-GOLD</span>
+                    <span id="active-product-badge" class="gov-box interactable" onclick="window.navigateTo('view-products')" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca; cursor:pointer;">PRODUTO: SWING TRADE CURTO</span>
+                    <span class="ml-4 text-secondary">MODO: <span class="text-info">INSTITUTIONAL_RECOVERY (GOLD)</span></span>
+                </div>
+                <div style="display:flex; align-items:center; gap: 8px;">
+                    <div style="width:10px; height:10px; border-radius:50%; background: var(--semantic-positive); box-shadow: 0 0 10px var(--semantic-positive);"></div>
+                    <span style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Acesso Elite Autenticado</span>
+                </div>
+            </div>
+
+            <!-- VIEW: SETUP RANKING -->
+            <div id="view-ranking" class="view-content view-container">
+                <h1 class="text-xl font-bold font-mono">IGTR_SYSTEM <span class="text-xs text-muted">V15.2-GOLD</span></h1>
+                <div class="subtitle">Reconciliação navegável: Total → Ativo → TF → Família → Setup. Filtros são REAIS e cruzados.</div>
+                
+                <!-- PNL DECOMPOSITION (ORDEM 3) -->
+                <div id="pnl-decomposition" style="padding:16px; background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.2); border-radius:6px; margin-bottom:16px;"></div>
+                
+                <div id="best-setup-info" style="padding:12px; background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3); border-radius:6px; margin-bottom:16px; font-weight:700; color:var(--semantic-info);">🏆 BEST SOVEREIGN PICK: AGUARDANDO CALIBRAGEM...</div>
+
+                <!-- FILTER BAR (ORDEM 2) -->
+                <div class="filters-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-bottom:16px; padding:12px; background:rgba(0,0,0,0.3); border-radius:6px; border:1px solid var(--border-subtle);">
+                    <div class="filter-group"><span class="filter-label">Buscar ID</span><input type="text" id="filter-search" placeholder="S01, S25..." oninput="applyFilters()" style="padding:4px 8px; background:var(--bg-panel); border:1px solid var(--border-subtle); color:#fff; border-radius:4px; width:100px; font-family:var(--font-mono); font-size:12px"></div>
+                    <div class="filter-group"><span class="filter-label">Ativo</span><select id="filter-asset" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Timeframe</span><select id="filter-tf" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Família</span><select id="filter-family" onchange="applyFilters()"><option value="ALL">Todas</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Classificação</span><select id="filter-class" onchange="applyFilters()"><option value="ALL">Todas</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Decisão</span><select id="filter-verdict" onchange="applyFilters()"><option value="ALL">Veredito: Todos</option><option value="APTO">APTO</option><option value="REVISAR">REVISAR</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Onda</span><select id="filter-wave" onchange="applyFilters()"><option value="ALL">Todas</option><option value="0">Onda 0 (Fundação)</option><option value="1">Onda 1</option><option value="2">Onda 2</option><option value="3">Onda 3</option></select></div>
+                    <div class="filter-group"><span class="filter-label">Ambiente</span><select id="filter-status" onchange="applyFilters()"><option value="ALL">Todos</option></select></div>
+                    <button class="btn btn-primary" onclick="resetFilters()">Reset</button>
+                    <button onclick="document.querySelectorAll('.filters-bar select').forEach(s=>s.value='ALL'); document.getElementById('filter-search').value=''; applyFilters();" style="padding:4px 12px; background:transparent; border:1px solid var(--border-subtle); color:var(--text-muted); cursor:pointer; border-radius:4px; font-size:11px">Limpar</button>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Setup ID</th>
+                            <th>Ativo / TF</th>
+                            <th>Net Profit</th>
+                            <th>$/Trade</th>
+                            <th>Proj. 12M</th>
+                            <th>Consist. OOS</th>
+                            <th>Winrate</th>
+                            <th>P.Factor</th>
+                            <th>Max DD %</th>
+                            <th>Sharpe</th>
+                            <th>Expect.</th>
+                            <th>Robust.</th>
+                            <th class="text-purple">Multi-Score</th>
+                            <th class="text-info">Profit Mensal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-tbody"></tbody>
+                </table>
+                <div id="pagination-controls"></div>
+            </div>
+
+            <!-- VIEW: SETUP DETAIL -->
+            <div id="view-setup-detail" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 id="detail-title">Carregando...</h1>
+                        <div id="detail-subtitle" class="subtitle">...</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button onclick="copyContractJSON()" class="btn" style="background:rgba(139, 92, 246, 0.1); border:1px solid #8b5cf6; color:#a78bfa; font-size:11px; padding:4px 10px;">📋 COPIAR JSON</button>
+                        <button onclick="exportTradesCSV()" class="btn" style="background:rgba(16, 185, 129, 0.1); border:1px solid #10b981; color:#10b981; font-size:11px; padding:4px 10px;">📊 EXPORTAR CSV</button>
+                        <button onclick="window.navigateTo('view-ranking')" style="background:transparent; border:1px solid var(--semantic-info); color:var(--semantic-info); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans); font-weight: 600;">Retornar ao Ranking</button>
+                    </div>
+                </div>
+
+                <!-- CONTEXT BANNER (V13.7 OPERATIONAL) -->
+                <div class="context-banner" id="ctx-banner" style="background: rgba(15, 23, 42, 0.4); border-color: var(--border-subtle); grid-template-columns: repeat(8, 1fr);">
+                    <div class="ctx-item"><div class="ctx-label">Trades (HML/PROD)</div><div class="ctx-val" id="ctx-trades">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">PnL Consolidado</div><div class="ctx-val text-positive" id="ctx-pnl">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Ambiente</div><div class="ctx-val text-warning" id="ctx-env">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Backtest</div><div class="ctx-val" id="ctx-bt-period">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Janela</div><div class="ctx-val" id="ctx-timeframes">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Robustez</div><div class="ctx-val text-purple" id="ctx-robust">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Overfitting</div><div class="ctx-val text-negative" id="ctx-overfit">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Integridade</div><div class="ctx-val text-positive" id="ctx-sync">SOBERANA</div></div>
+                </div>
+
+                <!-- V14: REGIME ANALYSIS + SIGNAL PERFORMANCE -->
+                <div id="regime-analysis-panel"></div>
+                <div id="signal-performance-panel"></div>
+                
+                <!-- V15 D+1 PREDICTOR LAB -->
+                <div id="d1-predictor-panel" style="margin-bottom: 20px; padding: 16px; background: rgba(59, 130, 246, 0.05); border: 1px solid var(--semantic-info); border-radius: 6px; box-shadow: 0 0 10px rgba(59, 130, 246, 0.1);">
+                    <div class="flex-space mb-2">
+                        <div class="panel-header text-info" style="border:none; padding:0; flex:1">Simulador Cíclico D+1 (Predição de Edge)</div>
+                        <span class="badge" style="background:#1e1b4b; color:#818cf8; border:1px solid #4f46e5;">PREDICTIVE ENGINE</span>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Com base nas tolerâncias validadas na Fase 3 do laboratório de Overfit, o que aconteceria se a IA engatilhasse um trade amanhã?</div>
+                    
+                    <div class="grid-4">
+                        <!-- BASE -->
+                        <div class="kpi-card" style="background:rgba(0,0,0,0.3)"><div class="label">Risco do Capital OOS</div><div class="val text-purple" id="d1-risk-cap">--</div></div>
+                        <div class="kpi-card" style="background:rgba(0,0,0,0.3)"><div class="label">Risco Intraday Estimado</div><div class="val text-warning" id="d1-risk-intra">--</div></div>
+                        
+                        <!-- SCENARIO LOSS -->
+                        <div class="kpi-card" style="border-top:2px solid var(--semantic-negative); background:rgba(239, 68, 68, 0.05);">
+                            <div class="label text-negative">Cenário: Stop Acionado (D+1)</div>
+                            <div class="val text-negative" id="d1-scen-loss">--</div>
+                            <div class="ctx-label text-xs mt-2" style="display:flex; justify-content:space-between">
+                                <span>Drawdown Novo: <span id="d1-st-dd">--</span></span>
+                                <span>Sharpe: <span id="d1-st-sh">--</span></span>
+                            </div>
+                        </div>
+                        
+                        <!-- SCENARIO GAIN -->
+                        <div class="kpi-card" style="border-top:2px solid var(--semantic-positive); background:rgba(16, 185, 129, 0.05);">
+                            <div class="label text-positive">Cenário: Target Atingido (D+1)</div>
+                            <div class="val text-positive" id="d1-scen-gain">--</div>
+                            <div class="ctx-label text-xs mt-2" style="display:flex; justify-content:space-between">
+                                <span>PnL Novo: <span id="d1-tg-pnl">--</span></span>
+                                <span>Sharpe: <span id="d1-tg-sh">--</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="evolutionary-metadata"></div>
+
+                <!-- LAYER 1: COCKPIT DE DECISÃO ELITE (BANNER SUPERIOR) -->
+                <div class="panel mb-4 p-4" style="border-top: 4px solid var(--semantic-info); background: linear-gradient(180deg, rgba(59, 130, 246, 0.05) 0%, rgba(0,0,0,0) 100%);">
+                    <div class="grid-5">
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Gatilho & Alvos</div>
+                            <div class="mono text-lg font-bold" style="color:var(--text-primary)">L: <span id="cockpit-entry" class="text-info">--</span></div>
+                            <div class="mono text-xs text-muted">SL: <span id="cockpit-stop" class="text-negative">--</span> | TP: <span id="cockpit-target" class="text-positive">--</span></div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Risco por Trade</div>
+                            <div class="exec-val text-warning" id="cockpit-risk">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Unitário (BRL)</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Regime Dominante</div>
+                            <div class="exec-val text-info" id="cockpit-regime">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Sizing Dinâmico</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Score Multi-Métrica</div>
+                            <div class="exec-val text-purple" id="cockpit-score">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Institutional Qual</div>
+                        </div>
+                        <div class="exec-kpi" style="border-right: 1px solid var(--border-subtle);">
+                            <div class="ctx-label" style="margin-bottom:8px">Projeção 12 Meses</div>
+                            <div class="exec-val text-positive" id="proj-12m-profit" style="font-size:20px">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Consistência: <span id="proj-12m-cons">--</span></div>
+                        </div>
+                        <div class="exec-kpi" id="sem-verdict">
+                            <div class="ctx-label" style="margin-bottom:8px">Veredito Final</div>
+                            <div class="exec-val" id="k1-verdict-big">--</div>
+                            <div class="ctx-label" style="margin-top:4px">Comitê de Risco</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-scroller mb-4" id="v11-4-tabs">
+                    <div class="tab-btn active" data-tab="tab-perf">📈 DESEMPENHO</div>
+                    <div class="tab-btn" data-tab="tab-regime">🔍 CONTEXTO</div>
+                    <div class="tab-btn" data-tab="tab-exec">⚙️ EXECUÇÃO</div>
+                    <div class="tab-btn" data-tab="tab-liquid">💧 LIQUIDEZ</div>
+                    <div class="tab-btn" data-tab="tab-overfit">🛡️ OVERFITTING</div>
+                    <div class="tab-btn" data-tab="tab-dna">🧬 DNA</div>
+                    <div class="tab-btn" data-tab="tab-gov">⚖️ GOVERNANÇA</div>
+                    <div class="tab-btn" data-tab="tab-trades">📊 TRADES (D+1 REALITY)</div>
+                    <div class="tab-btn" data-tab="tab-ai-audit">🤖 AUDITORIA DE IA (TOKENS)</div>
+                    <div class="tab-btn" data-tab="tab-hypo">🧬 MUTAÇÕES OOS (LLM)</div>
+                </div>
+
+                <!-- TAB 1: PERFORMANCE & EDGE -->
+                <div id="tab-perf" class="tab-content active">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">DESEMPENHO & ROBUSTEZ (DIAGNÓSTICO QUANTITATIVO)</div>
+                    <div id="diag-perf" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Lucro Líquido</div><div id="k1-profit" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Retorno %</div><div id="k1-ret" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Índice Sharpe</div><div id="k1-sharpe" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Índice Sortino</div><div id="k1-sortino" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Fator de Lucro</div><div id="k1-pf" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Expectativa/Trade</div><div id="k1-exp" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Taxa de Acerto</div><div id="k1-win" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Relação Ganho/Perda</div><div id="k1-pay" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Fator Recuperação</div><div id="k1-rec" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Perda Máxima (BRL)</div><div id="k1-dd-brl" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Perda Máxima %</div><div id="k1-dd-pct" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Score Robustez</div><div id="k1-rob" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Total de Trades</div><div id="k1-trd" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Dias Backtest</div><div id="k1-bt-days" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Data Inicial</div><div id="k1-start-date" class="val" style="font-size:11px">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Data Final</div><div id="k1-end-date" class="val" style="font-size:11px">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                         <div class="kpi-card"><div class="label">Taxa CAGR (Anual)</div><div id="k1-cagr" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Volatilidade (Anual)</div><div id="k1-vol" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Skewness</div><div id="k1-skew" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Kurtosis</div><div id="k1-kurt" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">OOS Consistency</div><div id="k1-oos-cons" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Médio</div><div id="k1-avg-trade" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Mediano</div><div id="k1-med-trade" class="val">--</div><div class="ctx-label text-xs kpi-status">STATUS</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Profit Mensal Méd.</div><div id="k1-monthly-avg" class="val text-info">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Profit Mensal Med.</div><div id="k1-monthly-med" class="val text-info">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                        <div class="kpi-card" style="border: 1px solid var(--semantic-info); background: rgba(67, 56, 202, 0.1);"><div class="label text-info">Volatilidade Mensal</div><div id="k1-monthly-vol" class="val text-warning">--</div><div class="ctx-label text-xs">BOARD BASELINE</div></div>
+                    </div>
+
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">1. Equity Curve OOS (Timeline Real)</div><div id="chart-equity-curve" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Underwater Drawdown (Timeline Real)</div><div id="chart-drawdown" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-3 mt-4">
+                        <div class="panel"><div class="panel-header">3. Distribuição PnL/Trade</div><div id="chart-pnl-hist" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">4. Retornos Mensais</div><div id="chart-monthly-heatmap" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Contribuição Result.</div><div id="chart-pnl-waterfall" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: REGIME & CONTEXTO -->
+                <div id="tab-regime" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-positive); padding-left: 8px;">FATOR DE RESILIÊNCIA POR CONTEXTO (20 KPI: 5x4)</div>
+                    <div class="grid-4 mb-4">
+                        <div class="gov-box"><div class="gov-header text-positive">BULL REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-bu-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-bu-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-bu-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-bu-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-bu-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box"><div class="gov-header text-negative">BEAR REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-be-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-be-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-be-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-be-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-be-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box"><div class="gov-header text-warning">LATERAL REGIME</div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-la-pr" class="text-positive float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-la-sh" class="text-info float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-la-dd" class="text-negative float-right">--</span></div>
+                            <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-la-wi" class="float-right">--</span></div>
+                            <div class="text-sm">Expectancy: <span id="reg-la-ex" class="text-positive float-right">--</span></div></div>
+                        <div class="gov-box" style="border-left: 3px solid var(--semantic-purple);"><div class="gov-header" style="color:var(--semantic-purple)">HIGH VOL REGIME</div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Profit: <span id="reg-hv-pr" class="text-positive float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Sharpe: <span id="reg-hv-sh" class="text-info float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Max DD: <span id="reg-hv-dd" class="text-negative float-right">--</span></div>
+                             <div class="text-sm border-bottom pb-1 mb-1">Winrate: <span id="reg-hv-wi" class="float-right">--</span></div>
+                             <div class="text-sm">Expectancy: <span id="reg-hv-ex" class="text-positive float-right">--</span></div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Radar por Regime (Alpha)</div><div id="chart-regime-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Lucro por Regime (Comparativo)</div><div id="chart-regime-bar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Boxplot PnL por Regime</div><div id="chart-pnl-boxplot" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Heatmap Winrate x Sharpe</div><div id="chart-regime-heatmap" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Equity Segmentada (Regimes)</div><div id="chart-segmented-equity" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: EXECUÇÃO, ENTRADAS E SAÍDAS -->
+                <div id="tab-exec" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-warning); padding-left: 8px;">EFICIÊNCIA OPERACIONAL & EXECUÇÃO (DIAGNÓSTICO)</div>
+                    
+                    <!-- [V15.2] INDICAÇÕES VS REALIZAÇÕES (D+1 VALIDATOR) -->
+                    <div class="panel mb-4" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--semantic-warning);">
+                        <div class="panel-header" style="color: var(--semantic-warning);">📡 Indicações OOS vs Realizações (D+1 Track Record)</div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding: 0 16px;">
+                          Monitoramento em tempo real do slippage em ambiente Live. Cruza o Backtest (Laboratório) com Broker Reality (Sovereign Engine).
+                        </div>
+                        <div class="grid-4" style="padding: 0 16px 16px 16px;">
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Slippage Projetado</div><div id="val-slip-proj" class="val text-warning">0.05%</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Slippage Realizado</div><div id="val-slip-real" class="val">--</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Degradação Sharpe (Real)</div><div id="val-deg-sharpe" class="val text-negative">--</div></div>
+                            <div class="kpi-card" style="background: rgba(0,0,0,0.5);"><div class="label">Status Sincronia</div><div id="val-sync-status" class="val text-success-bright">AGUARDANDO SINAIS</div></div>
+                        </div>
+                    </div>
+
+                    <div id="diag-exec" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Gatilho Entrada</div><div id="ex-trigger" class="val text-info" style="font-size:14px">--</div></div>
+                        <div class="kpi-card"><div class="label">Sinais Ativos</div><div id="ex-signals" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Stop Loss Base</div><div id="ex-sl" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Take Profit Base</div><div id="ex-tp" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Regra Break-Even</div><div id="ex-be-rule" class="val text-muted" style="font-size:11px">--</div></div>
+                        <div class="kpi-card"><div class="label">Regra Trailing</div><div id="ex-trail-rule" class="val text-muted" style="font-size:11px">--</div></div>
+                        <div class="kpi-card"><div class="label">Relação TP/SL</div><div id="ex-tpsl-ratio" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Média MAE (Adversa)</div><div id="ex-mae" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Média MFE (Favorável)</div><div id="ex-mfe" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Tempo Médio Trade</div><div id="ex-time" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Stop %</div><div id="ex-hit-sl" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Target %</div><div id="ex-hit-tp" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência BE %</div><div id="ex-hit-be" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Frequência Trail %</div><div id="ex-hit-trail" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Amostra p/ Entrada</div><div id="ex-count-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Lucro Médio Entrada</div><div id="ex-pnl-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Winrate Entrada</div><div id="ex-wr-entry" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Amostra p/ Saída</div><div id="ex-count-exit" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">PnL Médio Saída</div><div id="ex-pnl-exit" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Grau de Execução</div><div id="ex-class-final" class="val text-purple" style="font-size:14px">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Dispersão MAE/MFE</div><div id="chart-scatter-mae-mfe" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Eficiência de Saída (Radar)</div><div id="chart-exit-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Duração do Trade (Histograma)</div><div id="chart-duration-hist" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Lucro Médio por Entrada</div><div id="chart-entry-pnl-bar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Impacto no PnL por Saída</div><div id="chart-exit-impact-bar" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: LIQUIDEZ, CUSTO E ESCALA -->
+                <div id="tab-liquid" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">LIQUIDEZ INSTITUCIONAL & CAPACITY (DIAGNÓSTICO)</div>
+                    <div id="diag-liquid" class="gov-box gov-council mb-4" style="font-size: 13px; line-height: 1.6; display: none;"></div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">Spread Médio (bps)</div><div id="liq-spread" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Slippage Médio</div><div id="liq-slip" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Impacto No Mercado</div><div id="liq-impact" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Volume Médio (Dia)</div><div id="liq-vol" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Score Profundidade</div><div id="liq-depth" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Tick Size Relativo</div><div id="liq-tick" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Custos Operacionais</div><div id="liq-costs" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade No-Friction</div><div id="liq-cap-zero" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Ótima</div><div id="liq-cap-opt" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Máxima</div><div id="liq-cap-max" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Seguro (BRL)</div><div id="liq-safe-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Alerta (BRL)</div><div id="liq-warn-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Limite Crítico (BRL)</div><div id="liq-break-lim" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Score de Escala</div><div id="liq-scale-score" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Custo por Escala</div><div id="liq-scale-cost" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Retenção de Edge %</div><div id="liq-edge-ret" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Sensib. ao Spread</div><div id="liq-sens-spread" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Sensib. ao Volume</div><div id="liq-sens-vol" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Capacidade Real</div><div id="liq-safe-cap" class="val">--</div></div>
+                        <div class="kpi-card"><div class="label">Grau Institucional</div><div id="liq-inst-grade" class="val text-purple">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Curva de Retenção de Edge</div><div id="chart-scaling-line" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Custo de Escala (Bps)</div><div id="chart-scaling-cost" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Limites de Alocação</div><div id="chart-liq-limits" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Degradação via Slippage</div><div id="chart-slippage-area" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Mapa Térmico de Liquidez</div><div id="chart-liq-heatmap" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB OVERFITTING -->
+                <div id="tab-overfit" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-negative); padding-left: 8px;">AUDITORIA DE SOBREVIVÊNCIA & OVERFITTING (MONTE CARLO)</div>
+                    <div class="grid-5 mb-4">
+                        <div class="kpi-card"><div class="label">MC Surv (95%)</div><div id="ov-mc-surv" class="val">--</div><div class="ctx-label text-xs">Sobrevivência</div></div>
+                        <div class="kpi-card"><div class="label">Cliff Offset</div><div id="ov-cliff" class="val">--</div><div class="ctx-label text-xs">Degradação</div></div>
+                        <div class="kpi-card"><div class="label">IS/OOS Variance</div><div id="ov-is-oos" class="val">--</div><div class="ctx-label text-xs">Estabilidade</div></div>
+                        <div class="kpi-card"><div class="label">Robustness Score</div><div id="ov-robust" class="val text-purple">--</div><div class="ctx-label text-xs">Consolidado</div></div>
+                        <div class="kpi-card"><div class="label">Veredito Robustez</div><div id="ov-verdict" class="val">--</div><div class="ctx-label text-xs">Audit Unit</div></div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header">Curva de Sensibilidade OOS</div>
+                        <div id="chart-overfit-sensitivity" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: DNA DO SETUP -->
+                <div id="tab-dna" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-purple); padding-left: 8px;">DNA DO SETUP & ATRIBUIÇÃO DE SINAL (WHITEPAPER)</div>
+
+                    <!-- [V15.2] DOCUMENTAÇÃO ARQUITETURAL DO SETUP -->
+                    <div class="panel mb-4" style="background: rgba(30, 20, 60, 0.3); border: 1px solid var(--semantic-purple);">
+                        <div class="panel-header" style="color: var(--semantic-purple);">📄 Arquitetura Institucional do Sinal (Blueprint)</div>
+                        <div style="font-size: 13px; color: var(--text-muted); padding: 12px 16px; line-height: 1.6;">
+                            Este setup opera sobre a biblioteca <strong class="text-info" id="doc-lib">--</strong> da engine <strong class="text-white">TAIS V4</strong>.<br>
+                            <div style="margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--semantic-info);">
+                                <span class="text-white">Fundação Lógica:</span> Ele utiliza um rastreador de momentum focado no ativo <strong class="text-white" id="doc-asset">--</strong>. A condição direcional 
+                                é validada pela biblioteca <span class="text-warning">ContextoPro</span> (Macro Filter) para garantir fuga de ruído lateral.<br>
+                                <span class="text-white">Exposição a Risco:</span> Capital Base fixado em <strong>R$ 15.000,00</strong>. Fuga via Stop-Loss fixo <span id="doc-sl" class="text-negative">--</span> com alvo proporcional de <span id="doc-tp" class="text-positive">--</span>.<br>
+                                <span class="text-white">Ciclo de Decadência:</span> Regras de decaimento de sinal aplicáveis quando o setup reverter antes do alvo (Trailing/BE). <br>
+                                Este documento atesta a passagem pelas 4 Fases do "Sovereign Contract" e foi atestado pelo Consórcio Gênio em <span class="text-white">2026-03</span>.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-header mb-2" style="font-size: 11px; color: var(--text-secondary)">MÉTRICAS INTENSIVAS (120 KPI DINÂMICAS SSOT)</div>
+                    <div id="dynamic-metrics-container" class="grid-5 mb-4" style="max-height: 400px; overflow-y: auto; padding-right: 8px;">
+                        <!-- JS WILL INJECT BATCH PROCESSED METRICS HERE -->
+                        <div class="text-muted text-center" style="grid-column: span 5; padding: 20px;">Carregando Mapeamento Institucional...</div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel"><div class="panel-header">1. Breakdown Saídas (Donut)</div><div id="chart-exit-donut" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Contribuição Libraries</div><div id="chart-library-radar" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">3. Pesos dos Sinais</div><div id="chart-signal-weights" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel"><div class="panel-header">4. Decision Flow (Sankey)</div><div id="chart-decision-flow" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Parâmetros OOS Grid</div><div id="chart-params-grid" class="chart-container"></div></div>
+                    </div>
+                </div>
+
+                <!-- TAB 6: GOVERNANÇA & BOARD -->
+                <div id="tab-gov" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">BOARD DE GOVERNANÇA & DASHBOARD DE AUDITORIA (20 KPI)</div>
+                    
+                    <div class="grid-2 mb-4">
+                        <div class="gov-box gov-council" style="margin:0; padding:24px">
+                            <div class="gov-header text-warning" style="font-size:14px">Veredito do Comitê de Alocação</div>
+                            <div id="gov-final-badge" class="mt-2">--</div>
+                            <p class="text-sm mt-3" style="color:var(--text-secondary)">Aprovação baseada em convergência de 12 diretorias independentes. O setup deve manter estabilidade OOS para permanecer em produção.</p>
+                        </div>
+                        <div class="grid-3">
+                            <div class="kpi-card"><div class="label">Engine Version</div><div id="gov-engine" class="val">V15.2-GOLD</div></div>
+                            <div class="kpi-card"><div class="label">Institutional Score</div><div id="gov-comp-score" class="val text-purple">--</div></div>
+                            <div class="kpi-card"><div class="label">Veredito</div><div id="gov-verdict-text" class="val">--</div></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-4 mb-4" id="gov-metrics-grid">
+                        <!-- Directorate scores will be injected here (12 metrics) -->
+                    </div>
+
+                    <div class="grid-5 mb-4">
+                         <div class="kpi-card"><div class="label">Data Geração</div><div id="gov-gen-date" class="val text-muted">--</div></div>
+                         <div class="kpi-card"><div class="label">Último Review</div><div id="gov-last-rev" class="val text-muted">--</div></div>
+                         <div class="kpi-card"><div class="label">Próximo Review</div><div id="gov-next-rev" class="val text-info">--</div></div>
+                         <div class="kpi-card"><div class="label">Ressalvas #</div><div id="gov-res-count" class="val text-warning">--</div></div>
+                         <div class="kpi-card"><div class="label">Vetos #</div><div id="gov-veto-count" class="val text-negative">--</div></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="panel" style="border-color: #8b5cf6; background: rgba(139, 92, 246, 0.05)">
+                            <div class="panel-header text-purple">Compliance Contratual (As 4 Fases LLM)</div>
+                            <div id="gov-phases-container" style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+                                <!-- Injetado via JS -->
+                            </div>
+                            <p class="text-xs text-muted mt-4">Todo projeto listado foi formalizado em sub-base pela Mesa de Especialistas do AI Orchestrator (Elon, Jobs, Warren Buffet).</p>
+                        </div>
+                        <div class="panel"><div class="panel-header">1. Score Institucional (Comp.)</div><div id="chart-gov-donut" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">2. Heatmap das 12 Diretorias</div><div id="chart-gov-heatmap" class="chart-container"></div></div>
+                    </div>
+                    <div class="grid-2 mt-4">
+                        <div class="panel" style="background:rgba(239, 68, 68, 0.05)"><div class="panel-header">4. Matriz de Conflitos</div><div id="chart-gov-conflicts" class="chart-container"></div></div>
+                        <div class="panel"><div class="panel-header">5. Forças vs Fraquezas (Executive)</div>
+                            <div id="gov-swot-container" class="grid-2" style="margin-top:20px">
+                                <div class="gov-box gov-positive"><div class="gov-header text-positive">STRENGTHS</div><ul id="gov-strengths" class="text-xs list-none p-0 mt-2 leading-relaxed"></ul></div>
+                                <div class="gov-box gov-negative"><div class="gov-header text-negative">WEAKNESSES</div><ul id="gov-weaknesses" class="text-xs list-none p-0 mt-2 leading-relaxed"></ul></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB 7: TRADES E REALITY CHECK -->
+                <div id="tab-trades" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid var(--semantic-info); padding-left: 8px;">AUDITORIA DE SINAIS INDIVIDUAIS (TRADES EFETUADOS)</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>ID do Trade</th>
+                                    <th>Gatilho (Entrada)</th>
+                                    <th>Fechamento (Saída)</th>
+                                    <th>Px Entrada</th>
+                                    <th>Px Saída</th>
+                                    <th>PnL Real (R$)</th>
+                                    <th>Direção Sinal</th>
+                                    <th>Tempo Retenção</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trades-list-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Aguarde o carregamento dos pregoes no cache Soberano...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- TAB 8: AUDITORIA DE IA (TOKENS) -->
+                <div id="tab-ai-audit" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid #8b5cf6; padding-left: 8px;">TRILHA INSTITUCIONAL DE CONSUMO E CONSULTA DE IA</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Token (Request ID)</th>
+                                    <th>Timestamp</th>
+                                    <th>Setup</th>
+                                    <th>Provider/Modelo</th>
+                                    <th>Tokens IN (Payload)</th>
+                                    <th>Tokens OUT (Resposta)</th>
+                                    <th>Total Tokens</th>
+                                    <th>Status (Fallback)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ai-audit-list-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Carregando Trilha de IA do Sovereign Engine...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 9: HYPOTHESIS & MUTACOES -->
+                <div id="tab-hypo" class="tab-content">
+                    <div class="panel-header mb-2" style="border-left: 3px solid #ec4899; padding-left: 8px; color: #ec4899">HISTÓRICO INSTITUCIONAL DE MUTAÇÕES DE IA (OVERFIT DELTA)</div>
+                    <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
+                        <table class="data-table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th style="width:50px">ID</th>
+                                    <th>Hipótese (LLM)</th>
+                                    <th>Ação de Mutação Lógica</th>
+                                    <th>Razão Matemático-Evolutiva</th>
+                                    <th>Delta de Sobrevivência (Metrics)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hypo-list-tbody">
+                                <tr><td colspan="5" class="text-center text-muted">Aguardando mapeamento de Mutações LLM para o Root...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW: SYSTEM HEALTH -->
+            <div id="view-health" class="view-content view-container hidden">
+                 <h1 class="mb-2">Monitoramento de Risco & Saúde Sistêmica</h1>
+                 <div class="subtitle mb-4">
+                     <div class="text-xs font-mono text-muted mr-4" id="pipeline-status">STREAMS_HEALTHY | V15.2-GOLD</div>
+                 </div>
+                 
+                 <div class="grid-2">
+                     <div class="panel"><div class="panel-header">Setup Health Trend (Global)</div><div id="chart-health-global" class="chart-container"></div></div>
+                     <div class="panel"><div class="panel-header">Incidentes de Governança</div><div id="vetoed-container" class="mt-2"></div></div>
+                 </div>
+            </div>
+
+            <!-- VIEW: EVOLUTION BOARD & SHORTLIST -->
+            <div id="view-evolution" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-purple">Sovereign Evolution Board & GPT Shortlist</h1>
+                 <div class="subtitle mb-4">Mesa Institucional para eleição e controle das rodadas massivas.</div>
+                 
+                 <!-- CONTRATO GLOBAL MATRIX -->
+                 <div class="context-banner mb-4" id="contract-matrix-banner" style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.25); grid-template-columns: repeat(5, 1fr);">
+                     <div class="ctx-item"><div class="ctx-label">Master Contract Goal</div><div class="ctx-val text-purple" id="ctmat-target">2720</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Base Mapeada (Ph1)</div><div class="ctx-val text-warning" id="ctmat-tested">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Sobreviventes (Ph2/3)</div><div class="ctx-val text-info" id="ctmat-shortlisted">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-positive">Promovidos (Ph4)</div><div class="ctx-val text-positive" id="ctmat-promoted">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Progresso Master</div><div class="ctx-val text-purple" id="ctmat-progress">--%</div></div>
+                 </div>
+                 
+                <div class="panel mb-4">
+                    <div class="panel-header text-info">STATUS DA RODADA SOBERANA ATUAL</div>
+                    <div class="grid-4 mt-2">
+                        <div class="kpi-card"><div class="label">Job ID Activo</div><div id="evo-job-id" class="val text-purple">--</div></div>
+                        <div class="kpi-card"><div class="label">Ativos no Escopo</div><div id="evo-scope" class="val">68</div></div>
+                        <div class="kpi-card"><div class="label">Pareceres GPT</div><div id="evo-gpt" class="val text-info">--</div></div>
+                        <div class="kpi-card"><div class="label">Incidentes Abertos</div><div id="evo-incidents" class="val text-negative">--</div></div>
+                    </div>
+                    
+                    <!-- LIVENESS TRACKER INJECTED V15 -->
+                    <div id="liveness-tracker" class="mt-4 p-4" style="background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--semantic-info);">
+                        <div class="text-muted text-center">Aguardando telemetria de Liveness...</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                     <div class="panel">
+                         <div class="panel-header">Relatório de Ondas de Mutação (Storytelling)</div>
+                         <div id="evo-storytelling-cards" style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
+                             <div class="text-center text-muted">Carregando história da evolução...</div>
+                         </div>
+                     </div>
+                     <div class="panel" style="border: 1px solid #dc2626; background: rgba(220,38,38,0.05)">
+                         <div class="panel-header text-negative">Incidentes de Execução (Failsafes Acionados)</div>
+                         <table class="data-table mt-2 text-xs">
+                             <thead><tr><th>Library</th><th>Setup</th><th>Causa Raiz</th><th>Timestamp</th></tr></thead>
+                             <tbody id="evo-incidents-tbody"><tr><td colspan="4" class="text-center text-muted">Nenhum incidente ativo.</td></tr></tbody>
+                         </table>
+                     </div>
+                 </div>
+            </div>
+            <!-- VIEW: GESTAO DE PRODUTOS -->
+            <div id="view-registry" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-info">Gestão de Produtos Cúbicos</h1>
+                        <div class="subtitle">Catálogo unificado das entidades de mercado e rentabilidade de acúmulo (Desempenho Atual).</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.toggleProductForm()">+ Cadastrar Novo Produto</button>
+                </div>
+                
+                <div id="product-form-container" class="panel mb-4 hidden" style="border-left: 3px solid var(--semantic-positive);">
+                    <div class="panel-header mb-2" style="color:var(--semantic-positive)">Novo Produto de Engenharia Quantitativa</div>
+                    <div class="grid-4" style="gap:12px">
+                        <div><label class="text-xs text-muted mb-1 block">Sigla (Product Engine)</label><input type="text" id="prod-engine" class="form-input w-full" placeholder="Ex: WIN_SWING"></div>
+                        <div><label class="text-xs text-muted mb-1 block">Tipo de Trade</label>
+                            <select id="prod-type" class="form-input w-full">
+                                <option value="Day Trade">Day Trade</option>
+                                <option value="Swing Trade">Swing Trade</option>
+                                <option value="Position">Position</option>
+                                <option value="Crypto">Crypto (HFT)</option>
+                                <option value="Câmbio">Câmbio</option>
+                                <option value="Contrato Futuro">Contrato Futuro</option>
+                            </select>
+                        </div>
+                        <div><label class="text-xs text-muted mb-1 block">Exchange</label><input type="text" id="prod-exchange" class="form-input w-full" value="B3"></div>
+                        <div><label class="text-xs text-muted mb-1 block">Capital Inicial (Semente BRL)</label><input type="number" id="prod-capital" class="form-input w-full" value="15000"></div>
+                        
+                        <div style="grid-column: span 2;"><label class="text-xs text-muted mb-1 block">Nome Comercial</label><input type="text" id="prod-name" class="form-input w-full" placeholder="Ex: Alpha Swing Master"></div>
+                        <div style="grid-column: span 2;"><label class="text-xs text-muted mb-1 block">Descrição Contextual</label><input type="text" id="prod-desc" class="form-input w-full" placeholder="Propósito do swarm cúbico"></div>
+                        
+                        <div style="grid-column: span 4;"><label class="text-xs text-muted mb-1 block">Sub Parâmetros (JSON, ex: Faixa de Data, Thresholds Específicos)</label>
+                        <textarea id="prod-json" class="form-input w-full" style="height: 60px" placeholder='{"faixa_data": "2024-2026", "volatividade_alvo": 15}'></textarea></div>
+                    </div>
+                    <div class="mt-4 text-right">
+                        <button class="btn btn-secondary mr-2" onclick="window.toggleProductForm()">Cancelar</button>
+                        <button class="btn btn-primary" onclick="window.submitNewProduct()">Salvar no Banco (Institution SSOT)</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Produto Engine</th>
+                                <th>Tipo</th>
+                                <th>Exchange</th>
+                                <th>Capital Semente</th>
+                                <th>Desempenho Atual (Σ OOS)</th>
+                                <th>Descrição / Sub-Params</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registry-tbody">
+                            <tr><td colspan="6" class="text-center text-muted">Carregando Registry Master...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: HISTORICO MUTACIONAL -->
+            <div id="view-mutations" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 style="color: #ec4899;">🧬 Histórico Mutacional Universal</h1>
+                        <div class="subtitle">Trilha de auditoria das intervenções cognitivas (LLM) atuando sobre a baseline arquitetural.</div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Hypo ID</th>
+                                <th>Original Baseline</th>
+                                <th>Parecer da Mutação (LLM)</th>
+                                <th>Razão Estrutural D+1</th>
+                            </tr>
+                        </thead>
+                        <tbody id="global-hypo-tbody">
+                            <tr><td colspan="4" class="text-center text-muted">Carregando hipóteses evolutivas da rede Render...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: D+1 VALIDADOR (EXEC VS SIGNAL) -->
+            <div id="view-dplus" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 style="color:var(--semantic-warning);">🔍 Validação de Indicação (D+1)</h1>
+                        <div class="subtitle">Crossing do Telegram OCore executivo vs Sinal DB para extrair a Falha de Borda MFE/Slippage.</div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <table class="data-table" style="font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th>Ativo</th>
+                                <th>Signal Time</th>
+                                <th>Exec Time</th>
+                                <th>Price Sys</th>
+                                <th>Price Exe</th>
+                                <th>Slippage (Bps)</th>
+                                <th>Veredito Mismatch</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dplus-tbody">
+                            <tr><td colspan="7" class="text-center text-muted">Cruzando bancos MFE Ops vs Signal...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- VIEW: SETUP DRILL-DOWN GOVERNANCE -->
+            <div id="view-setup-drilldown" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-info" id="sdl-title">Setup Governance Drill-Down (SOT)</h1>
+                        <div class="subtitle" id="sdl-subtitle">Single Source of Truth para lógicas operacionais, métricas atômicas e donos de produto.</div>
+                    </div>
+                    <div class="flex" style="gap:8px">
+                        <input type="text" id="sdl-search" class="form-input" placeholder="ID ou Código do Setup..." value="WIN_SWING_CORE" style="width:200px">
+                        <button class="btn btn-primary" onclick="window.fetchSetupGovernance()">Load Drill-Down</button>
+                    </div>
+                </div>
+
+                <div id="sdl-body" class="hidden">
+                    <div class="grid-4 mb-4" style="gap:16px;">
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Owner Institucional</div>
+                            <div class="val text-white" id="sdl-owner" style="font-size:16px;">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Status & Frequência</div>
+                            <div class="val text-info" id="sdl-status" style="font-size:16px;">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Objetivo & Fator Alfa</div>
+                            <div class="val text-warning text-xs mt-1" id="sdl-objetivo" style="line-height:1.2">--</div>
+                        </div>
+                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
+                            <div class="label">Identified Risks (Board)</div>
+                            <div class="val text-negative text-xs mt-1" id="sdl-risks" style="line-height:1.2">--</div>
+                        </div>
+                    </div>
+
+                    <!-- LÓGICA E GOVERNANÇA -->
+                    <div class="panel mb-4">
+                        <div class="panel-header text-purple border-b mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1)">LÓGICAS BASE ESTRITAMENTE AUDITADAS (SSOT)</div>
+                        <div class="grid-2" style="gap:16px;">
+                            <div><div class="text-xs text-muted font-bold">ENTRY LOGIC</div><div class="text-sm mt-1" id="sdl-entry">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXIT LOGIC</div><div class="text-sm mt-1" id="sdl-exit">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">MAINTENANCE & TRAILING</div><div class="text-sm mt-1" id="sdl-maintenance">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXECUTION ORDER QUEUE</div><div class="text-sm mt-1 font-mono text-positive" id="sdl-order">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">TARGET REGIMES</div><div class="text-sm mt-1" id="sdl-target">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">FORBIDDEN REGIMES</div><div class="text-sm mt-1 text-negative" id="sdl-forbidden">--</div></div>
+                        </div>
+                    </div>
+
+                    <!-- 120 MÉTRICAS NAVEGÁVEIS -->
+                    <div class="panel">
+                        <div class="flex-space mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px">
+                            <div class="panel-header text-info mb-0">120 Métrica Dinâmicas (OOS Array)</div>
+                            <button class="btn btn-secondary text-xs" onclick="window.exportSetupMetricas()">Exportar Módulos CSV ⬇</button>
+                        </div>
+                        <p class="text-xs text-muted mb-4">Métricas agrupadas lidas diretamente do Pipeline de Inserção da IA OOS, sem mocks no Front-End.</p>
+                        
+                        <div class="grid-3" id="sdl-metrics-grid" style="gap:12px;"></div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- VIEW: PRODUCTS TRACKING -->
+            <div id="view-products" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-info">Sovereign Product Tracker & Backtests</h1>
+                 <div class="subtitle mb-4">Mesa de monitoramento do ciclo de vida dos produtos quantitativos atuantes no mercado.</div>
+                 
+                 <!-- ALOCACAO WIDGET -->
+                 <div class="panel mb-4" style="border-color: var(--semantic-info); background: linear-gradient(180deg, rgba(59, 130, 246, 0.05) 0%, rgba(0,0,0,0) 100%);">
+                     <div class="panel-header text-info">PRODUTO ATUAL: SWING TRADE CURTO (OOS)</div>
+                     <div class="grid-4 mt-2 mb-4">
+                         <div class="kpi-card"><div class="label">Universo Mapeado</div><div class="val text-purple">68 Ativos</div></div>
+                         <div class="kpi-card"><div class="label">Risco Base p/ Trade</div><div class="val text-warning">0.50%</div></div>
+                         <div class="kpi-card"><div class="label">Fase Arquitetural</div><div class="val text-info">ARCH 3.0 GOLD</div></div>
+                         <div class="kpi-card"><div class="label">Ciclo OOS</div><div class="val text-positive">Ativo (Worker B3SA3)</div></div>
+                     </div>
+                 </div>
+                 
+                 <!-- CONTRATO MASTER DE EVOLUCAO -->
+                 <div class="panel mb-4" style="border-color: #8b5cf6; background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 0%, rgba(0,0,0,0) 100%);">
+                     <div class="panel-header text-purple" style="display:flex; justify-content:space-between;">
+                         <span>CONTRATO MASTER DE EVOLUÇÃO (10 Variantes × 68 Ativos × 4 Fases)</span>
+                         <span class="font-mono text-xs" id="contract-pct" style="color: #a78bfa;">0.00% CONCLUÍDO</span>
+                     </div>
+                     
+                     <!-- Tracker Progress Bar -->
+                     <div style="width:100%; background: #1f2937; height:8px; border-radius:4px; margin-top:12px; margin-bottom:16px; overflow:hidden;">
+                         <div id="contract-bar" style="width: 0%; height:100%; background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); box-shadow: 0 0 10px #a855f7; transition: width 1s ease-in-out;"></div>
+                     </div>
+                     
+                     <div class="grid-4">
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints do Contrato</div><div id="contract-target" class="val text-muted">2720</div></div>
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints Processadas (Phase 1)</div><div id="contract-tested" class="val text-warning">--</div></div>
+                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Edge Sobrevivente (Phase 2 & 3)</div><div id="contract-shortlisted" class="val text-info">--</div></div>
+                         <div class="kpi-card" style="background: rgba(16,185,129,0.05); border-color: #059669;"><div class="label text-positive">Setups Promovidos (Phase 4)</div><div id="contract-promoted" class="val text-positive" style="text-shadow: 0 0 10px #10b981;">--</div></div>
+                     </div>
+                 </div>
+
+                 <div class="grid-2">
+                     <div class="panel">
+                         <div class="panel-header">Asset Thermal Grid (68 Ativos B3)</div>
+                         <div id="thermal-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:12px;"></div>
+                     </div>
+                     <div class="panel">
+                         <div class="panel-header text-purple">Live Backtest Stream</div>
+                         <div id="bt-stream-container" style="max-height: 400px; overflow-y: auto; display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+                             <div style="font-size:11px; text-align:center; color:var(--text-muted); padding:20px;">Aguardando Streams em Real-time...</div>
+                         </div>
+                     </div>
+                 </div>
+            </div>
+            <!-- VIEW: RELEASE CENTER -->
+            <div id="view-release" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-warning">🛡️ Release Center & Disaster Recovery</h1>
+                 <div class="subtitle mb-4">Cockpit de controle atômico, promoção e freeze de módulos V7.</div>
+                 
+                 <!-- CONTRATO RELEASE CENTER -->
+                 <div class="context-banner mb-4" style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25); grid-template-columns: repeat(4, 1fr);">
+                     <div class="ctx-item"><div class="ctx-label text-positive">Baseline Ativa (Soberana)</div><div class="ctx-val text-positive" id="rc-baseline-hash">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-warning">Versão Candidata Atual</div><div class="ctx-val text-warning" id="rc-candidate-hash">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Status da Interface</div><div class="ctx-val text-info" id="rc-status">OPERACIONAL</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-negative">Downtime Restore (ms)</div><div class="ctx-val text-negative">&lt; 1ms O(1)</div></div>
+                 </div>
+                 
+                 <div class="panel mb-4">
+                     <div class="flex-space mb-4 border-b" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px;">
+                        <div>
+                            <h2 class="text-info font-bold">Gerenciador de Snapshots Locais</h2>
+                            <p class="text-sm text-muted">A baseline atual é a "âncora de segurança". Diferentemente de mocks anteriores, a Cópia Física de Snapshot garante integridade binária. Somente uma "Versão Candidata" validada de forma empírica pode ser Promovida.</p>
+                        </div>
+                        <div class="flex" style="gap:12px;">
+                            <button class="btn" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981;" onclick="window.executeReleaseCommand('snapshot')">📸 SALVAR NOVO SNAPSHOT</button>
+                        </div>
+                     </div>
+                     
+                     <div class="grid-2">
+                        <div class="gov-box gov-council" style="margin-bottom:0">
+                            <div class="gov-header text-warning">Painel de Acesso Rápido - Fallback Extremo</div>
+                            <p class="text-xs mb-4 text-muted">Caso a view atual seja corrompida por JS Crash ou Overfitting acidental, este botão expurga a Candidata Atual e force-restores a Baseline Ativa Atômica. Tudo que não for Baseline perecerá.</p>
+                            <button class="btn btn-primary w-full text-negative" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; font-weight:bold" onclick="window.executeReleaseCommand('rollback', null)">⚠️ FORCE FALLBACK NOW</button>
+                        </div>
+                        <div class="gov-box" style="margin-bottom:0; background:rgba(0,0,0,0.4)">
+                            <div class="gov-header">Gate de Controle HML / PROD</div>
+                            <ul class="text-xs list-none p-0 mt-2" style="display:flex; flex-direction:column; gap:8px;">
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso do Módulo Release Center:</span> <span class="text-positive badge" id="mod-rc" style="padding:2px 6px">ACTIVE</span></li>
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso do Setup Viewer (Beta):</span> <span class="text-warning badge" id="mod-sv" style="padding:2px 6px">LOCKED</span></li>
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso de Labs:</span> <span class="text-negative badge" id="mod-lab" style="padding:2px 6px">LOCKED</span></li>
+                                <li style="display:flex; justify-content:space-between; margin-top:8px"><span class="text-muted font-bold">Botões de Ação Executiva:</span> 
+                                  <button style="border:1px solid #f59e0b; background:transparent; color:#f59e0b; padding:2px 8px; border-radius:4px; cursor:pointer;" onclick="window.executeReleaseCommand('freeze', 'setup_viewer')">FREEZE VIEWER</button>
+                                </li>
+                            </ul>
+                        </div>
+                     </div>
+                     
+                     <table class="data-table mt-4" style="font-size: 11px;">
+                         <thead>
+                             <tr>
+                                 <th>Data/Hora Congelamento</th>
+                                 <th>Version Name</th>
+                                 <th>Autor</th>
+                                 <th>Hash ID</th>
+                                 <th style="text-align: right">Ação de Auditoria</th>
+                             </tr>
+                         </thead>
+                         <tbody id="rc-history-tbody">
+                             <tr><td colspan="5" class="text-center text-muted">Carregando Registry Histórico de Baseline...</td></tr>
+                         </tbody>
+                     </table>
+                 </div>
+            </div>
+        </main>
+    <script src="/static/js/app_v7.js?v=15.3-GOLD"></script>
+    <!-- LIVENESS ENGINE V15 -->
+    <script>
+    setInterval(async () => {
+        try {
+            const res = await fetch('/api/v4/evolution/heartbeats');
+            if(res.ok) {
+                const data = await res.json();
+                const tracker = document.getElementById('liveness-tracker');
+                if(data.data && data.data.length > 0) {
+                    const job = data.data[0];
+                    let barColor = 'var(--semantic-info)';
+                    if(job.status === 'STALLED') barColor = 'var(--semantic-negative)';
+                    if(job.status === 'DONE') barColor = 'var(--semantic-positive)';
+                    
+                    let html = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <strong>Motor Quântico V-Core</strong>
+                            <span style="color:${barColor}; font-weight:bold;">${job.status}</span>
+                        </div>
+                        <div style="font-size:12px; margin-bottom: 12px; display:flex; gap: 24px; color: var(--text-secondary);">
+                            <div>ID: <span class="text-purple">${job.job_id}</span></div>
+                            <div>Ativo Atual: <strong>${job.current_asset}</strong></div>
+                            <div>Heartbeat: ${job.last_heartbeat}</div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div style="width:100%; background: #222; height: 16px; border-radius: 8px; overflow:hidden;">
+                            <div style="width: ${job.progress_pct}%; background: ${barColor}; height: 100%; transition: width 0.5s ease;"></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; margin-top:4px; color:var(--text-muted);">
+                            <span>Progresso: ${job.progress_pct}%</span>
+                            <span>Testes: ${job.completed_variants} / ${job.total_variants}</span>
+                        </div>
+                    `;
+                    tracker.innerHTML = html;
+                }
+            }
+        } catch(e) {}
+        
+        // Fetch Contract Global Matrix
+        try {
+            const resContract = await fetch('/api/v4/evolution/contract_status');
+            if(resContract.ok) {
+                const dataContract = await resContract.json();
+                if(dataContract.status === 'OK') {
+                    const safeTested = Math.min(dataContract.data.tested_variants, dataContract.data.contract_target_variants);
+                    document.getElementById('ctmat-target').innerText = dataContract.data.contract_target_variants;
+                    document.getElementById('ctmat-tested').innerText = safeTested;
+                    document.getElementById('ctmat-shortlisted').innerText = dataContract.data.shortlisted || 0;
+                    document.getElementById('ctmat-promoted').innerText = dataContract.data.promoted || 0;
+                    document.getElementById('ctmat-progress').innerText = `${dataContract.data.progress_pct}%`;
+                    
+                    if (dataContract.data.progress_pct >= 100) {
+                        document.getElementById('ctmat-progress').innerHTML += ' (GOAL!)';
+                        document.getElementById('contract-matrix-banner').style.borderColor = 'var(--semantic-positive)';
+                    }
+                }
+            }
+        } catch(e) {}
+        
+    }, 5000);
+    
+    // Inject logic for the Trades Reality Tab
+    document.addEventListener('click', function(e) {
+        if(e.target.closest('.data-table tbody tr') && e.target.closest('#ranking-tbody')) {
+            // When user clicks a setup from the grid, wait 1 second for STATE to populate, then render the trades
+            setTimeout(() => {
+                if(window.STATE && window.STATE.selectedSetup) {
+                    renderTradesTab(window.STATE.selectedSetup);
+                }
+            }, 1000);
+        }
+    });
+
+    function renderTradesTab(setup) {
+        const tbody = document.getElementById('trades-list-tbody');
+        if(!tbody) return;
+        const trades = setup.trades_list || [];
+        if(!trades.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Sem trades na base do Sovereign Engine.</td></tr>';
+            return;
+        }
+        
+        let html = '';
+        trades.forEach((t, i) => {
+            const pnl = parseFloat(t.pnl_brl || t.pnl_abs || 0);
+            const pnlColor = pnl >= 0 ? '#10b981' : '#ef4444';
+            html += `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                    <td class="font-mono text-muted">TRD-${i}</td>
+                    <td>${t.entry_time || '--'}</td>
+                    <td>${t.exit_time || '--'}</td>
+                    <td class="font-mono text-info">${parseFloat(t.preco_de_entrada || t.entry_price || 0).toFixed(4)}</td>
+                    <td class="font-mono text-info">${parseFloat(t.preco_saida || t.exit_price || 0).toFixed(4)}</td>
+                    <td class="font-mono font-bold" style="color:${pnlColor}">${pnl.toFixed(2)}</td>
+                    <td class="text-center"><span class="badge" style="background:rgba(255,255,255,0.1);color:#fff">${t.direcao || t.side || '--'}</span></td>
+                    <td class="text-muted">${t.holding_bars || t.hold_time_min || 0} min</td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+        
+        // Fetch AI Logs on demand
+        fetch('/api/v4/audit/ai_metrics')
+            .then(res => res.json())
+            .then(res => {
+                const ai_tbody = document.getElementById('ai-audit-list-tbody');
+                if(!ai_tbody) return;
+                
+                if(res.status !== 'OK' || !res.data || res.data.length === 0) {
+                    ai_tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Nenhum request de IA atrelado nas últimas rodadas.</td></tr>';
+                    return;
+                }
+                
+                // Filtre pelo setup_id correntemente focado:
+                const setupAI = res.data.filter(r => r.setup_id === setup.id || r.setup_id === setup.setup_code);
+                
+                if(setupAI.length === 0) {
+                     ai_tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Aguardando IA processar este asset no DB... (Pipeline Rodando)</td></tr>';
+                } else {
+                    let ai_html = '';
+                    setupAI.forEach(a => {
+                        const fb = a.fallback ? '<span style="color:#ef4444">SIM</span>' : '<span style="color:#10b981">NÃO</span>';
+                        ai_html += `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                <td class="font-mono text-muted">${a.id || '--'}</td>
+                                <td>${a.timestamp || '--'}</td>
+                                <td class="text-info">${a.setup_id || '--'}</td>
+                                <td>${a.provider} / ${a.modelo}</td>
+                                <td class="font-bold text-success">${a.tokens_in}</td>
+                                <td class="font-bold text-success">${a.tokens_out}</td>
+                                <td class="font-bold" style="color:#8b5cf6">${a.tokens_total}</td>
+                                <td>${a.status} (Fallback: ${fb})</td>
+                            </tr>
+                        `;
+                    });
+                    ai_tbody.innerHTML = ai_html;
+                }
+            }).catch(e => console.log('AI Audit Fetch err:', e));
+            
+        // Fetch Hypotheses on demand
+        fetch('/api/v4/evolution/hypotheses')
+            .then(res => res.json())
+            .then(res => {
+                const h_tbody = document.getElementById('hypo-list-tbody');
+                if(!h_tbody) return;
+                
+                if(res.status !== 'OK' || !res.data || res.data.length === 0) {
+                    h_tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum registro de mutação localizado nesta fase.</td></tr>';
+                    return;
+                }
+                
+                let h_html = '';
+                res.data.forEach(h => {
+                    const deltaVal = h.delta ? JSON.stringify(h.delta) : "--";
+                    h_html += `
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                            <td class="font-mono text-muted">${h.id || '--'}</td>
+                            <td style="color:#a78bfa; max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.original_hypothesis}">${h.original_hypothesis || '--'}</td>
+                            <td class="text-info">${h.proposed_mutation || '--'}</td>
+                            <td style="color:var(--text-secondary); max-width:250px; overflow:hidden; text-overflow:ellipsis" title="${h.mutation_reason}">${h.mutation_reason || '--'}</td>
+                            <td class="font-mono text-positive">${deltaVal}</td>
+                        </tr>
+                    `;
+                });
+                h_tbody.innerHTML = h_html;
+            }).catch(e => console.log('Hypo Fetch err:', e));
+    }
+    }
+
+    // ==========================================
+    // RELEASE CENTER CONTROLLER (SPRINT ALFA)
+    // ==========================================
+    window.fetchReleaseCenterStatus = async function() {
+        try {
+            const res = await fetch('/api/v7/release_center/status');
+            const data = await res.json();
+            if (data.status === 'OK') {
+                const s = data.data;
+                const bsEl = document.getElementById('rc-baseline-hash');
+                const stEl = document.getElementById('rc-status');
+                const candEl = document.getElementById('rc-candidate-hash');
+                
+                if(bsEl) bsEl.innerText = s.stable_baseline || 'NONE';
+                if(candEl) candEl.innerText = s.candidate_hash || 'NONE';
+                
+                if(stEl) {
+                    if (s.is_drifted) {
+                       stEl.innerText = 'DRIFT DETECTED (DANGER)';
+                       stEl.className = 'ctx-val text-negative';
+                    } else {
+                       stEl.innerText = 'OPERACIONAL (SAFE)';
+                       stEl.className = 'ctx-val text-positive';
+                    }
+                }
+                
+                // Modules Status
+                const m = s.modules_status || {};
+                const updateMod = (id, stat) => {
+                   const e = document.getElementById(id);
+                   if(e) {
+                      e.innerText = stat;
+                      e.className = stat === 'ACTIVE' ? 'text-positive badge' : (stat === 'LOCKED' ? 'text-warning badge' : 'text-negative badge');
+                   }
+                };
+                updateMod('mod-rc', m.release_center || 'ACTIVE');
+                updateMod('mod-sv', m.setup_viewer || 'LOCKED');
+                updateMod('mod-lab', m.labs || 'LOCKED');
+                
+                // History List
+                const tbody = document.getElementById('rc-history-tbody');
+                if(tbody && s.history) {
+                    let h_html = '';
+                    [...s.history].reverse().forEach(h => {
+                         const isBaseline = h.hash === s.stable_baseline;
+                         const btn = isBaseline 
+                            ? `<span class="text-positive font-bold">SOBERANA (VIVA)</span>`
+                            : `<button class="btn" style="background:rgba(245,158,11,0.2);color:#f59e0b;padding:2px 8px;font-size:10px;" onclick="window.executeReleaseCommand('promote', '${h.hash}')">PROMOTE</button>`;
+                         
+                         h_html += `
+                             <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                 <td>${h.timestamp}</td>
+                                 <td class="text-info">${h.version_name}</td>
+                                 <td>${h.author}</td>
+                                 <td class="font-mono text-warning">${h.hash}</td>
+                                 <td style="text-align:right">${btn}</td>
+                             </tr>
+                         `;
+                    });
+                    tbody.innerHTML = h_html || '<tr><td colspan="5" class="text-center text-muted">Ainda não há snapshots.</td></tr>';
+                }
+            }
+        } catch(e) {
+            console.error("Release status fetch failed", e);
+        }
+    };
+    
+    window.executeReleaseCommand = async function(cmd, targetHash = null) {
+        if (cmd === 'snapshot') {
+             const v_name = prompt("Qual o nome do Snapshot Candidato? (Ex: Pos-implementacao de Labs)");
+             if(!v_name) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/snapshot', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({version_name: v_name, author: 'Institutional Executive'})
+                 });
+                 if(res.ok) {
+                     alert("Snapshot criado fisicamente com sucesso! (Candidata a Baseline)");
+                     window.fetchReleaseCenterStatus();
+                 } else {
+                     alert("Falha grave ao criar snapshot.");
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'rollback') {
+             if(!confirm("⚠️ AVISO INSTITUCIONAL EXTREMO: Todo Javascript / HTML não protegido por Snapshot será ANIQUILADO e substituído fisicamente pela Source original da Baseline Soberana. Continuar?")) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/rollback', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({target_hash: targetHash})
+                 });
+                 if(res.ok) {
+                     const r = await res.json();
+                     alert(`Rollback Mecânico e Restore concluídos em ${r.time_taken_ms}ms.`);
+                     window.location.reload();
+                 } else {
+                     alert("Falha grave de Rollback.");
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'promote') {
+             if(!confirm(`⚖️ PROMOTE: Você atesta que a versão ${targetHash} foi homologada e passa a ser a BASELINE DE PROD CANÁRIO?`)) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/promote', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({target_hash: targetHash})
+                 });
+                 if(res.ok) {
+                     alert("Versão Promovida fisicamente com sucesso ao status de Baseline!");
+                     window.fetchReleaseCenterStatus();
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'freeze') {
+             try {
+                 const res = await fetch('/api/v7/release_center/freeze', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({module_name: targetHash})
+                 });
+                 if(res.ok) {
+                     alert(`Status de Módulo ${targetHash} ativado para FROZEN.`);
+                     window.fetchReleaseCenterStatus();
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+    };
+
+    // Auto-fetch rc status if it's open
+    const rcNav = document.getElementById('nav-release');
+    if(rcNav) {
+        rcNav.addEventListener('click', () => { window.fetchReleaseCenterStatus(); });
+    }
+    
+    </script>
+</body>
+</html>

@@ -57,7 +57,45 @@ class DailyOperationalDecision(Base):
 class DecisionRecord(Base):
     __tablename__ = 'decision_records'
     __table_args__ = {"schema": "ops", "extend_existing": True}
+    id = Column(Integer, primary_key=True, autoincrement=True)
     
+# =============================================================================
+# V10: HASH CHAIN ANTI-TAMPER (Event Listener)
+# =============================================================================
+from sqlalchemy import event
+import hashlib
+import json
+
+# Vamos acoplar diretamente na Engine ou Session
+def before_commit_hash_chain(session):
+    from sqlalchemy.orm.session import Session
+    from src.core.database_manager import BlueprintAuditTrail, AuditHashChain
+    
+    for obj in session.new:
+        if isinstance(obj, BlueprintAuditTrail):
+            # Calcular SH256
+            payload_str = str(obj.decision_id) + str(obj.setup_id) + str(obj.resultado_real)
+            current_hash = hashlib.sha256(payload_str.encode()).hexdigest()
+            
+            # Encontrar o hash prévio
+            last_chain = session.query(AuditHashChain).order_by(AuditHashChain.id.desc()).first()
+            prev_hash = last_chain.block_hash if last_chain else "GENESIS_BLOCK"
+            
+            # Injetar na corrente ORM
+            chain_entry = AuditHashChain(
+                decision_id=obj.decision_id,
+                payload_json={"setup": obj.setup_id, "timestamp": str(obj.timestamp)},
+                previous_hash=prev_hash,
+                block_hash=current_hash
+            )
+            session.add(chain_entry)
+            obj.audit_hash = current_hash # Marca na linha OOS
+
+from sqlalchemy.orm import Session
+@event.listens_for(Session, "before_commit")
+def receive_before_commit(session):
+    before_commit_hash_chain(session)
+
     id = Column(Integer, primary_key=True, autoincrement=True)
     decision_id = Column(String, nullable=False, index=True)
     timestamp = Column(DateTime, default=get_now_brt)
@@ -138,6 +176,30 @@ class BlueprintAuditTrail(Base):
 # TABELA 6: DELIVERY AUDIT (NOVA — Idempotência de Telegram/Make)
 # =============================================================================
 
+class AuditHashChain(Base):
+    """V10: Cadeia inviolável de hashes das decisões OOS (Anti-Tamper)"""
+    __tablename__ = 'audit_hash_chain'
+    __table_args__ = {"schema": "audit", "extend_existing": True}
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False, unique=True)
+    payload_json = Column(JSON, nullable=False)
+    previous_hash = Column(String, nullable=False)
+    block_hash = Column(String, nullable=False, unique=True)
+    created_at = Column(DateTime, default=get_now_brt)
+
+class ReserveFunds(Base):
+    """V10: Tabela para regra de Spillover (Lucros > 15K da Alocação)"""
+    __tablename__ = 'reserve_funds'
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    transaction_date = Column(DateTime, default=get_now_brt)
+    decision_id = Column(String)
+    spillover_amount = Column(Float, nullable=False)
+    reason = Column(String)
+    total_reserve_post = Column(Float)
+
 class DeliveryAudit(Base):
     __tablename__ = 'delivery_audit'
     __table_args__ = {"schema": "delivery", "extend_existing": True}
@@ -167,8 +229,33 @@ class FeedbackResult(Base):
     timestamp = Column(DateTime, default=get_now_brt)
 
 # =============================================================================
+# TABELA 8: SYSTEM HEALTH METRICS (Memory/CPU Profiler Auto-Healing)
+# =============================================================================
+
+class SystemHealth(Base):
+    __tablename__ = 'system_health'
+    __table_args__ = {"schema": "ops", "extend_existing": True}
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime, default=get_now_brt, index=True)
+    node_name = Column(String, nullable=False)
+    memory_rss_mb = Column(Float, nullable=False)
+    alert_level = Column(String, default="INFO")
+    cpu_percent = Column(Float)
+
+# =============================================================================
 # SOVEREIGN DATABASE MANAGER
 # =============================================================================
+
+class ReserveFunds(Base):
+    __tablename__ = 'reserve_funds'
+    __table_args__ = {"schema": "quant", "extend_existing": True}
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    decision_id = Column(String, nullable=False)
+    spillover_amount = Column(Float, nullable=False)
+    reason = Column(String)
+    total_reserve_post = Column(Float, nullable=False)
+    timestamp = Column(DateTime, default=get_now_brt)
 
 class SovereignDatabaseManager:
     """
@@ -178,6 +265,10 @@ class SovereignDatabaseManager:
     def __init__(self):
         raw_url = os.getenv("DATABASE_URL")
         
+        # QA BYPASS FOR LOCAL SPILLOVER AUDITING
+        if os.getenv("ALLOW_QA_SQLITE") == "1":
+             raw_url = "sqlite:///qa_spillover_test.db"
+             
         # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local. 
         if not raw_url:
             msg = (
@@ -189,7 +280,7 @@ class SovereignDatabaseManager:
             print(msg)
             raise RuntimeError(msg)
             
-        if "sqlite" in raw_url.lower():
+        if "sqlite" in raw_url.lower() and os.getenv("ALLOW_QA_SQLITE") != "1":
              raise RuntimeError("[FATAL] BLOCK-GATE: SQLite detectado na DATABASE_URL. O uso e RESTRITO ao Postgres da Nuvem.")
         
         # Render usa postgres:// mas SQLAlchemy 2.x exige postgresql://

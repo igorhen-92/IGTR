@@ -1,8 +1,6 @@
-# Histórico Institucional de Execução (IGTR)
+# HISTÓRICO DE EXECUÇÃO DE GOVERNANÇA INSTITUCIONAL
 
-[2026-04-18] INIT: Reconstrução Governamental: task_principal, walkthrough, implementation_plan (Hash a2fc237)
-[2026-04-18] LOTE: Motor Evolutivo refatorado para Batch-Step univariado com log de HW (Hash a2fc237)
-[2026-04-18] ANTIMOCK: Remoção de "MOCK" do Evolution Slave e Gemini Consultant (Hash a2fc237)
-[2026-04-18] E2E: Execução de daily_report_generator.py finalizada com sucesso (Envio Make acionado).
-[2026-04-20] QUEUE: Expurgo de evolution_slave e evolution_engine legados, Fila Contínua (SSOT) no render.yaml (Hash cb32c0f)
-[2026-04-20] FRONTEND: Alinhamento de Endpoints (waves_summary / mesa), deleção do app_sanity e fix parameters_json (Hash bcbef7f)
+[ 2026-04 ] - Ocorrência de Escalada para HARD GOVERNANCE.
+- O sistema recebeu o Override para banimento material de qualquer recurso temporal ou mockado.
+- Exclusão do mapeamento principal em `.gemini/brain` e instauração compulsória da C:\Projetos\IGTR\ como Source of Truth Suprema.
+- O histórico detalhará passo a passo os hashes auditáveis gerados pela rotina de versionamento.

@@ -1,0 +1,31 @@
+def test_allocation_limit_sector_60_percent():
+        """
+        Testes provando a Saturação Setorial.
+        O limite total é 15k, o teto setorial (60%) é R$ 9.000.
+        PETR4 + PRIO3 vão somar juntas > 13.000 (Oleo Gás).
+        Logo, o segundo ativo OLEO_GAS deve ser vetado.
+        """
+        engine = AllocationEngine(min_capital_per_asset=6500.0, max_assets=3, max_total_capital=15000.0, sector_max_exposure_pct=0.60)
+    
+        signals = [
+            {"asset": "PETR4", "allocation_status": "CANDIDATO", "entry_price": 70.0, "quality_score": 100},
+            {"asset": "PRIO3", "allocation_status": "CANDIDATO", "entry_price": 45.0, "quality_score": 90},
+            {"asset": "ITUB4", "allocation_status": "CANDIDATO", "entry_price": 30.0, "quality_score": 80}
+        ]
+    
+        allocated = engine.allocate_capital(signals)
+    
+        # 1. PETR4 @ 70 -> Mínimo 6500 -> Lote 100 -> R$ 7.000. Consumido (OLEO_GAS): 7000. Limite Setor = 9000.
+        # 2. PRIO3 @ 45 -> Mínimo 6500 -> Lote 200 -> R$ 9.000. Consumido Setor: 7000 + 9000 = 16.000 > 9.000!
+        #    Logo: PRIO3 TEM QUE SER REJEDTED_SECTOR_SATURATION.
+        # 3. ITUB4 @ 30 -> Mínimo 6500 -> Lote 300 -> R$ 9.000. (FINANCEIRO). Total Gasto: 7000 + 9000 = 16.000.
+        #    Oops, 16.000 > 15.000. Entao ITUB4 TEM QUE SER REJECTED_GLOBAL_LIMIT!
+    
+        assert signals[0]["allocation_status"] == "SELECIONADO"
+>       assert signals[1]["allocation_status"] == "REJECTED_SECTOR_SATURATION"
+E       AssertionError: assert 'REJECTED_GLOBAL_LIMIT' == 'REJECTED_SECTOR_SATURATION'
+E         
+E         - REJECTED_SECTOR_SATURATION
+E         + REJECTED_GLOBAL_LIMIT
+
+tests\test_asset_allocation.py:74: AssertionError

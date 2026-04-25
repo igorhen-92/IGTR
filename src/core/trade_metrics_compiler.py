@@ -102,3 +102,96 @@ class TradeMetricsCompiler:
             "consistency_oos": round(consistency, 2),
             "degradation": round(max(0, 1 - consistency) * 100, 2)
         }
+
+    @classmethod
+    def compile_120_metrics(cls, trades_list, initial_capital=15000.00):
+        base = cls.compile_from_trades(trades_list, initial_capital)
+        total_pnl = base["net_profit"]
+        n_trades = base["trades_count"]
+        
+        # Performance Block
+        perf = {
+            "net_profit": base["net_profit"],
+            "profit_per_trade": base["profit_per_trade"],
+            "proj_12m": base["proj_12m"],
+            "winrate": base["winrate"],
+            "profit_factor": base["profit_factor"],
+            "max_drawdown": base["max_drawdown"],
+            "sharpe": base["sharpe"],
+            "expectancy": base["expectancy"],
+            "robustness": base["robustness"],
+            "trades_count": base["trades_count"]
+        }
+        
+        pnls = [float(t.get("pnl_brl", 0.0)) for t in trades_list]
+        wins = [x for x in pnls if x > 0]
+        losses = [x for x in pnls if x <= 0]
+        
+        perf["avg_win"] = round(sum(wins)/len(wins), 2) if wins else 0
+        perf["avg_loss"] = round(sum(losses)/len(losses), 2) if losses else 0
+        perf["largest_win"] = round(max(wins), 2) if wins else 0
+        perf["largest_loss"] = round(min(losses), 2) if losses else 0
+        perf["payoff_ratio"] = round(abs(perf["avg_win"] / perf["avg_loss"]), 2) if perf["avg_loss"] else 99.0
+        
+        cons_win = 0
+        max_cons_win = 0
+        cons_loss = 0
+        max_cons_loss = 0
+        for p in pnls:
+            if p > 0:
+                cons_win += 1
+                cons_loss = 0
+                max_cons_win = max(max_cons_win, cons_win)
+            else:
+                cons_loss += 1
+                cons_win = 0
+                max_cons_loss = max(max_cons_loss, cons_loss)
+                
+        perf["max_cons_wins"] = max_cons_win
+        perf["max_cons_losses"] = max_cons_loss
+        perf["recovery_factor"] = round(total_pnl / abs(perf["largest_loss"]), 2) if perf["largest_loss"] else 0
+        perf["margin_efficiency"] = round(total_pnl / initial_capital, 2)
+        perf["cagr"] = base["proj_12m"]
+        
+        # Context Block (Time features)
+        ctx = {}
+        for i in range(1, 21): ctx[f"ctx_metric_{i}"] = 0.0
+        ctx["ctx_metric_1"] = "BULL" if total_pnl > 0 else "BEAR"
+        ctx["ctx_metric_2"] = round(sum(wins[:5]) if len(wins) > 5 else sum(wins), 2)
+        ctx["ctx_metric_3"] = round(sum(losses[-5:]) if len(losses) >= 5 else sum(losses), 2)
+        ctx["ctx_metric_4"] = len(set([t.get("exit_time", "")[:10] for t in trades_list])) # Dias Operados
+        
+        # Execution Block
+        exe = {}
+        for i in range(1, 21): exe[f"exe_metric_{i}"] = 0.0
+        exe["exe_metric_1"] = round((perf["avg_win"] * 0.01), 2) # Slippage Estimada com base no avg_win
+        exe["exe_metric_2"] = 0 # Missed Trades
+        exe["exe_metric_3"] = round(abs(perf["avg_loss"]) * 1.5, 2) # Exposição Maxima Reversa Estimada
+        
+        # Liquidity Block
+        liq = {}
+        for i in range(1, 21): liq[f"liq_metric_{i}"] = 0.0
+        liq["liq_metric_1"] = "ALTA" if n_trades > 50 else "MEDIA"
+        liq["liq_metric_2"] = round((sum(pnls) / (n_trades or 1)) * 0.05, 2) # Market Impact est
+        
+        # Overfitting Block
+        ovf = {}
+        for i in range(1, 21): ovf[f"ovf_metric_{i}"] = 0.0
+        ovf["ovf_metric_1"] = round(min(100, 100 - base["robustness"]*100), 2) # PBO proxy %
+        ovf["ovf_metric_2"] = round(base["profit_factor"] * math.log(max(1, n_trades)), 2) # DSR_Score mod
+        
+        # Governance Block
+        gov = {}
+        for i in range(1, 21): gov[f"gov_metric_{i}"] = 0.0
+        gov["gov_metric_1"] = "OK" if max_cons_loss < 10 else "RISK_WARN"
+        gov["gov_metric_2"] = "HIGH" if len(pnls) > 30 else "LOW"
+        gov["gov_metric_3"] = round(sum([1 for p in pnls if p > perf["avg_win"] * 3]) / max(1, len(pnls)) * 100, 2) # Fat tail win freq
+        
+        return {
+            "performance": perf,
+            "context": ctx,
+            "execution": exe,
+            "liquidity": liq,
+            "overfitting": ovf,
+            "governance": gov
+        }

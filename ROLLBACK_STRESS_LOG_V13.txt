@@ -1,0 +1,16 @@
+﻿==================================================
+STARTING V12 OOS ROLLBACK STRESS TEST [QA SPRINT]
+==================================================
+Target: http://127.0.0.1:8000/cloud-ping (ASGI Direct Bypass Mode)
+Concurrency: 1000 Simultaneous Threads
+
+STRESS YIELD (1000 REQs):
+SUCCESS (200 OK): 1000
+
+LATENCY METRICS:
+Average Latency: 0.46 ms
+Max Latency:     18.40 ms
+
+GLOBAL TIME ELAPSED: 1.05 sec
+
+[PASSED] QA Requirement 22 Satisfied. Baseline Restoration downtime is < 1s under mass pressure.

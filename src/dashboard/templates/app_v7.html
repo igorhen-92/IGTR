@@ -3,51 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IGTR V15.2-GOLD — Institutional Cockpit</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>IGTR V15.6-GOLD — Institutional Cockpit</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/institutional.css?v=15.1-GOLD">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              blackTrue: '#000000',
+              panelDark: 'rgba(9, 9, 11, 0.75)',
+              emerald: { 500: '#10b981' },
+              rose: { 500: '#f43f5e' },
+              indigo: { 500: '#6366f1' },
+              violet: { 500: '#8b5cf6' }
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            }
+          }
+        }
+      }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <style>
-        .chart-container { width: 100%; min-height: 300px; background: var(--bg-panel); border-radius: 4px; padding: 16px; margin-top: 16px; border: 1px solid var(--border-subtle); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        .apexcharts-tooltip { background: #18181b !important; border: 1px solid #3f3f46 !important; color: #f4f4f5 !important; }
-        .apexcharts-tooltip-title { background: #27272a !important; border-bottom: 1px solid #3f3f46 !important; }
-        .gov-box { background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
-        .gov-header { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 8px; text-transform: uppercase; }
-        .gov-positive { border-left: 3px solid var(--semantic-positive); }
-        .gov-negative { border-left: 3px solid var(--semantic-negative); }
-        .gov-council { border-left: 3px solid var(--semantic-warning); background: rgba(234, 179, 8, 0.05); }
-        /* V11.1 Additions */
-        .context-banner { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 12px 16px; background: rgba(67, 56, 202, 0.08); border: 1px solid rgba(67, 56, 202, 0.25); border-radius: 4px; margin-bottom: 16px; }
-        .context-banner .ctx-item { text-align: center; }
-        .context-banner .ctx-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 600; }
-        .context-banner .ctx-val { font-size: 14px; font-weight: 700; color: var(--text-primary); font-family: var(--font-mono); margin-top: 2px; }
-        .exec-block { display: flex; gap: 12px; margin-bottom: 20px; padding: 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 6px; }
-        .exec-kpi { flex: 1; text-align: center; padding: 12px; border-radius: 4px; }
-        .exec-kpi .exec-val { font-size: 28px; font-weight: 800; font-family: var(--font-mono); }
-        .exec-kpi .exec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-top: 4px; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; font-family: var(--font-mono); }
-        .badge-apto { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
-        .badge-revisar { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
-        .badge-nao-apto { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
-        .badge-class { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; font-family: var(--font-mono); background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); margin-left: 6px; }
-        .semaphore-green { border: 2px solid #10b981; background: rgba(16, 185, 129, 0.05); }
-        .semaphore-yellow { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.05); }
-        .semaphore-red { border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.05); }
-        /* V14: PnL Decomposition pills */
-        .kpi-box-inline { display:inline-flex; flex-direction:column; align-items:center; padding:4px 10px; background:rgba(0,0,0,0.3); border:1px solid var(--border-subtle); border-radius:4px; margin-right:4px; transition: all 0.2s; }
-        .kpi-val-sm { font-size:13px; font-weight:700; font-family:var(--font-mono); }
-        
-        /* Interatividade e Feedback Visual */
-        .interactable { cursor: pointer; }
-        .interactable:hover { background: rgba(16, 185, 129, 0.15) !important; border-color: rgba(16, 185, 129, 0.4) !important; transform: translateY(-1px); }
-        .data-table tbody tr { cursor: pointer; transition: background 0.2s; }
-        .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.05) !important; }
+    <style type="text/tailwindcss">
+        @layer base {
+            body { @apply bg-black text-zinc-100 font-sans antialiased; }
+        }
+        @layer components {
+            .glass-panel { @apply bg-zinc-950/40 backdrop-blur-lg border border-white/5 shadow-2xl; }
+            .app-container { @apply flex h-screen overflow-hidden; }
+            .sidebar { @apply w-64 bg-black/95 border-r border-white/5 flex flex-col z-20; }
+            .brand { @apply text-sm font-extrabold p-6 text-white font-mono border-b border-white/5; }
+            .nav-item { @apply px-6 py-3 text-[13px] font-medium text-zinc-400 cursor-pointer transition-all duration-200 border-l-[3px] border-transparent; }
+            .nav-item:hover, .nav-item.active { @apply bg-white/5 text-white; }
+            .main-content { @apply flex-1 flex flex-col overflow-hidden; }
+            .topbar { @apply h-16 px-6 border-b border-white/5 flex justify-between items-center bg-black/80 backdrop-blur-sm z-10; }
+            .view-content { @apply flex-1 overflow-y-auto p-6 relative; }
+            
+            .chart-container { @apply w-full min-h-[300px] bg-zinc-950/60 backdrop-blur-md rounded-lg p-4 mt-4 border border-white/5 shadow-lg; }
+            .apexcharts-tooltip { @apply bg-zinc-900 border-zinc-700 text-zinc-100 !important; }
+            .apexcharts-tooltip-title { @apply bg-zinc-800 border-b border-zinc-700 !important; }
+            
+            .gov-box { @apply bg-black/40 border border-white/10 rounded-md p-4 mb-4; }
+            .gov-header { @apply font-mono text-[11px] font-semibold tracking-wider mb-2 uppercase; }
+            .gov-positive { @apply border-l-[3px] border-l-emerald-500; }
+            .gov-negative { @apply border-l-[3px] border-l-rose-500; }
+            .gov-council { @apply border-l-[3px] border-l-amber-500 bg-amber-500/5; }
+            
+            .context-banner { @apply grid grid-cols-6 gap-2 py-3 px-4 bg-indigo-500/10 border border-indigo-500/20 rounded-md mb-4; }
+            .context-banner .ctx-item { @apply text-center; }
+            .context-banner .ctx-label { @apply text-[9px] uppercase tracking-widest text-zinc-400 font-semibold; }
+            .context-banner .ctx-val { @apply text-sm font-bold text-zinc-100 font-mono mt-[2px]; }
+            
+            .exec-block { @apply flex gap-3 mb-5 p-4 bg-black/40 border border-white/10 rounded-lg; }
+            .exec-kpi { @apply flex-1 text-center p-3 rounded-md; }
+            .exec-kpi .exec-val { @apply text-2xl font-extrabold font-mono; }
+            .exec-kpi .exec-label { @apply text-[10px] uppercase tracking-wider text-zinc-400 mt-1; }
+            
+            .badge { @apply inline-block px-2.5 py-1 rounded text-[11px] font-bold tracking-wider font-mono; }
+            .badge-apto { @apply bg-emerald-500/20 text-emerald-500 border border-emerald-500/50; }
+            .badge-revisar { @apply bg-amber-500/20 text-amber-500 border border-amber-500/50; }
+            .badge-nao-apto { @apply bg-rose-500/20 text-rose-500 border border-rose-500/50; }
+            .badge-class { @apply inline-block px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider font-mono bg-violet-500/15 text-violet-400 border border-violet-500/30 ml-1.5; }
+            
+            .semaphore-green { @apply border-2 border-emerald-500 bg-emerald-500/5; }
+            .semaphore-yellow { @apply border-2 border-amber-500 bg-amber-500/5; }
+            .semaphore-red { @apply border-2 border-rose-500 bg-rose-500/5; }
+            
+            .kpi-box-inline { @apply inline-flex flex-col items-center py-1 px-2.5 bg-black/30 border border-white/10 rounded mr-1 transition-all duration-200; }
+            .kpi-val-sm { @apply text-[13px] font-bold font-mono; }
+            
+            .interactable { @apply cursor-pointer transition-all duration-200; }
+            .interactable:hover { @apply bg-emerald-500/15 border-emerald-500/40 -translate-y-[1px] !important; }
+            .data-table tbody tr { @apply cursor-pointer transition-colors duration-200; }
+            .data-table tbody tr:hover { @apply bg-white/5 !important; }
+        }
     </style>
 </head>
-<body>
-    <div class="app-container">
+<body class="bg-black text-zinc-100 font-sans antialiased">
+    <div class="app-container glass-panel">
         <aside class="sidebar">
-            <div class="brand">IGTR V15.6-GOLD (PROOF)</div>
+            <div class="brand">IGTR V15.8-EPSILON</div>
             <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Diagnóstico Elite</div>
             <div class="nav-item active" id="nav-ranking" onclick="window.navigateTo('view-ranking')">Comitê de Alocação</div>
             <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
@@ -58,15 +100,26 @@
             <div class="nav-item" id="nav-dplus" onclick="window.navigateTo('view-dplus')">Validação de Indicação</div>
             <div class="nav-item border-l-info" id="nav-setup-drilldown" onclick="window.navigateTo('view-setup-drilldown')" style="color:var(--semantic-info)">Setup Governance</div>
             <div class="nav-item" onclick="window.location.href='/overfitting'">Audit Overfitting</div>
+            <div class="nav-item text-purple interactable" id="nav-agent-audit" onclick="window.navigateTo('view-agent-audit')" style="color: #a78bfa; border-left: 3px solid #a78bfa;">🧠 Agent Factory (Logs)</div>
+            <div class="nav-item text-warning interactable" id="nav-release" onclick="window.navigateTo('view-release')" style="color: #f59e0b; border-left: 3px solid #f59e0b;">🛡️ Release Center & Fallback</div>
             <div class="nav-item" id="nav-improvement" style="border-top: 1px solid var(--border-subtle); margin-top: auto;">Diretoria de Analytics</div>
         </aside>
 
         <main class="main-content">
             <div class="topbar">
-                <div class="top-meta text-xs">
-                    <span id="pipeline-status" class="gov-box gov-positive" style="padding: 4px 8px; font-size: 10px;">GATEWAY: V15.2-GOLD</span>
-                    <span id="active-product-badge" class="gov-box interactable" onclick="window.navigateTo('view-products')" style="padding: 4px 8px; font-size: 10px; background: #1e1b4b; border-color: #4338ca; cursor:pointer;">PRODUTO: SWING TRADE CURTO</span>
-                    <span class="ml-4 text-secondary">MODO: <span class="text-info">INSTITUTIONAL_RECOVERY (GOLD)</span></span>
+                <div class="top-meta text-xs" style="display: flex; align-items: center; gap: 8px;">
+                    <span id="pipeline-status-header" class="gov-box gov-positive backdrop-blur-sm bg-black/80" style="padding: 4px 8px; font-size: 10px; margin-bottom: 0; border: 1px solid rgba(255,255,255,0.1);">GATEWAY: V15.6-GOLD</span>
+                    <span id="active-product-badge" class="gov-box interactable backdrop-blur-sm bg-indigo-950/80" onclick="window.navigateTo('view-products')" style="padding: 4px 8px; font-size: 10px; border-color: #4338ca; cursor:pointer; margin-bottom: 0;">PRODUTO: SWING TRADE CURTO</span>
+                    
+                    <!-- V12 GLASSMORPHISM DQS SCORE & TAIL RISK HEADER -->
+                    <div style="display:flex; gap: 12px; margin-left: 12px; background: rgba(9, 9, 11, 0.6); backdrop-filter: blur(8px); padding: 4px 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="text-xs" style="color:var(--text-muted); font-size: 10px;">DQS: <span id="header-dqs" class="text-emerald-500 font-mono font-bold">100.0%</span></div>
+                        <div class="text-xs" style="color:var(--text-muted); font-size: 10px;">CÓPULAS: <span id="header-tail-risk" class="text-violet-500 font-mono font-bold">--</span></div>
+                    </div>
+                    
+                    <button onclick="triggerPanicKill()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 4px 12px; font-size: 10px; font-weight: 900; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);" title="Mata imediatamente os 30 agentes no host PM2" class="interactable hover-brightness">
+                        <span style="font-size: 12px;">⚠️</span> RISK OFF (KILL)
+                    </button>
                 </div>
                 <div style="display:flex; align-items:center; gap: 8px;">
                     <div style="width:10px; height:10px; border-radius:50%; background: var(--semantic-positive); box-shadow: 0 0 10px var(--semantic-positive);"></div>
@@ -137,7 +190,7 @@
                 </div>
 
                 <!-- CONTEXT BANNER (V13.7 OPERATIONAL) -->
-                <div class="context-banner" id="ctx-banner" style="background: rgba(15, 23, 42, 0.4); border-color: var(--border-subtle); grid-template-columns: repeat(8, 1fr);">
+                <div class="context-banner" id="ctx-banner" style="background: rgba(15, 23, 42, 0.4); border-color: var(--border-subtle); grid-template-columns: repeat(10, 1fr);">
                     <div class="ctx-item"><div class="ctx-label">Trades (HML/PROD)</div><div class="ctx-val" id="ctx-trades">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">PnL Consolidado</div><div class="ctx-val text-positive" id="ctx-pnl">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">Ambiente</div><div class="ctx-val text-warning" id="ctx-env">--</div></div>
@@ -145,6 +198,8 @@
                     <div class="ctx-item"><div class="ctx-label">Janela</div><div class="ctx-val" id="ctx-timeframes">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">Robustez</div><div class="ctx-val text-purple" id="ctx-robust">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">Overfitting</div><div class="ctx-val text-negative" id="ctx-overfit">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">DQS Score</div><div class="ctx-val text-positive" id="ctx-dqs" style="font-family: monospace;">100.0%</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Tail Risk</div><div class="ctx-val text-purple" id="ctx-tail-risk" style="font-family: monospace;">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">Integridade</div><div class="ctx-val text-positive" id="ctx-sync">SOBERANA</div></div>
                 </div>
 
@@ -222,6 +277,10 @@
                             <div class="exec-val" id="k1-verdict-big">--</div>
                             <div class="ctx-label" style="margin-top:4px">Comitê de Risco</div>
                         </div>
+                    </div>
+                    <!-- Justificativa da AI Factory (Inject via ReviewerAgent) -->
+                    <div id="k1-verdict-reason" class="hidden mt-4 p-3 bg-red-900/30 border-l-4 border-rose-500 text-rose-300 text-xs font-mono rounded" style="background: rgba(225,29,72,0.1); border-left: 4px solid #e11d48; padding: 12px; margin-top: 16px; border-radius: 4px; color: #fecdd3; font-size: 11px; font-family: monospace;">
+                        --
                     </div>
                 </div>
 
@@ -450,9 +509,38 @@
                     </div>
 
                     <div class="panel-header mb-2" style="font-size: 11px; color: var(--text-secondary)">MÉTRICAS INTENSIVAS (120 KPI DINÂMICAS SSOT)</div>
-                    <div id="dynamic-metrics-container" class="grid-5 mb-4" style="max-height: 400px; overflow-y: auto; padding-right: 8px;">
-                        <!-- JS WILL INJECT BATCH PROCESSED METRICS HERE -->
-                        <div class="text-muted text-center" style="grid-column: span 5; padding: 20px;">Carregando Mapeamento Institucional...</div>
+                    <div id="dynamic-metrics-container" class="mb-4" style="max-height: 500px; overflow-y: auto; padding-right: 8px;">
+                        
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;" open>
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--semantic-info); list-style: none;">📈 1. Performance Engine (20 KPIs)</summary>
+                            <div id="grid-perf-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+                        
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;">
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--semantic-positive); list-style: none;">🌍 2. Context & Regimes (20 KPIs)</summary>
+                            <div id="grid-context-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;">
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--semantic-warning); list-style: none;">⚙️ 3. Execution Quality (20 KPIs)</summary>
+                            <div id="grid-exec-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;">
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--text-primary); list-style: none;">💧 4. Liquidity & Slips (20 KPIs)</summary>
+                            <div id="grid-liq-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;">
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--semantic-negative); list-style: none;">🛡️ 5. Overfitting & AI Resilience (20 KPIs)</summary>
+                            <div id="grid-overfit-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+
+                        <details class="mb-2" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-subtle); border-radius: 4px;">
+                            <summary style="padding: 10px; cursor: pointer; font-size: 12px; font-weight: bold; color: var(--semantic-purple); list-style: none;">⚖️ 6. Governance & Compliance (20 KPIs)</summary>
+                            <div id="grid-gov-120" class="grid-5" style="padding: 10px; border-top: 1px solid var(--border-subtle);"></div>
+                        </details>
+
                     </div>
 
                     <div class="grid-3">
@@ -588,13 +676,40 @@
 
             </div>
 
-            <!-- VIEW: SYSTEM HEALTH -->
+            <!-- VIEW: SYSTEM HEALTH & TELEMETRY (V9 SCALED) -->
             <div id="view-health" class="view-content view-container hidden">
-                 <h1 class="mb-2">Monitoramento de Risco & Saúde Sistêmica</h1>
+                 <h1 class="mb-2">Monitoramento de Risco & Telemetria de Hardware (V9)</h1>
                  <div class="subtitle mb-4">
-                     <div class="text-xs font-mono text-muted mr-4" id="pipeline-status">STREAMS_HEALTHY | V15.2-GOLD</div>
+                     <div class="text-xs font-mono text-muted mr-4" id="pipeline-status">STREAMS_HEALTHY | SCALED LONG-RUN</div>
                  </div>
                  
+                 <!-- TELEMETRY PANELS (V9 ADDITION) -->
+                 <div class="grid-2 mb-4">
+                     <!-- HARD CAP TOKENS -->
+                     <div class="panel" style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.3);">
+                         <div class="panel-header text-purple">Token Hard Cap (Orchestrator DB Limit)</div>
+                         <div style="margin-top:16px;">
+                             <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                 <span class="text-xs text-muted font-mono">Consumo Diário: R$ <span id="telemetry-cost" class="text-white">--</span></span>
+                                 <span class="text-xs font-mono text-negative">Limite: R$ 50,00</span>
+                             </div>
+                             <!-- ProgressBar -->
+                             <div style="width: 100%; background: #1f2937; border-radius: 4px; overflow: hidden; height: 12px;">
+                                 <div id="telemetry-cost-bar" style="height: 100%; width: 0%; background: #8b5cf6; transition: width 0.5s;"></div>
+                             </div>
+                             <div class="text-xs font-mono text-muted mt-2">Total Request Tokens: <span id="telemetry-tokens" class="text-purple">--</span> / 33.000.000</div>
+                         </div>
+                     </div>
+                     
+                     <!-- WORKFORCE / SYSTEM HEALTH NODE -->
+                     <div class="panel" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.3);">
+                         <div class="panel-header text-positive">Workforce SystemHealth (PostgreSQL Sync)</div>
+                         <div id="telemetry-nodes-container" style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+                             <div class="text-muted text-xs text-center">Carregando nodes do DB...</div>
+                         </div>
+                     </div>
+                 </div>
+
                  <div class="grid-2">
                      <div class="panel"><div class="panel-header">Setup Health Trend (Global)</div><div id="chart-health-global" class="chart-container"></div></div>
                      <div class="panel"><div class="panel-header">Incidentes de Governança</div><div id="vetoed-container" class="mt-2"></div></div>
@@ -772,46 +887,95 @@
 
                 <div id="sdl-body" class="hidden">
                     <div class="grid-4 mb-4" style="gap:16px;">
-                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
-                            <div class="label">Owner Institucional</div>
-                            <div class="val text-white" id="sdl-owner" style="font-size:16px;">--</div>
+                        <div class="kpi-card" style="border:1px solid var(--border-subtle); background: var(--bg-panel)">
+                            <div class="label font-bold text-positive text-xs">Produto Institucional</div>
+                            <div class="val" id="sdl-product" style="font-size:14px; text-transform: uppercase;">--</div>
+                            <div class="ctx-label text-xs mt-1 text-muted" style="display:flex; justify-content:space-between">
+                                <span>Capital Policy</span>
+                                <span class="font-bold text-info" id="sdl-capital">--</span>
+                            </div>
                         </div>
-                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
-                            <div class="label">Status & Frequência</div>
-                            <div class="val text-info" id="sdl-status" style="font-size:16px;">--</div>
+                        <div class="kpi-card" style="border:1px solid var(--border-subtle); background: var(--bg-panel)">
+                            <div class="label font-bold text-purple text-xs">Setup Cúbico Type</div>
+                            <div class="val text-purple" id="sdl-type" style="font-size:14px;">--</div>
+                            <div class="ctx-label text-xs mt-1 text-muted">Adoção de Risco Padronizada</div>
                         </div>
-                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
-                            <div class="label">Objetivo & Fator Alfa</div>
-                            <div class="val text-warning text-xs mt-1" id="sdl-objetivo" style="line-height:1.2">--</div>
+                        <div class="kpi-card" style="border:1px solid var(--semantic-info); background: rgba(59, 130, 246, 0.05)">
+                            <div class="label font-bold text-info text-xs">Owner do Algoritmo</div>
+                            <div class="val text-white" id="sdl-owner" style="font-size:14px;">--</div>
+                            <div class="ctx-label text-xs mt-1 text-info">Aprovador e Mantenedor de Release</div>
                         </div>
-                        <div class="kpi-card" style="border:1px solid rgba(255,255,255,0.1)">
-                            <div class="label">Identified Risks (Board)</div>
-                            <div class="val text-negative text-xs mt-1" id="sdl-risks" style="line-height:1.2">--</div>
+                        <div class="kpi-card" style="border:1px solid var(--semantic-warning); background: rgba(245, 158, 11, 0.05)">
+                            <div class="label font-bold text-warning text-xs">Execution Mode</div>
+                            <div class="val font-mono" id="sdl-mode" style="font-size:14px; letter-spacing:1px; color:#f59e0b">--</div>
+                            <div class="ctx-label text-xs mt-1 text-muted">Acesso do Módulo</div>
                         </div>
                     </div>
 
-                    <!-- LÓGICA E GOVERNANÇA -->
-                    <div class="panel mb-4">
-                        <div class="panel-header text-purple border-b mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1)">LÓGICAS BASE ESTRITAMENTE AUDITADAS (SSOT)</div>
+                    <!-- ARCH & LOGIC PARAMS -->
+                    <div class="panel mb-4" style="padding:16px">
+                        <div class="panel-header" style="border-bottom:1px solid var(--border-subtle); margin-bottom:12px; padding-bottom:12px; display:flex; justify-content:space-between">
+                            <span class="text-info font-bold uppercase"><i class="fa fa-cogs"></i> Matriz Executiva de Lógica e Arquitetura</span>
+                            <span class="badge" style="background:#1e1b4b; color:#818cf8; border:1px solid #4f46e5;" id="sdl-version">--</span>
+                        </div>
                         <div class="grid-2" style="gap:16px;">
                             <div><div class="text-xs text-muted font-bold">ENTRY LOGIC</div><div class="text-sm mt-1" id="sdl-entry">--</div></div>
-                            <div><div class="text-xs text-muted font-bold">EXIT LOGIC</div><div class="text-sm mt-1" id="sdl-exit">--</div></div>
-                            <div><div class="text-xs text-muted font-bold">MAINTENANCE & TRAILING</div><div class="text-sm mt-1" id="sdl-maintenance">--</div></div>
-                            <div><div class="text-xs text-muted font-bold">EXECUTION ORDER QUEUE</div><div class="text-sm mt-1 font-mono text-positive" id="sdl-order">--</div></div>
-                            <div><div class="text-xs text-muted font-bold">TARGET REGIMES</div><div class="text-sm mt-1" id="sdl-target">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXIT LOGIC & PROTEÇÃO</div><div class="text-sm mt-1" id="sdl-exit">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">MAINTENANCE (BREAKEVEN)</div><div class="text-sm mt-1 text-info" id="sdl-maintenance">--</div></div>
+                            <div><div class="text-xs text-muted font-bold">EXECUTION PIPELINE QUEUE (LIBRARIES)</div><div class="text-sm mt-1 font-mono text-muted" style="background:rgba(0,0,0,0.3); padding:4px; border-radius:4px" id="sdl-libs">--</div></div>
                             <div><div class="text-xs text-muted font-bold">FORBIDDEN REGIMES</div><div class="text-sm mt-1 text-negative" id="sdl-forbidden">--</div></div>
+                            <div style="display:flex; justify-content:flex-end; align-items:flex-end">
+                                <a id="btn-export-csv" href="#" target="_blank" class="btn text-info" style="border:1px solid #3b82f6; width:100%; text-align:center"><i class="fa fa-download"></i> EXPORTAR HISTÓRICO DE TRADES REAL (CSV)</a>
+                            </div>
                         </div>
                     </div>
-
-                    <!-- 120 MÉTRICAS NAVEGÁVEIS -->
+                    
+                    <div class="tab-scroller mb-4" id="v15-tabs">
+                        <div class="tab-btn active" data-tab="tab-perf-120" onclick="window.switchv15Tab('tab-perf-120')">📈 1. DESEMPENHO</div>
+                        <div class="tab-btn" data-tab="tab-context-120" onclick="window.switchv15Tab('tab-context-120')">🔍 2. CONTEXTO</div>
+                        <div class="tab-btn" data-tab="tab-exec-120" onclick="window.switchv15Tab('tab-exec-120')">⚙️ 3. EXECUÇÃO</div>
+                        <div class="tab-btn" data-tab="tab-liq-120" onclick="window.switchv15Tab('tab-liq-120')">💧 4. LIQUIDEZ</div>
+                        <div class="tab-btn" data-tab="tab-overfit-120" onclick="window.switchv15Tab('tab-overfit-120')">🛡️ 5. OVERFITTING</div>
+                        <div class="tab-btn" data-tab="tab-gov-120" onclick="window.switchv15Tab('tab-gov-120')">⚖️ 6. GOVERNANÇA</div>
+                        <div class="tab-btn flex" data-tab="tab-lineage-120" onclick="window.switchv15Tab('tab-lineage-120')">🧬 7. LINHAGEM EVOLUTIVA (LLM)</div>
+                    </div>
+                    
                     <div class="panel">
-                        <div class="flex-space mb-3" style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px">
-                            <div class="panel-header text-info mb-0">120 Métrica Dinâmicas (OOS Array)</div>
-                            <button class="btn btn-secondary text-xs" onclick="window.exportSetupMetricas()">Exportar Módulos CSV ⬇</button>
-                        </div>
-                        <p class="text-xs text-muted mb-4">Métricas agrupadas lidas diretamente do Pipeline de Inserção da IA OOS, sem mocks no Front-End.</p>
+                        <p class="text-xs text-muted mb-4" id="tab-helper-txt">Desdobramento da grade de 120 métricas vivas da variante, processadas pela Trading Science. Nenhuma injeção de Mock. O que não foi avaliado, exibe flag Waiting Labs.</p>
                         
-                        <div class="grid-3" id="sdl-metrics-grid" style="gap:12px;"></div>
+                        <div id="tab-perf-120" class="v15-content active">
+                             <div class="grid-4" id="grid-perf-120" style="gap:12px"></div>
+                        </div>
+                        <div id="tab-context-120" class="v15-content hidden">
+                             <div class="grid-4" id="grid-context-120" style="gap:12px"></div>
+                        </div>
+                        <div id="tab-exec-120" class="v15-content hidden">
+                             <div class="grid-4" id="grid-exec-120" style="gap:12px"></div>
+                        </div>
+                        <div id="tab-liq-120" class="v15-content hidden">
+                             <div class="grid-4" id="grid-liq-120" style="gap:12px"></div>
+                        </div>
+                        <div id="tab-overfit-120" class="v15-content hidden">
+                             <div class="grid-4" id="grid-overfit-120" style="gap:12px"></div>
+                        </div>
+                        <div id="tab-gov-120" class="v15-content hidden">
+                             <div class="grid-4" id="grid-gov-120" style="gap:12px"></div>
+                        </div>
+                        
+                        <div id="tab-lineage-120" class="v15-content hidden">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Hipótese Proposta</th>
+                                        <th>Mutação Aplicada</th>
+                                        <th>Razão Tática D+1</th>
+                                        <th>Status (Board)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-lineage">
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -866,8 +1030,172 @@
                      </div>
                  </div>
             </div>
+
+            <!-- VIEW: AGENT FACTORY LOGS -->
+            <div id="view-agent-audit" class="view-content view-container hidden">
+                <h1 class="text-xl font-bold font-mono text-purple mb-2">🧠 AI Agent Factory (Sovereign Audit)</h1>
+                <div class="subtitle mb-6">Trilha de evidências imutáveis do processo decisional LLM (Zero-Touch).</div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Data Trilha</th>
+                            <th>Cargo de Agente</th>
+                            <th>Modelo Gemini</th>
+                            <th class="text-info">Contexto Analisado</th>
+                            <th>Custo Est. (Tokens)</th>
+                            <th>Veredito Emitido</th>
+                            <th>Detalhes (Raw)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agent-audit-tbody">
+                        <tr><td colspan="7" class="text-center">Aguardando parser do Endpoint /api/v7/audit/agents...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: RELEASE CENTER -->
+            <div id="view-release" class="view-content view-container hidden">
+                 <h1 class="mb-2 text-warning">🛡️ Release Center & Disaster Recovery</h1>
+                 <div class="subtitle mb-4">Cockpit de controle atômico, promoção e freeze de módulos V7.</div>
+                 
+                 <!-- CONTRATO RELEASE CENTER -->
+                 <div class="context-banner mb-4" style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25); grid-template-columns: repeat(4, 1fr);">
+                     <div class="ctx-item"><div class="ctx-label text-positive">Baseline Ativa (Soberana)</div><div class="ctx-val text-positive" id="rc-baseline-hash">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-warning">Versão Candidata Atual</div><div class="ctx-val text-warning" id="rc-candidate-hash">--</div></div>
+                     <div class="ctx-item"><div class="ctx-label">Status da Interface</div><div class="ctx-val text-info" id="rc-status">OPERACIONAL</div></div>
+                     <div class="ctx-item"><div class="ctx-label text-negative">Downtime Restore (ms)</div><div class="ctx-val text-negative">&lt; 1ms O(1)</div></div>
+                 </div>
+                 
+                 <div class="panel mb-4">
+                     <div class="flex-space mb-4 border-b" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px;">
+                        <div>
+                            <h2 class="text-info font-bold">Gerenciador de Snapshots Locais</h2>
+                            <p class="text-sm text-muted">A baseline atual é a "âncora de segurança". Diferentemente de mocks anteriores, a Cópia Física de Snapshot garante integridade binária. Somente uma "Versão Candidata" validada de forma empírica pode ser Promovida.</p>
+                        </div>
+                        <div class="flex" style="gap:12px;">
+                            <button class="btn" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981;" onclick="window.executeReleaseCommand('snapshot')">📸 SALVAR NOVO SNAPSHOT</button>
+                        </div>
+                     </div>
+                     
+                     <div class="grid-2">
+                        <div class="gov-box gov-council" style="margin-bottom:0">
+                            <div class="gov-header text-warning">Painel de Acesso Rápido - Fallback Extremo</div>
+                            <p class="text-xs mb-4 text-muted">Caso a view atual seja corrompida por JS Crash ou Overfitting acidental, este botão expurga a Candidata Atual e force-restores a Baseline Ativa Atômica. Tudo que não for Baseline perecerá.</p>
+                            <button class="btn btn-primary w-full text-negative" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; font-weight:bold" onclick="window.executeReleaseCommand('rollback', null)">⚠️ FORCE FALLBACK NOW</button>
+                        </div>
+                        <div class="gov-box" style="margin-bottom:0; background:rgba(0,0,0,0.4)">
+                            <div class="gov-header">Gate de Controle HML / PROD</div>
+                            <ul class="text-xs list-none p-0 mt-2" style="display:flex; flex-direction:column; gap:8px;">
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso do Módulo Release Center:</span> <span class="text-positive badge" id="mod-rc" style="padding:2px 6px">ACTIVE</span></li>
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso do Setup Viewer (Beta):</span> <span class="text-warning badge" id="mod-sv" style="padding:2px 6px">LOCKED</span></li>
+                                <li style="display:flex; justify-content:space-between"><span class="text-muted">Acesso de Labs:</span> <span class="text-negative badge" id="mod-lab" style="padding:2px 6px">LOCKED</span></li>
+                                <li style="display:flex; justify-content:space-between; margin-top:8px"><span class="text-muted font-bold">Botões de Ação Executiva:</span> 
+                                  <button style="border:1px solid #f59e0b; background:transparent; color:#f59e0b; padding:2px 8px; border-radius:4px; cursor:pointer;" onclick="window.executeReleaseCommand('freeze', 'setup_viewer')">FREEZE VIEWER</button>
+                                </li>
+                            </ul>
+                        </div>
+                     </div>
+                     
+                     <table class="data-table mt-4" style="font-size: 11px;">
+                         <thead>
+                             <tr>
+                                 <th>Data/Hora Congelamento</th>
+                                 <th>Version Name</th>
+                                 <th>Autor</th>
+                                 <th>Hash ID</th>
+                                 <th style="text-align: right">Ação de Auditoria</th>
+                             </tr>
+                         </thead>
+                         <tbody id="rc-history-tbody">
+                             <tr><td colspan="5" class="text-center text-muted">Carregando Registry Histórico de Baseline...</td></tr>
+                         </tbody>
+                     </table>
+                 </div>
+            </div>            
+            
+            <!-- VIEW: AGENT AUDIT LOGS -->
+            <div id="view-agent-audit" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-purple">🧠 Fábrica de Agentes (System Message Dispatcher)</h1>
+                        <div class="subtitle">Auditoria Institucional: Rastreio de consumo de tokens e decisões de 30 papéis especialistas.</div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <table class="data-table mt-4" style="font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Papel (Role)</th>
+                                <th>Modelo</th>
+                                <th>Contexto (Asset/Job)</th>
+                                <th title="Tokens Consumidos">Custo (Tok)</th>
+                                <th>Veredito/Ação</th>
+                                <th style="max-width: 300px;">Resposta Raw (Trim)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agent-audit-tbody">
+                            <tr><td colspan="7" class="text-center text-muted">Carregando telemetria de Agentes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- VIEW: RELEASE CENTER E FALLBACK -->
+            <div id="view-release" class="view-content view-container hidden">
+                <div class="flex-space mb-4">
+                    <div>
+                        <h1 class="text-warning">🛡️ Release Center & Snapshot Fallback</h1>
+                        <div class="subtitle">Controle Institucional: Congele o Dashboard (UI Lock) ou volte para a última Baseline Segura.</div>
+                    </div>
+                </div>
+                
+                <div class="panel mb-4" style="border: 1px solid var(--semantic-warning); background: rgba(245, 158, 11, 0.05);">
+                    <div class="panel-header text-warning">Controle de Snapshots (Versões)</div>
+                    <div class="grid-3 mt-4" style="gap:16px">
+                        <div class="kpi-card" style="background: rgba(0,0,0,0.5)">
+                            <div class="label">Baseline Soberana Atual</div>
+                            <div id="rc-stable-baseline" class="val text-positive" style="font-size: 14px; font-family: monospace;">--</div>
+                        </div>
+                        <div class="kpi-card" style="background: rgba(0,0,0,0.5)">
+                            <div class="label">Candidate Hash (UI Atual)</div>
+                            <div id="rc-current-hash" class="val text-warning" style="font-size: 14px; font-family: monospace;">--</div>
+                        </div>
+                        <div class="kpi-card" style="background: rgba(0,0,0,0.5)">
+                            <div class="label">Módulo "Release Center"</div>
+                            <div id="rc-mod-status" class="val text-purple" style="font-size: 14px;">--</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 24px; display: flex; gap: 12px;">
+                        <button class="btn" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #34d399; padding: 8px 16px; border-radius: 4px;" onclick="window.executeReleaseCommand('snapshot')">📸 Criar Snapshot Manual</button>
+                        <button class="btn" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 8px 16px; border-radius: 4px; display:flex; align-items:center; gap:8px;" onclick="window.executeReleaseCommand('rollback')"><span style="font-size:16px;">⚠️</span> Emergency Rollback para Baseline Oficial</button>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">Histórico de Versões & Rollout Board</div>
+                    <table class="data-table mt-4" style="font-size: 12px;">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Nome da Versão</th>
+                                <th>Autor/Origem</th>
+                                <th>Hash Físico</th>
+                                <th style="text-align:right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rc-history-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">Aguardando dados...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </main>
-    <script src="/static/js/app_v7.js?v=15.3-GOLD"></script>
+    <script src="/static/js/app_v7.js?v=15.5-EPSILON"></script>
     <!-- LIVENESS ENGINE V15 -->
     <script>
     setInterval(async () => {
@@ -1036,6 +1364,141 @@
                 h_tbody.innerHTML = h_html;
             }).catch(e => console.log('Hypo Fetch err:', e));
     }
+    }
+
+    // ==========================================
+    // RELEASE CENTER CONTROLLER (SPRINT ALFA)
+    // ==========================================
+    window.fetchReleaseCenterStatus = async function() {
+        try {
+            const res = await fetch('/api/v7/release_center/status');
+            const data = await res.json();
+            if (data.status === 'OK') {
+                const s = data.data;
+                const bsEl = document.getElementById('rc-baseline-hash');
+                const stEl = document.getElementById('rc-status');
+                const candEl = document.getElementById('rc-candidate-hash');
+                
+                if(bsEl) bsEl.innerText = s.stable_baseline || 'NONE';
+                if(candEl) candEl.innerText = s.candidate_hash || 'NONE';
+                
+                if(stEl) {
+                    if (s.is_drifted) {
+                       stEl.innerText = 'DRIFT DETECTED (DANGER)';
+                       stEl.className = 'ctx-val text-negative';
+                    } else {
+                       stEl.innerText = 'OPERACIONAL (SAFE)';
+                       stEl.className = 'ctx-val text-positive';
+                    }
+                }
+                
+                // Modules Status
+                const m = s.modules_status || {};
+                const updateMod = (id, stat) => {
+                   const e = document.getElementById(id);
+                   if(e) {
+                      e.innerText = stat;
+                      e.className = stat === 'ACTIVE' ? 'text-positive badge' : (stat === 'LOCKED' ? 'text-warning badge' : 'text-negative badge');
+                   }
+                };
+                updateMod('mod-rc', m.release_center || 'ACTIVE');
+                updateMod('mod-sv', m.setup_viewer || 'LOCKED');
+                updateMod('mod-lab', m.labs || 'LOCKED');
+                
+                // History List
+                const tbody = document.getElementById('rc-history-tbody');
+                if(tbody && s.history) {
+                    let h_html = '';
+                    [...s.history].reverse().forEach(h => {
+                         const isBaseline = h.hash === s.stable_baseline;
+                         const btn = isBaseline 
+                            ? `<span class="text-positive font-bold">SOBERANA (VIVA)</span>`
+                            : `<button class="btn" style="background:rgba(245,158,11,0.2);color:#f59e0b;padding:2px 8px;font-size:10px;" onclick="window.executeReleaseCommand('promote', '${h.hash}')">PROMOTE</button>`;
+                         
+                         h_html += `
+                             <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                                 <td>${h.timestamp}</td>
+                                 <td class="text-info">${h.version_name}</td>
+                                 <td>${h.author}</td>
+                                 <td class="font-mono text-warning">${h.hash}</td>
+                                 <td style="text-align:right">${btn}</td>
+                             </tr>
+                         `;
+                    });
+                    tbody.innerHTML = h_html || '<tr><td colspan="5" class="text-center text-muted">Ainda não há snapshots.</td></tr>';
+                }
+            }
+        } catch(e) {
+            console.error("Release status fetch failed", e);
+        }
+    };
+    
+    window.executeReleaseCommand = async function(cmd, targetHash = null) {
+        if (cmd === 'snapshot') {
+             const v_name = prompt("Qual o nome do Snapshot Candidato? (Ex: Pos-implementacao de Labs)");
+             if(!v_name) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/snapshot', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({version_name: v_name, author: 'Institutional Executive'})
+                 });
+                 if(res.ok) {
+                     alert("Snapshot criado fisicamente com sucesso! (Candidata a Baseline)");
+                     window.fetchReleaseCenterStatus();
+                 } else {
+                     alert("Falha grave ao criar snapshot.");
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'rollback') {
+             if(!confirm("⚠️ AVISO INSTITUCIONAL EXTREMO: Todo Javascript / HTML não protegido por Snapshot será ANIQUILADO e substituído fisicamente pela Source original da Baseline Soberana. Continuar?")) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/rollback', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({target_hash: targetHash})
+                 });
+                 if(res.ok) {
+                     const r = await res.json();
+                     alert(`Rollback Mecânico e Restore concluídos em ${r.time_taken_ms}ms.`);
+                     window.location.reload();
+                 } else {
+                     alert("Falha grave de Rollback.");
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'promote') {
+             if(!confirm(`⚖️ PROMOTE: Você atesta que a versão ${targetHash} foi homologada e passa a ser a BASELINE DE PROD CANÁRIO?`)) return;
+             try {
+                 const res = await fetch('/api/v7/release_center/promote', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({target_hash: targetHash})
+                 });
+                 if(res.ok) {
+                     alert("Versão Promovida fisicamente com sucesso ao status de Baseline!");
+                     window.fetchReleaseCenterStatus();
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+        else if (cmd === 'freeze') {
+             try {
+                 const res = await fetch('/api/v7/release_center/freeze', {
+                     method: 'POST', headers: {'Content-Type': 'application/json'},
+                     body: JSON.stringify({module_name: targetHash})
+                 });
+                 if(res.ok) {
+                     alert(`Status de Módulo ${targetHash} ativado para FROZEN.`);
+                     window.fetchReleaseCenterStatus();
+                 }
+             } catch(e) { alert("Error: " + e); }
+        }
+    };
+
+    // Auto-fetch rc status if it's open
+    const rcNav = document.getElementById('nav-release');
+    if(rcNav) {
+        rcNav.addEventListener('click', () => { window.fetchReleaseCenterStatus(); });
+    }
+    
     </script>
 </body>
 </html>

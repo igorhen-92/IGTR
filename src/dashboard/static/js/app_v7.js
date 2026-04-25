@@ -44,6 +44,51 @@ window.navigateTo = function(viewId) {
     if (viewId === 'view-registry') { document.getElementById('nav-registry').classList.add('active'); renderRegistry(); }
     if (viewId === 'view-mutations') { document.getElementById('nav-mutations').classList.add('active'); renderMutationsHistory(); }
     if (viewId === 'view-dplus') { document.getElementById('nav-dplus').classList.add('active'); renderValidationReality(); }
+    if (viewId === 'view-agent-audit') { document.getElementById('nav-agent-audit').classList.add('active'); renderAgentAuditLogs(); }
+};
+
+window.renderAgentAuditLogs = async function() {
+    const tbody = document.getElementById('agent-audit-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-info">Analisando registros JSON na Auditoria V7...</td></tr>';
+    
+    try {
+        const res = await fetch('/api/v7/audit/agents');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) {
+                let html = '';
+                data.data.forEach(log => {
+                    const costColor = log.token_cost > 5000 ? 'text-negative' : 'text-positive';
+                    let verdictColor = 'text-muted';
+                    if(log.verdict_indicator.includes('APROPRIADO') || log.verdict_indicator.includes('SIM') || log.verdict_indicator.includes('APROVADO')) verdictColor = 'text-positive font-bold';
+                    if(log.verdict_indicator.includes('REPROVADO') || log.verdict_indicator.includes('VETO')) verdictColor = 'text-negative font-bold';
+                    
+                    const dtFormat = log.timestamp.split('_').slice(-2).join(' ') || log.timestamp;
+                    
+                    html += `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td class="font-mono text-xs text-muted">${dtFormat}</td>
+                            <td class="text-purple font-bold">${log.agent_role || 'Agent'}</td>
+                            <td class="text-white font-mono text-xs">${log.model_used || '--'}</td>
+                            <td class="text-info max-w-sm truncate" title="${log.context}">${log.context || '--'}</td>
+                            <td class="${costColor} font-mono">${log.token_cost || 0}</td>
+                            <td class="${verdictColor}">${log.verdict_indicator || 'N/A'}</td>
+                            <td class="text-xs text-gray-500 max-w-xs truncate" title='${log.raw_response.replace(/'/g, "&apos;")}'>${log.raw_response}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } else {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">A Fábrica ainda não registrou saídas (Zero Output). Aguarde as validações assíncronas do CI/CD.</td></tr>';
+            }
+        } else {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-negative">Erro de HTTP ao carregar Endpoint: ${res.statusText}</td></tr>`;
+        }
+    } catch(e) {
+        console.error("Agent Audit Parse Error:", e);
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-negative">Falha Local de Renderização Crítica: ${e.message}</td></tr>`;
+    }
 };
 
 window.renderMutationsHistory = async function() {
@@ -146,80 +191,134 @@ window.submitNewProduct = async function() {
     } catch(e) { console.error(e); alert('Crash na Inserção'); }
 };
 
-window.exportSetupMetricas = function() {
+window.exportTradesCSV = function() {
     const title = document.getElementById('sdl-title').innerText || "Setup";
-    const grid = document.getElementById('sdl-metrics-grid');
-    if (!grid) return;
+    const bypassId = title.split('(')[1]?.replace(')', '') || "S01"; // Extract ID from "WIN_M5 (S01)"
     
-    let csv = "Metrica,Valor,Status\n";
-    grid.querySelectorAll('.kpi-card').forEach(c => {
-        const met = c.querySelector('.label')?.innerText.replace(","," ") || '';
-        const val = c.querySelector('.val')?.innerText.replace(","," ") || '';
-        const cl = c.querySelector('.val')?.className || '';
-        let status = 'UNKNOWN';
-        if(cl.includes('positive')) status = 'GOOD';
-        else if(cl.includes('negative')) status = 'BAD';
-        else if(cl.includes('warning')) status = 'ALERT';
-        else if(cl.includes('info')) status = 'OK';
-        
-        csv += `${met},${val},${status}\n`;
-    });
+    // Hit the backend CSV generator endpoint
+    const downloadUrl = `/api/v4/setup/${bypassId}/export_csv`;
     
-    const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `OOS_${title.replace(' ', '_')}.csv`;
+    a.href = downloadUrl;
+    a.download = `Trades_${title.replace(/[^a-z0-9]/gi, '_')}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
 };
 
-window.fetchSetupGovernance = async function() {
-    const q = document.getElementById('sdl-search')?.value;
+window.switchv15Tab = function(tabId) {
+    document.querySelectorAll('.v15-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('#v15-tabs .tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.remove('hidden');
+    document.querySelector(`#v15-tabs .tab-btn[data-tab="${tabId}"]`).classList.add('active');
+};
+
+window.fetchSetupGovernance = async function(bypassId) {
+    const q = bypassId || document.getElementById('sdl-search')?.value;
     if (!q) return;
 
     try {
-        const res = await fetch('/api/v4/setup/' + q);
+        const res = await fetch('/api/v7/setups/detail/' + q);
         const data = await res.json();
 
         if (data.status === 'OK') {
             const d = data.data;
             document.getElementById('sdl-body').classList.remove('hidden');
             
-            document.getElementById('sdl-title').innerText = `${d.nome} (${d.setup_code})`;
-            document.getElementById('sdl-owner').innerText = d.owner || "Orfão";
-            document.getElementById('sdl-status').innerText = `${d.status} | Mode: ${d.mode}`;
-            document.getElementById('sdl-objetivo').innerText = d.objetivo || "--";
-            document.getElementById('sdl-risks').innerText = d.risks || "--";
+            const btnExp = document.getElementById('btn-export-csv');
+            if(btnExp) btnExp.href = `/api/v4/setup/${q}/export_csv`;
             
-            document.getElementById('sdl-entry').innerText = d.entry_logic || "--";
-            document.getElementById('sdl-exit').innerText = d.exit_logic || "--";
-            document.getElementById('sdl-maintenance').innerText = d.maintenance || "--";
-            document.getElementById('sdl-order').innerText = d.execution_order || "--";
-            document.getElementById('sdl-target').innerText = d.target_regimes || "--";
-            document.getElementById('sdl-forbidden').innerText = d.forbidden_regimes || "--";
+            // --- IDENTIDADE (26 CAMPOS CORE) ---
+            document.getElementById('sdl-title').innerText = `${d.identity.asset} (${d.identity.setup_code})`;
+            document.getElementById('sdl-product').innerText = d.identity.product_registry || "--";
+            document.getElementById('sdl-capital').innerText = d.identity.capital_policy || "--";
+            document.getElementById('sdl-type').innerText = d.identity.setup_type || "--";
+            document.getElementById('sdl-owner').innerText = d.identity.owner || "--";
+            document.getElementById('sdl-mode').innerText = d.identity.execution_mode || "--";
+            
+            document.getElementById('sdl-entry').innerText = d.logic.entry_logic || "--";
+            document.getElementById('sdl-exit').innerText = d.logic.exit_logic || "--";
+            document.getElementById('sdl-maintenance').innerText = d.logic.maintenance || "--";
+            document.getElementById('sdl-libs').innerText = d.architecture.libraries_used.join(' » ');
+            document.getElementById('sdl-version').innerText = d.architecture.version_locked || "v--";
+            document.getElementById('sdl-forbidden').innerText = d.logic.forbidden_regimes.join(', ') || "--";
 
-            // Render 120 Metricas
-            const mgrid = document.getElementById('sdl-metrics-grid');
-            if (mgrid && d.metrics) {
-                let mhtml = '';
-                d.metrics.forEach(m => {
+            // --- FUNCAO RENDER GRADE ---
+            const buildGrid = (metricsObj, gridId) => {
+                const grid = document.getElementById(gridId);
+                if (!grid) return;
+                let html = '';
+                for (const [key, val] of Object.entries(metricsObj)) {
                     let color = "text-muted";
-                    if (m.status === 'GOOD') color = 'text-positive';
-                    else if (m.status === 'BAD') color = 'text-negative';
-                    else if (m.status === 'ALERT') color = 'text-warning';
-                    else if (m.status === 'BLOCKING') color = 'text-negative font-bold font-mono';
-                    
-                    mhtml += `<div class="kpi-card" style="border:1px solid rgba(255,255,255,0.05); padding:10px;">
-                                <div class="label" style="font-size:10px">${m.metric_name}</div>
-                                <div class="val ${color}" style="font-size:12px">${m.metric_value}</div>
+                    let finalVal = val;
+                    if (val === "Waiting Labs") {
+                        color = "text-amber-500 font-mono";
+                    } else if (val === "Processing") {
+                        color = "text-cyan-400 font-mono";
+                    } else if (!isNaN(val)) {
+                        color = Number(val) > 0 ? "text-emerald-500 font-mono" : (Number(val) < 0 ? "text-rose-500 font-mono" : "text-gray-300 font-mono");
+                        finalVal = Number.isInteger(val) ? val : Number(val).toFixed(2);
+                    } else if (val === "ACTIVE" || val === "PASSED" || val === true) {
+                        color = "text-emerald-400 font-bold";
+                    } else if (typeof val === "string" && val.startsWith("REJECTED")) {
+                        color = "text-rose-500 font-bold";
+                    }
+                    html += `<div class="kpi-card" style="border:1px solid rgba(255,255,255,0.05); padding:10px;">
+                                <div class="label uppercase" style="font-size:10px">${key.replace(/_/g, ' ')}</div>
+                                <div class="val ${color}" style="font-size:14px; margin-top:4px">${finalVal}</div>
                               </div>`;
-                });
-                mgrid.innerHTML = mhtml || '<div class="text-muted">Nenhuma métrica dinâmica encontrada.</div>';
+                }
+                grid.innerHTML = html;
+            };
+
+            // RENDER DAS 6 GRADES DE 120 MÉTRICAS
+            buildGrid(d.metrics_120.performance, 'grid-perf-120');
+            buildGrid(d.metrics_120.context, 'grid-context-120');
+            buildGrid(d.metrics_120.execution, 'grid-exec-120');
+            buildGrid(d.metrics_120.liquidity, 'grid-liq-120');
+            buildGrid(d.metrics_120.overfitting, 'grid-overfit-120');
+            buildGrid(d.metrics_120.governance, 'grid-gov-120');
+            
+            // --- FIX V12: Remapeamento Específico de Labs Visuais (MonteCarlo/Cauda) ---
+            if(document.getElementById('ov-mc-surv')) {
+                 const overfit = d.metrics_120.overfitting;
+                 document.getElementById('ov-mc-surv').innerText = overfit.mc_survivability_median || "--";
+                 if(String(overfit.mc_survivability_median).includes('PASSED')) document.getElementById('ov-mc-surv').className = 'val text-emerald-500 font-bold';
+                 
+                 document.getElementById('ov-cliff').innerText = overfit.dsr_score || "--";
+                 document.getElementById('ov-is-oos').innerText = overfit.is_os_correlation !== 'Waiting Labs' ? overfit.is_os_correlation : 'Pendente';
+                 document.getElementById('ov-robust').innerText = overfit.mc_ruin_prob !== undefined ? overfit.mc_ruin_prob + '%' : "--";
+                 document.getElementById('ov-verdict').innerText = overfit.walk_forward_efficiency || "--";
+                 if(String(overfit.walk_forward_efficiency).includes('PASSED')) document.getElementById('ov-verdict').className = 'val text-emerald-500 font-bold';
+                 
+                 // Injeta no header DQS o mock ou real OOS
+                 if(document.getElementById('header-dqs') && d.metrics_120.governance) {
+                     document.getElementById('header-dqs').innerText = d.metrics_120.governance.data_quality_score || "100.0%";
+                 }
             }
+            
+            // --- LINHAGEM OOS ---
+            const tbLin = document.getElementById('tbody-lineage');
+            if (tbLin && d.lineage && d.lineage.length > 0) {
+                 tbLin.innerHTML = d.lineage.map(l => {
+                      const color = l.is_rejected ? "text-rose-500" : "text-emerald-500";
+                      const status = l.is_rejected ? "REJEITADA OOS" : "APROVADA";
+                      return `<tr>
+                                 <td class="text-xs text-muted max-w-sm"><div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${l.hypothesis}">${l.hypothesis}</div></td>
+                                 <td class="text-xs text-cyan-400 font-mono">${l.mutation}</td>
+                                 <td class="text-xs text-gray-400">${l.reason}</td>
+                                 <td class="font-bold ${color}">${status}</td>
+                              </tr>`;
+                 }).join('');
+            } else if(tbLin) {
+                 tbLin.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Ausência de Linhagem Genética Registrada (Origem Manual/Standby).</td></tr>';
+            }
+
         } else {
             alert("Erro na governança: " + data.message);
         }
     } catch(e) {
-        alert("Falha de rede ao buscar Drill-Down.");
+        alert("Falha de rede ao buscar o Drill-Down V7 Institucional.");
         console.error(e);
     }
 };
@@ -1145,6 +1244,24 @@ function openSetupDetail(s) {
     set('proj-12m-cons', fp(s.winrate_pct));
     set('k1-verdict-big', safe(s.decision_verdict, 'AVALIAR'));
     
+    // Inject the AI Fact-based Reasoning
+    const reasonDiv = document.getElementById('k1-verdict-reason');
+    if (reasonDiv) {
+        if (s.decision_verdict && (s.decision_verdict.includes('REPROV') || s.decision_verdict.includes('REJEI'))) {
+            reasonDiv.classList.remove('hidden');
+            reasonDiv.innerText = "🛑 LLM VETO: " + (d.ai_verdict_reason || 'Violação de governança estrita detectada pela Agent Factory.');
+        } else if (d.ai_verdict_reason && d.ai_verdict_reason.length > 20) {
+            reasonDiv.classList.remove('hidden');
+            reasonDiv.classList.replace('bg-red-900/30', 'bg-emerald-900/30');
+            reasonDiv.classList.replace('border-rose-500', 'border-emerald-500');
+            reasonDiv.classList.replace('text-rose-300', 'text-emerald-300');
+            reasonDiv.style = "background: rgba(16,185,129,0.1); border-left: 4px solid #10b981; padding: 12px; margin-top: 16px; border-radius: 4px; color: #a7f3d0; font-size: 11px; font-family: monospace;";
+            reasonDiv.innerText = "✅ AI APPROVAL: " + d.ai_verdict_reason;
+        } else {
+            reasonDiv.classList.add('hidden');
+        }
+    }
+
     // --- TAB 1: PERFORMANCE (20 KPI) ---
     set('k1-profit', fm(s.net_profit_brl));
     set('k1-ret', fp(s.return_pct));
@@ -1259,48 +1376,87 @@ function openSetupDetail(s) {
     set('liq-slip', fp(liq.accumulated_slippage_pct || 0.05)); 
     set('liq-impact', f2(liq.market_impact_bps || 0.8)); 
     set('liq-vol', fm(liq.avg_daily_volume_brl || 15000000));
-    set('liq-costs', fm(liq.operational_costs_brl || 4.5)); 
-    set('liq-cap-zero', fm(15000)); set('liq-cap-opt', fm(50000)); set('liq-cap-max', fm(150000));
-    set('liq-inst-grade', s.liquidity_grade || 'GOLD');
-
-    // --- TAB 5: DYNAMIC METRICS (120 KPI SSOT) ---
+    set('liq-costs', fm(liq.operational_costs_b    // --- TAB 5: DYNAMIC METRICS (120 KPI SSOT - ALPINE/TAILWIND INJETADO) ---
     const metricsContainer = document.getElementById('dynamic-metrics-container');
     if(metricsContainer) {
         if(s.metrics && Object.keys(s.metrics).length > 0) {
-            let mHtml = '';
-            const mKeys = Object.keys(s.metrics).sort();
-            mKeys.forEach(k => {
-                let val = s.metrics[k];
-                let colorClass = "";
-                let formattedVal = val;
-                
-                if (typeof val === 'number') {
-                    if (k.includes('pct') || k.includes('winrate') || k.includes('ratio')) {
-                        formattedVal = fp(val * (k.includes('pct') ? 1 : 100));
-                        if(val > 0) colorClass = "text-positive";
-                        if(val < 0) colorClass = "text-negative";
-                    } else if (k.includes('brl') || k.includes('profit') || k.includes('loss') || k.includes('drawdown')) {
-                        formattedVal = fm(val);
-                        if(val > 0) colorClass = "text-positive";
-                        if(val < 0) colorClass = "text-negative";
-                    } else {
-                        formattedVal = Number.isInteger(val) ? val.toString() : val.toFixed(2);
+            let mHtml = `<div x-data="{ activeGroup: null }" class="w-full space-y-4">`;
+            
+            const renderGroup = (groupName, obj) => {
+                const title = groupName.toUpperCase();
+                // Tailwind color palette per group
+                let bColor = "border-purple-500/30"; let hColor = "text-purple-400"; let bgHeader = "bg-purple-900/20";
+                if(title === 'PERFORMANCE') { bColor = "border-blue-500/30"; hColor = "text-blue-400"; bgHeader = "bg-blue-900/20"; }
+                if(title === 'CONTEXT') { bColor = "border-emerald-500/30"; hColor = "text-emerald-400"; bgHeader = "bg-emerald-900/20"; }
+                if(title === 'EXECUTION') { bColor = "border-yellow-500/30"; hColor = "text-yellow-400"; bgHeader = "bg-yellow-900/20"; }
+                if(title === 'OVERFITTING') { bColor = "border-rose-500/30"; hColor = "text-rose-400"; bgHeader = "bg-rose-900/20"; }
+                if(title === 'GOVERNANCE') { bColor = "border-zinc-500/30"; hColor = "text-zinc-400"; bgHeader = "bg-zinc-900/20"; }
+
+                let cardsHtml = '';
+                const keys = Object.keys(obj).sort();
+                keys.forEach(k => {
+                    let val = obj[k];
+                    let formattedVal = val;
+                    let valColor = "text-gray-300";
+
+                    if (typeof val === 'number') {
+                        if (k.toLowerCase().includes('brl') || k.toLowerCase().includes('profit') || k.toLowerCase().includes('loss') || k.toLowerCase().includes('proj') || k.toLowerCase().includes('cagr')) {
+                            formattedVal = "R$ " + Number(val).toLocaleString('pt-BR', {minimumFractionDigits:2});
+                            valColor = val >= 0 ? "text-emerald-400" : "text-rose-400";
+                        } else if (k.toLowerCase().includes('pct') || k.toLowerCase().includes('winrate') || k.toLowerCase().includes('ratio') || k.toLowerCase().includes('efficiency')) {
+                            formattedVal = (val <= 1 && val >= -1 && !k.toLowerCase().includes('pct') ? (val*100) : val).toFixed(2) + "%";
+                            valColor = val >= 0 ? "text-emerald-400" : "text-rose-400";
+                        } else {
+                            formattedVal = Number.isInteger(val) ? val.toString() : Number(val).toFixed(2);
+                        }
+                    } else if (typeof val === 'string') {
+                        if(val === 'BULL' || val === 'OK' || val === 'ALTA') valColor = "text-emerald-400 font-bold";
+                        if(val === 'BEAR' || val === 'LOW') valColor = "text-rose-400 font-bold";
+                        if(val === 'RISK_WARN' || val === 'MEDIA') valColor = "text-yellow-400 font-bold";
+                    } else if (typeof val === 'object' && val !== null) {
+                        formattedVal = JSON.stringify(val);
                     }
-                }
-                
-                const readableKey = k.replace(/_/g, ' ').toUpperCase();
-                
-                mHtml += `
-                    <div class="kpi-card" style="margin-bottom:4px; padding: 6px;">
-                        <div class="label" style="font-size:9px;" title="${k}">${readableKey}</div>
-                        <div class="val ${colorClass}" style="font-size:12px; margin-top:2px;">${formattedVal}</div>
+
+                    const readableKey = k.replace(/_/g, ' ').toUpperCase();
+                    cardsHtml += `
+                        <div class="glass-panel rounded flex flex-col justify-between p-3" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.05);">
+                            <div class="text-[9px] text-zinc-500 mb-1 truncate" title="${readableKey}">${readableKey}</div>
+                            <div class="text-xs font-mono font-bold ${valColor} break-all">${formattedVal}</div>
+                        </div>
+                    `;
+                });
+
+                return `
+                    <div class="border ${bColor} rounded-lg overflow-hidden transition-all duration-300">
+                        <button @click="activeGroup = activeGroup === '${title}' ? null : '${title}'" 
+                                class="w-full flex items-center justify-between ${bgHeader} px-4 py-3 cursor-pointer outline-none hover:brightness-125 transition">
+                            <span class="text-xs font-bold font-mono tracking-widest ${hColor}">${title} (${keys.length} KPI)</span>
+                            <span class="${hColor} transform transition-transform" x-bind:class="activeGroup === '${title}' ? 'rotate-180' : ''">▼</span>
+                        </button>
+                        <div x-show="activeGroup === '${title}'" x-collapse style="display:none;">
+                            <div class="p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 bg-black/50">
+                                ${cardsHtml}
+                            </div>
+                        </div>
                     </div>
                 `;
-            });
+            };
+
+            // Identify groups from metrics dict
+            for (const [key, value] of Object.entries(s.metrics)) {
+                if (typeof value === 'object' && !Array.isArray(value) && value !== null) {
+                    mHtml += renderGroup(key, value);
+                } else {
+                    // Fallback se no for nested map
+                    // mHtml += renderGroup('ROOT', { [key]: value });
+                }
+            }
+            mHtml += `</div>`;
             metricsContainer.innerHTML = mHtml;
         } else {
             metricsContainer.innerHTML = '<div class="text-muted text-center" style="grid-column: span 5; padding: 20px;">Métricas Dinâmicas (120 KPI) Inexistentes no Payload do DB. Executar Evolution!</div>';
         }
+    
     }
 
     // --- TAB 6: GOVERNANÇA (20 KPI) ---
@@ -1945,7 +2101,73 @@ function initTabs() {
     });
 }
 
-function renderHealthView() {
+let telemetrySocket = null;
+
+async function renderHealthView() {
+    // V9 Telemetry Fetch (Live Engine Limits) using WebSockets
+    if (!telemetrySocket || telemetrySocket.readyState === WebSocket.CLOSED) {
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        telemetrySocket = new WebSocket(`${wsProtocol}//${window.location.host}/ws/v9/telemetry`);
+        console.log("[WS] Connecting to Telemetry Stream...");
+        
+        telemetrySocket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            if (data.status === 'OK' && data.data) {
+                const metrics = data.data;
+                const costBrl = metrics.token_budget_daily_brl || 0;
+                let pct = (costBrl / 50.0) * 100;
+                if (pct > 100) pct = 100;
+                
+                const cb = document.getElementById('telemetry-cost');
+                if(cb) cb.innerText = costBrl.toFixed(2);
+                
+                const cbar = document.getElementById('telemetry-cost-bar');
+                if(cbar) {
+                    cbar.style.width = pct + "%";
+                    cbar.style.background = pct > 90 ? '#ef4444' : (pct > 75 ? '#f59e0b' : '#8b5cf6');
+                }
+                
+                const tCount = document.getElementById('telemetry-tokens');
+                if (tCount) tCount.innerText = (metrics.tokens_consumed_daily || 0).toLocaleString('pt-BR');
+                
+                const nContainer = document.getElementById('telemetry-nodes-container');
+                if (nContainer) {
+                    if (metrics.nodes && metrics.nodes.length > 0) {
+                        nContainer.innerHTML = metrics.nodes.map(n => {
+                            let pingDate = new Date(n.last_ping);
+                            let diffSecs = (new Date() - pingDate) / 1000;
+                            let statusBadge = diffSecs > 180 ? '<span class="text-negative font-bold blink">DEAD</span>' : '<span class="text-positive font-bold">ALIVE</span>';
+                            let cpuColor = n.cpu_percent > 85 ? 'text-negative' : 'text-white';
+                            let ramColor = n.memory_rss_mb > 450 ? 'text-warning' : 'text-white';
+                            
+                            return `
+                            <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                <div>
+                                    <div class="text-xs font-mono font-bold" style="color:var(--semantic-info);">${n.node_name}</div>
+                                    <div class="text-[10px] text-muted">Ping: ${pingDate.toLocaleTimeString()}</div>
+                                </div>
+                                <div class="font-mono text-xs text-right">
+                                    CPU: <span class="${cpuColor}">${n.cpu_percent.toFixed(1)}%</span> | RAM: <span class="${ramColor}">${n.memory_rss_mb} MB</span><br/>
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                            `;
+                        }).join('');
+                    } else {
+                        nContainer.innerHTML = `<div class="text-center text-muted" style="font-size:12px;">Nenhum nó comunicando no Cluster. (PM2 Offline?)</div>`;
+                    }
+                }
+            }
+        };
+        
+        telemetrySocket.onerror = function(err) {
+            console.error("[WS] Error:", err);
+            const nContainer = document.getElementById('telemetry-nodes-container');
+            if(nContainer) nContainer.innerHTML = `<div class="text-center text-negative font-bold" style="font-size:12px;">WebSocket Disconnected. No Telemetry.</div>`;
+        };
+    }
+    
+    // Original Render Logic
     const vc=document.getElementById('vetoed-container');
     if(vc) {
         vc.innerHTML=`
@@ -1962,12 +2184,40 @@ function renderHealthView() {
             </div>
             <table class="data-table">
                 <thead><tr><th>ID</th><th>Asset</th><th>Status</th><th>Audit Result</th></tr></thead>
-                <tbody>${STATE.setupsRawData.slice(0,5).map(s=>`<tr><td>${s.id}</td><td>${s.asset}</td><td class="text-positive">AUDITADO</td><td>ECON_PASS (V11.7)</td></tr>`).join('')}</tbody>
+                <tbody>${window.STATE && window.STATE.setupsRawData ? window.STATE.setupsRawData.slice(0,5).map(s=>`<tr><td>${s.id}</td><td>${s.asset}</td><td class="text-positive">AUDITADO</td><td>ECON_PASS (V11.7)</td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted">Aguardando dados estruturais...</td></tr>'}</tbody>
             </table>`;
     }
     const el = document.getElementById('chart-health-global');
-    if(el) setTimeout(()=>{new ApexCharts(el,apexDark({series:[{name:'Health',data:[100,99,100,100,100]}],chart:{type:'line',height:250},colors:['#10b981']})).render();},50);
+    if(el) setTimeout(()=>{
+        if (el.innerHTML === "") {
+            new ApexCharts(el,apexDark({series:[{name:'Health',data:[100,99,100,100,100]}],chart:{type:'line',height:250},colors:['#10b981']})).render();
+        }
+    },50);
 }
+
+window.triggerPanicKill = async function() {
+    if(!confirm("⚠️ RISCO CRÍTICO ⚠️\n\nDeseja disparar o botão de pânico local no servidor host do NODE/PM2? Isso matará brutalmente todas as 30 instâncias dos agentes de evolução sem rollback amigável. Continuar?")) return;
+    
+    // V12 SECURE FAILSAFE
+    const pw = prompt("Acesso Elite Exigido. Insira a Senha Institucional:");
+    if (pw !== "IGTR_ADMIN") {
+        alert("🔒 ACESSO NEGADO. A Workforce não será abatida.");
+        return;
+    }
+    
+    try {
+        const res = await fetch('/api/v10/pm2/kill', {method: 'POST'});
+        const data = await res.json();
+        if(data.status === 'OK') {
+            alert("🔥 PAINEL DE RISCO ACIONADO: WORKFORCE MORTA.");
+        } else {
+            alert("CRITICAL ERROR: O Host não pôde abater o processo PM2. Mensagem: " + data.message);
+        }
+    } catch(e) {
+        alert("CRITICAL NETWORK ERROR. O BOTÃO DE PÂNICO NÃO RESPONDEU.");
+        console.error(e);
+    }
+};
 
 // --- V14: REGIME ANALYSIS PANEL (Ordem: trade+mercado+setor+bolsa)---
 function renderRegimePanel(s) {

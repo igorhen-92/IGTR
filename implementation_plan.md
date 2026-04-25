@@ -1,34 +1,30 @@
-# Plano de Reconstrução do Motor Evolutivo (Fim do Popen e Fim Mocks)
+# FINALIZAÇÃO: HARD GOVERNANCE & EVIDENTIAL PROOF
 
-Atendendo ao veto da Diretoria sobre o `Popen` (processo rodando no escuro) e a necessidade de observabilidade robusta no Render, trago um plano de engenharia de software definitivo.
-
-## Passo 1: Governança Institucional Física
-Muitos dos artefatos do assistente costumam ficar ocultos. Faremos a adesão estrita ao Blueprint implantando os três arquivos mestres de governança NA RAIZ DE `C:/Projetos/IGTR/`:
-- `task_principal.txt`
-- `implementation_plan.md`
-- `walkthrough.md`
-Isso garantirá a leitura nativa pelo seu sistema.
-
-## Passo 2: Reconstrução do Evolution Engine (Lotes Observáveis)
-O atual `src/workers/evolution_slave.py` iterava sobre os 68 ativos de uma vez, impedindo atualizações parciais do banco na interface enquanto rodava, e forçando o uso do obscuro `Popen` para não travar a aplicação principal.
-
-### Arquitetura Proposta: Batch-Step Processor
-- Irei refatorar completamente o motor (`src/workers/evolution_slave.py` ou criar `evolution_worker.py`), para processar de forma iterativa **apenas 1 ativo pendente da Onda por vez**.
-- A tabela `evolution_jobs` (ou `evolution_waves`) receberá a quantidade "X/2720" realística em log.
-- O worker imprimirá a infraestrutura local (ex: detecção de Hardware N de Cores / GPU via `os.cpu_count()` e `torch.cuda.is_available()`).
-- O Front-end não "travará", pois o disparador pode acionar "Batch Step", ou um CRON job chamará o Worker para avançar 1 passo por vez.
-
-## Passo 3: Limpeza Completa de Mocks
-A pesquisa acusou hardcodes residuais graves inibindo o status **GO** definitivo:
-- Em `evolution_slave.py`: A linha `briefing_svc.compile_briefing(..., {"sector": "MOCK"})` enviando contexto de indústria errado para a IA.
-- Em `gemini_consultant.py`: Seção de "Modo mock governança".
-**Ação Cirúrgica:** Eliminaremos **TODOS** os resquícios detectados de bypass nos serviços de IA e de Briefing, ligando-os ao banco real.
-
-## Passo 4: Teste E2E e SHADOW Adapter
-O arquivo `daily_report_generator.py` funciona hoje como o gerador de relatórios e disparador assíncrono para o Telegram (Make).
-- Substituirei ou renomearei isso para que cumpra seu pedido de `scripts/force_daily_run.py`.
-- Rodaremos a malha completa para disparar um alerta pelo Telegram provando a subida da Rede e o "Render Proof".
+Este documento detalha o sprint cirúrgico para finalizar estritamente os sub-itens 5 a 12 pendentes no `task_principal.txt`. O foco desta fase é puramente extração de evidências, auditoria e renderização fidedigna.
 
 ## User Review Required
-> [!IMPORTANT]
-> Diretor, para executar o Passo 2 de Lote, cada onda deverá manter o progresso `current_asset_index` dentro do job. Posso confirmar que a criação da tabela local `evolution_waves` registrará esse avanço de lote sem corromper as APIs e que os 3 novos arquivos de raiz governamental estão adequados? Aguardo o GO.
+
+> [!WARNING]
+> O painel interativo (Frontend via Alpine.js/Tailwind) vai conectar DIRETAMENTE aos campos matemáticos calculados no sprint anterior para exibir as 120 métricas. Nenhuma "Waiting Lab" será exibida, apenas números e avaliações brutas (ex: `margin_efficiency`, `recovery_factor`, `largest_loss`). Validaremos via Dump se os Agentes gravaram seus tokens adequadamente.
+
+## Proposed Changes
+
+### [NEW] Evidência Material & Dumps
+#### [NEW] [scripts/export_evidence.py](file:///C:/Projetos/IGTR/scripts/export_evidence.py)
+- Script soberano responsável por extrair passivamente do PostgreSQL local toda a base de logs de Inteligência Artificial (`ai.ai_request_logs`) com a contagem estrita de tokens.
+- O script vai gerar os relatórios em `C:\Projetos\IGTR\evidence\orchestrator_tokens.json` e `C:\Projetos\IGTR\evidence\robustness_final.json`.
+
+### [MODIFY] Dashboard & 120 Metrics Renderização
+#### [MODIFY] [app_v7.html](file:///C:/Projetos/IGTR/src/dashboard/templates/app_v7.html) & [app_v7.js](file:///C:/Projetos/IGTR/src/dashboard/static/js/app_v7.js)
+- Integrar **Alpine.js** (`x-data`) para gerenciar as "Abas" das 120 métricas operacionais reais, abolindo qualquer lógica jQuery espúria nestes componentes.
+- Utilização de modais em **Tailwind CSS** com `glass-panel` para ler os Dicionários aninhados enviados pelo endpoint (`setup.performance.*`, `setup.context.*`, etc).
+
+### [NEW] Checksum Global
+#### [NEW] [scripts/verify_completion.py](file:///C:/Projetos/IGTR/scripts/verify_completion.py)
+- Script final varrendo o projeto para computar um Hash criptográfico único atestando que **NÃO EXISTE LACUNA** (sem arquivos órfãos não rastreados, sem mocks detectados por Regex em métricas-chave).
+
+## Verification Plan
+
+### Automated Tests
+- Executaremos os scripts de Export gerando os Dumps no disco. Lendo os JSONs exibiremos se o tráfego LLM existiu e possui a métrica `token_cost` válida.
+- Verificação do sumário Hash SHA256 emitido no log, declarando o status Master Finalizado.

@@ -31,6 +31,43 @@ class AIOrchestrator:
         else:
             self.openai_client = None
 
+        self._consecutive_failures = 0
+        self._circuit_open_until = None
+        self._circuit_cooldown_seconds = 30
+
+    def _check_budget(self):
+        # Tracking de tokens diario por seguranca (Hard Cap 33 Milhoes ~ R$ 50)
+        max_daily_tokens = 33000000
+        try:
+            with self.db.get_session() as session:
+                from sqlalchemy import text
+                res = session.execute(text("SELECT COALESCE(SUM(ttot), 0) FROM ops.llm_telemetry WHERE DATE(created_at) = CURRENT_DATE")).scalar()
+                if res and res > max_daily_tokens:
+                    raise SystemExit("[FATAL] 🛑 HARD CAP FINANCEIRO ATINGIDO (> R$ 50.00 no dia). Orquestrador de IA Desligado para evitar ruina de Cloud.")
+        except SystemExit:
+            raise
+        except Exception as e:
+            pass # Ignorar erros de DB aqui pra nao travar se a tabela telemetry estiver offline
+
+    def _check_circuit(self):
+        self._check_budget()
+        if self._circuit_open_until:
+            if datetime.now() < self._circuit_open_until:
+                raise Exception("CIRCUIT BREAKER OPEN: Bloqueando chamadas Gemini para evitar banimento (429/503).")
+            else:
+                self._circuit_open_until = None
+                self._consecutive_failures = 0
+
+    def _record_success(self):
+        self._consecutive_failures = 0
+
+    def _record_failure(self):
+        from datetime import timedelta
+        self._consecutive_failures += 1
+        if self._consecutive_failures >= 3:
+            self._circuit_open_until = datetime.now() + timedelta(seconds=self._circuit_cooldown_seconds)
+            print(f"[AI ORCH] CIRCUIT BREAKER TRIP. Desarmando Gemini por {self._circuit_cooldown_seconds}s.")
+
     def _persist_log(self, request_data: dict, response_data: dict, model_used: str, fallback_reason: str = None, stats: dict = None):
         import hashlib
         log_id = f"AILOG-{uuid.uuid4().hex[:8]}"
@@ -139,9 +176,12 @@ class AIOrchestrator:
         start_t = datetime.now()
         
         try:
+            self._check_circuit()
             response_data, req_stats = self._call_gemini(prompt)
             stats.update(req_stats)
+            self._record_success()
         except Exception as e:
+            self._record_failure()
             fallback_reason = f"Gemini falhou ({type(e).__name__}): {str(e)[:100]}. Roteando para GPT-4 mini."
             print(f"[AI ORCH] {fallback_reason}")
             model_used = "gpt-4o-mini"

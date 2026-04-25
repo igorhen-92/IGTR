@@ -1,5 +1,7 @@
 import os
+import sys
 import json
+import psutil
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
@@ -9,6 +11,32 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', 'infra', 'Config
 
 from src.utils.time_utils import get_now_brt
 from sqlalchemy import text
+
+def enforce_memory_limit(mb_limit=500):
+    """
+    Auto-Healing Real (Item 3 da Sprint):
+    Lido a cada ciclo por workers pesados.
+    Se o consumo individual passar do limite (OOM preventivo), suicida.
+    """
+    process = psutil.Process(os.getpid())
+    mem_info = process.memory_info()
+    mem_mb = mem_info.rss / (1024 * 1024)
+    
+    if mem_mb > mb_limit:
+        print(f"[FATAL OOM PREVENTION] Processo {os.getpid()} atingiu {mem_mb:.2f}MB (Lim: {mb_limit}MB).")
+        try:
+            from src.core.database_manager import SovereignDatabaseManager
+            engine = SovereignDatabaseManager().engine
+            with engine.connect() as conn:
+                conn.execute(text(
+                    "INSERT INTO ops.system_health (health_status, memory_mb, note) VALUES ('OOM_KILLED', :m, 'Auto-Suicídio Preventivo (500MB Limit)')"
+                ), {"m": mem_mb})
+                conn.commit()
+        except Exception as e:
+            print("Falha ao injetar log de suicide OOM:", e)
+        print(f"[KILL] Terminando Worker {os.getpid()} graciosamente via SIGTERM para re-spawn.")
+        os.kill(os.getpid(), 15) # SIGTERM (Graceful kill allowed by PM2)
+        sys.exit(1)
 
 # B15 & B18: Health Checks and Freshness Guard
 # Institutional Watchdog for IGTR (Cloud Ready)

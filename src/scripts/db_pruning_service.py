@@ -11,39 +11,52 @@ from src.core.database_manager import SovereignDatabaseManager
 
 def run_garbage_collector():
     print("==================================================")
-    print(f"[PRUNING ENGINE] INICIANDO GARBAGE COLLECTOR ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})")
+    print(f"[PRUNING ENGINE] INICIANDO GARBAGE COLLECTOR (D-730) ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})")
     print("==================================================")
     
     db = SovereignDatabaseManager()
     
+    # BLINDAGEM INSTITUCIONAL:
+    # A liderança VETOU limpar `evolution_variants` (backtest trades). Market Data apenas.
+    
+    # 1. DML
     with db.get_session() as session:
         try:
-            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] Identificando arrays de 'trades_list' gigantescos em variantes nulo-promovidas...")
-            # Purgar trades_list pesado se ele existir via JSONB `?` operator e remover via `-` operator
-            variants_update = session.execute(text("""
-                UPDATE quant.evolution_variants 
-                SET parameters_json = (parameters_json::jsonb - 'trades_list')::json
-                WHERE is_shortlisted = false AND is_promoted = false AND (parameters_json::jsonb) ? 'trades_list'
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] Varrimento D-730 Market Data OHLCV...")
+            market_update = session.execute(text("""
+                DELETE FROM market.market_bars 
+                WHERE time < NOW() - INTERVAL '730 days'
             """))
-            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] > {variants_update.rowcount} Variantes tiveram seus arrays 'trades_list' limpos permanentemente.")
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] > {market_update.rowcount} Candles de Market Data antigos (< 2 anos) triturados.")
             
             print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] Limpando payloads obsoletos na Audit Trail ('ai_request_logs')...")
-            # Dropar requests pesados falhos/fallback para desonerar a Render
-            # Se for apenas 'FAILED' a gente delete tudo, se deu algum fallback, removemos pra não pesar o disco vazio
             ai_log_update = session.execute(text("""
                 DELETE FROM ai.ai_request_logs 
-                WHERE (status = 'FAILED' OR fallback_occurred = true)
+                WHERE status = 'FAILED' OR fallback_occurred = true
             """))
-            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] > {ai_log_update.rowcount} logs puramente falhos/vazios foram expelidos da base.")
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] > {ai_log_update.rowcount} logs puramente falhos expelidos.")
             
             session.commit()
-            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] Operações DML consolidadas nativamente.")
-            print("==================================================")
-            print("[PRUNING ENGINE] ROTINA COM SUCESSO. SISTEMA SAUDÁVEL. LIMITE DO NEON DB ABORDADO.")
-            print("==================================================")
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] [PRUNING] Delets transacionais consolidados.")
         except Exception as e:
             session.rollback()
-            print(f"[FATAL GC ERROR] Crash durante expurgo nativo: {e}")
+            print(f"[FATAL GC ERROR] Crash durante deletes do GC: {e}")
+            return
+            
+    # 2. Infraestrutura VACUUM FULL
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] [HARD VACUUM] Iniciando shrink fisico do NeonDB (Reescrita OS)...")
+    try:
+        conn = db.engine.connect().execution_options(isolation_level="AUTOCOMMIT")
+        conn.execute(text("VACUUM FULL market.market_bars;"))
+        conn.execute(text("VACUUM FULL ai.ai_request_logs;"))
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] [HARD VACUUM] Armazenamento AWS liberado e tabela encolhida fisicamente com sucesso!")
+        conn.close()
+    except Exception as e:
+        print(f"[FATAL GC ERROR] Falha no comando de encolhimento físico Vacuum: {e}")
+        
+    print("==================================================")
+    print("[PRUNING ENGINE] ROTINA COM SUCESSO. SISTEMA SAUDÁVEL. LIMITE DO NEON DB ABORDADO.")
+    print("==================================================")
 
 if __name__ == "__main__":
     run_garbage_collector()

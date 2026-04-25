@@ -18,6 +18,12 @@ def run():
     if not os.getenv("DATABASE_URL") or not os.getenv("TELEGRAM_BOT_TOKEN"):
         logger.error("Variaveis de ambiente nao encontradas. Abortando.")
         sys.exit(1)
+        
+    import subprocess
+    cleaner_path = os.path.join(PROJECT_ROOT, "scripts", "repo_cleaner.py")
+    if os.path.exists(cleaner_path):
+        logger.info("⚠️ [D+0] Trigerando motor de Higiene do Repositorio (Repo Cleaner)...")
+        subprocess.run([sys.executable, cleaner_path], check=False)
 
     from src.utils.time_utils import get_now_brt
     today_str = get_now_brt().strftime('%Y-%m-%d')

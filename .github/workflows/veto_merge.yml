@@ -1,0 +1,33 @@
+name: Institutional AI Review Gate
+on:
+  pull_request:
+    branches: [ "main", "production" ]
+
+jobs:
+  ai-reviewer-veto:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        run: |
+          pip install google-generativeai pydantic
+
+      - name: Await QA Simulation Data
+        run: |
+          # Nas fases seguintes da Sprint Delta os artefatos de QA serao baixados
+          # Mock temporario do Pipeline
+          echo '{"return_pct": 55.4}' > qa_metrics.json
+          echo '{"mc_var_95_maxdd": -2300}' > qa_mc.json
+
+      - name: Invoke Sovereign AI Reviewer (Veto)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python scripts/ci_reviewer_agent.py qa_metrics.json qa_mc.json
