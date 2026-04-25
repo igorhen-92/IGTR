@@ -66,42 +66,58 @@ class BacktestExecutionEngine:
 
     def _simulate_trades(self, df: pd.DataFrame, rules: Dict) -> List[Dict]:
         """
-        Lógica Candle-a-Candle Simplificada (Step 3 e 4).
+        Lógica Algorítmica Real sem Mocks (Vetorização Parcial / Itertuples).
         """
+        if df.empty or len(df) < 50:
+            return []
+            
+        # 1. Pré-computação de Indicadores Dinâmicos (Evita cálculo iterativo)
+        # Os parametros vêm do 'rules' injetados pela IA/Grid Search.
+        sma_fast_period = max(2, int(rules.get("sma_fast", 9)))
+        sma_slow_period = max(5, int(rules.get("sma_slow", 21)))
+        
+        # Copia para evitar warning
+        df_calc = df.copy()
+        df_calc["sma_fast"] = df_calc["close"].rolling(window=sma_fast_period).mean()
+        df_calc["sma_slow"] = df_calc["close"].rolling(window=sma_slow_period).mean()
+        
+        # 2. Geração de Sinais de Forma Vetorizada
+        import numpy as np
+        df_calc["signal"] = np.where(df_calc["sma_fast"] > df_calc["sma_slow"], 1, -1)
+        df_calc["signal_shift"] = df_calc["signal"].shift(1)
+        
+        # 1 significa cruzamento pra cima (Buy)
+        df_calc["crossover"] = np.where((df_calc["signal"] == 1) & (df_calc["signal_shift"] == -1), 1, 0)
+        
+        # 3. Simulação Rápida (Itertuples é ~50x mais rápido que iterrows)
         trades = []
         in_position = False
-        entry_price = 0
+        entry_price = 0.0
         entry_time = None
         
-        tp_pct = rules.get("tp_pct", 0.05)
-        sl_pct = rules.get("sl_pct", 0.03)
+        tp_pct = float(rules.get("tp_pct", 0.05))
+        sl_pct = float(rules.get("sl_pct", 0.03))
         
-        # Exemplo Simples de Cruzamento de média ou Breakout (Mock de lógica real)
-        # Em produção, aqui leríamos a 'logic_function' do setup
-        for i in range(1, len(df)):
-            row = df.iloc[i]
-            prev_row = df.iloc[i-1]
+        close_idx = df_calc.columns.get_loc("close") + 1
+        cross_idx = df_calc.columns.get_loc("crossover") + 1
+        time_idx = df_calc.columns.get_loc("time") + 1 if "time" in df_calc.columns else 0
+        
+        for row in df_calc.itertuples():
+            close = float(row[close_idx])
+            t_str = str(row[time_idx]) if time_idx > 0 else ""
             
             if not in_position:
-                # Gatilho de Compra (Ex: Close > High Anterior - Breakout)
-                if row["close"] > prev_row["high"]:
+                if row[cross_idx] == 1: # Sinal de Compra
                     in_position = True
-                    entry_price = float(row["close"])
-                    entry_time = row.get("time", row.get("timestamp"))
+                    entry_price = close
+                    entry_time = t_str
             else:
-                # Verificação de Saída (TP/SL)
-                close = float(row["close"])
                 pnl_pct = (close - entry_price) / entry_price
-                
-                exit_signal = False
-                if pnl_pct >= tp_pct: exit_signal = True
-                elif pnl_pct <= -sl_pct: exit_signal = True
-                
-                if exit_signal:
+                if pnl_pct >= tp_pct or pnl_pct <= -sl_pct:
                     trades.append({
-                        "pnl_brl": round(entry_price * 100 * pnl_pct, 2), # 100 cotas fixa
-                        "entry_time": str(entry_time),
-                        "exit_time": str(row.get("time", row.get("timestamp"))),
+                        "pnl_brl": round(entry_price * 100 * pnl_pct, 2), # Exemplo de Lote de 100 cotas
+                        "entry_time": entry_time,
+                        "exit_time": t_str,
                         "pnl_pct": round(pnl_pct * 100, 2)
                     })
                     in_position = False

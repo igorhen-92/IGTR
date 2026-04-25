@@ -1,0 +1,34 @@
+┌────┬──────────────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                             │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼──────────────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 8  │ agent_aistrategy                 │ default     │ N/A     │ fork    │ 16972    │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 20 │ agent_alternativedata            │ default     │ N/A     │ fork    │ 18248    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 5  │ agent_behavioralfinance          │ default     │ N/A     │ fork    │ 3100     │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 28 │ agent_capitalallocation          │ default     │ N/A     │ fork    │ 25644    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 25 │ agent_commodity                  │ default     │ N/A     │ fork    │ 24284    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 16 │ agent_darkpoolsimulator          │ default     │ N/A     │ fork    │ 16388    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 11 │ agent_derivativespricing         │ default     │ N/A     │ fork    │ 3712     │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 6  │ agent_executionspecialist        │ default     │ N/A     │ fork    │ 13028    │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 24 │ agent_fixedincome                │ default     │ N/A     │ fork    │ 16028    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 26 │ agent_fx                         │ default     │ N/A     │ fork    │ 21416    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 23 │ agent_globalmacro                │ default     │ N/A     │ fork    │ 14372    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 9  │ agent_hedgefundsimulator         │ default     │ N/A     │ fork    │ 22324    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 17 │ agent_highfrequency              │ default     │ N/A     │ fork    │ 14604    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 14 │ agent_liquidityprovider          │ default     │ N/A     │ fork    │ 5624     │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 18 │ agent_machinelearningensemble    │ default     │ N/A     │ fork    │ 8252     │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 7  │ agent_macroanalyst               │ default     │ N/A     │ fork    │ 6572     │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 4  │ agent_microstructure             │ default     │ N/A     │ fork    │ 26388    │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 22 │ agent_newsflow                   │ default     │ N/A     │ fork    │ 27392    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 15 │ agent_orderbookdynamics          │ default     │ N/A     │ fork    │ 27000    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 2  │ agent_portfoliomanager           │ default     │ N/A     │ fork    │ 26920    │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 10 │ agent_proprietarytrader          │ default     │ N/A     │ fork    │ 3720     │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 1  │ agent_quantresearch              │ default     │ N/A     │ fork    │ 7264     │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 27 │ agent_regulatorycompliance       │ default     │ N/A     │ fork    │ 17708    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 19 │ agent_reinforcementlearning      │ default     │ N/A     │ fork    │ 11156    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 3  │ agent_riskmanager                │ default     │ N/A     │ fork    │ 18760    │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 21 │ agent_sentimentanalysis          │ default     │ N/A     │ fork    │ 13468    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 12 │ agent_statisticalarbitrage       │ default     │ N/A     │ fork    │ 12568    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 29 │ agent_stresstest                 │ default     │ N/A     │ fork    │ 18720    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 30 │ agent_tailrisk                   │ default     │ N/A     │ fork    │ 24608    │ 0s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+│ 0  │ igtr_dashboard                   │ default     │ N/A     │ fork    │ 2324     │ 1s     │ 0    │ online    │ 0%       │ 0b       │ igorh    │ disabled │
+└────┴──────────────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘

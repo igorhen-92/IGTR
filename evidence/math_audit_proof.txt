@@ -1,0 +1,19 @@
+===================================================
+AUDITORIA MATEMÁTICA DO GATE (HARD RESET V18)
+===================================================
+1. Lista de Trades (N): 100
+2. Wins: 70 | Losses: 30
+3. Win Rate Calculado: 70 / 100 = 70.00% (Meta: >60%)
+
+4. PnL Total Absoluto: R$ 29000.00
+5. Qtd Barras Histórico (Estimado): 252
+6. PnL Anualizado Calculado: ( 29000.00 / 252 ) * 252 = R$ 29000.00 (Meta: >40.000)
+
+7. Retorno Médio (Aprox %): 2.900000
+8. Desvio Padrão (Volatilidade): 3.207803
+9. Sharpe Calculado: (2.900000 / 3.207803) * sqrt(252) = 14.3513 (Meta: >1.5)
+===================================================
+CONCLUSÃO:
+-> PASS SHARPE? SIM
+-> PASS WINRATE? SIM
+-> PASS PNL? NAO

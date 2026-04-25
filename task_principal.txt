@@ -1,21 +1,25 @@
 # IGTR HARD GOVERNANCE & ROBUSTNESS (MASTER TASKS)
+# STATUS: HARD RESET INSTITUCIONAL (IGTR V18)
 
-- [x] 1. Governança SSOT (Bloqueante)
-    - [x] Criar framework de versionamento scripts/version_ssot.py
-    - [x] Salvar versão 001.json de task_principal.txt, historico_execucao.txt, implementation_plan.md, walkthrough.md
-    - [x] Gerar Print do diretório atestando eliminação do brain
-- [x] 2. Testes Automatizados (Bloqueante)
-    - [x] Atualizar pytest.ini e requirements com pytest-cov
-    - [x] Implementar Suite Massiva: E2E, Regressão, Data Integrity
-    - [x] Mudar os paths corrompidos e bater 90%
-- [x] 3. Pipeline de Dados e 4. 120 Métricas Reais
-    - [x] Refatorar trade_metrics_compiler.py para aniquilar 100% "Waiting Labs"
-    - [x] Injetar cálculos de Sortino, Ulcer, Tail Risk
-    - [x] Checksum validativo de Market Bars (Data Integrity)
-- [x] 5. a 8. Evolution, Dashboards V7, CRUD Produtos
-    - [x] Forçar log duro de tokens e prompts do Orchestrator
-    - [x] Visualização das 120 Métricas na Tela V14/V7 sem mock
-    - [x] Integrar formatação Alpine/Tailwind para progresso e logs
-- [x] 9. a 12. Robustness Lab, 30 Agentes, Entrega Física
-    - [x] Exportação real de relatórios finais JSON / Dumps
-    - [x] Gerar hash file atestando sucesso global sem lacunas
+- [ ] 1. RECONSTRUÇÃO DO PIPELINE DE EVOLUÇÃO (OBRIGATÓRIO)
+    - Loop 4 Fases x 10 Variantes isoladas.
+- [ ] 2. BLOQUEIO DE MÉTRICAS INCOMPLETAS
+    - `validate_metrics()` exigindo len() >= 120 (HARD ERROR).
+- [ ] 3. AUDITORIA MATEMÁTICA DO GATE
+    - Sharpe > 1.5, Winrate > 60%, PnL anual > 40k. Prova passo-a-passo.
+- [ ] 4. IMPLEMENTAÇÃO OBRIGATÓRIA DO TRADING COUNCIL
+    - Output padronizado JSON exigido (insights, riscos, score).
+- [ ] 5. CORREÇÃO DA IA (CONTRATO DE EVOLUÇÃO)
+    - IA consumindo payload unificado sem perda.
+- [x] 6. CORREÇÃO DE GOVERNANÇA (CRÍTICO)
+    - Remoção de `.resolved` e arquivos soltos (Concluído).
+- [x] 7. ATUALIZAÇÃO OBRIGATÓRIA DO TASK
+    - Atualizado centralmente.
+- [ ] 8. VALIDAÇÃO REAL (D+1)
+    - Tracker de execução real e slippage.
+- [ ] 9. DETECÇÃO DE FALHA SISTÊMICA (OBRIGATÓRIO)
+    - Alerta se 0 setups promovidos e autodiagnóstico.
+- [ ] 10. REPROCESSAMENTO CONTROLADO
+    - Executar 5 ativos, 1 ciclo completo provando decisão.
+- [ ] 11. TESTES AUTOMATIZADOS (OBRIGATÓRIO)
+    - Pytest com métricas, pipeline, rollback e cobertura > 90%.
