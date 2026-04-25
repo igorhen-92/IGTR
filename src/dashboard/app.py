@@ -9,16 +9,6 @@ app = FastAPI(title="IGTR Institutional BI [Setup-Oriented v4.0]")
 async def cloud_ping():
     return {"status": "LIVE", "timestamp": str(datetime.now()), "environment": "RENDER_CLOUD"}
 
-@app.get("/api/v4/products")
-async def get_products():
-    return {
-        "active_product": "B3 Swing 15K",
-        "description": "Alocação Dinâmica por Convicção V-Core",
-        "max_capital": 15000,
-        "currency": "BRL",
-        "status": "OPERATIONAL"
-    }
-
 import os
 import json
 from pydantic import ValidationError
