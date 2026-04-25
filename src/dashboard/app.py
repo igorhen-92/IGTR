@@ -1636,7 +1636,10 @@ async def get_evolution_waves_summary():
                     asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
                     inferred_asset = asset_sample[0].split("_")[0] if asset_sample else "Desconhecido"
                 else:
-                    inferred_asset = "Em Inicialização"
+                    if w[2] == 'COMPLETED':
+                        inferred_asset = "Skipped (Insufficient Market Data)"
+                    else:
+                        inferred_asset = "Em Inicialização"
                     
                 w_data = {
                     "wave_id": w_id,
