@@ -164,10 +164,7 @@ def process_variant(asset, variant_idx, wave_id, phase, hdf5_file):
         session.add(v)
         session.commit()
         
-        session.execute(text("UPDATE quant.evolution_waves SET total_tests = COALESCE(total_tests,0) + 1 WHERE id = :w"), {"w": wave_id})
-        if promoted:
-            session.execute(text("UPDATE quant.evolution_waves SET promoted = COALESCE(promoted,0) + 1, shortlisted = COALESCE(shortlisted,0) + 1 WHERE id = :w"), {"w": wave_id})
-        session.commit()
+
 
         return {"asset": asset, "promoted": promoted, "reason": rejection_reason, "pnl": net_profit}
 
