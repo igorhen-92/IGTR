@@ -79,6 +79,14 @@
             .kpi-box-inline { @apply inline-flex flex-col items-center py-1 px-2.5 bg-black/30 border border-white/10 rounded mr-1 transition-all duration-200; }
             .kpi-val-sm { @apply text-[13px] font-bold font-mono; }
             
+            /* KPI CARDS & GRIDS (TRACKING / EVOLUTION) */
+            .grid-4 { @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4; }
+            .grid-2 { @apply grid grid-cols-1 lg:grid-cols-2 gap-4; }
+            .kpi-card { @apply bg-black/60 border border-white/10 rounded-lg p-5 flex flex-col justify-center shadow-lg transition-colors border-l-2 border-l-indigo-500/50 hover:bg-white/5; }
+            .kpi-card .label { @apply text-[12px] text-zinc-400 font-mono uppercase tracking-widest mb-2; }
+            .kpi-card .val { @apply text-2xl font-black font-mono text-zinc-100; }
+
+            
             /* UI TAILWIND FIXES FOR OVERLAYS AND FORMS */
             select { @apply bg-black border border-white/10 text-white p-1 rounded min-w-[120px] focus:outline-none focus:border-indigo-500 text-xs; }
             select option { @apply bg-black text-white; }

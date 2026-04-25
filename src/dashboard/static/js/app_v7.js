@@ -545,11 +545,18 @@ window.renderEvolutionBoard = async function() {
                     
                     return `
                     <div style="background:${bg}; border:${bord}; border-radius:8px; padding:16px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                            <span style="font-weight:bold; color:var(--text-primary); font-size:14px;">Onda #${w.wave_number} • Ativo Alvo: <span class="text-purple font-mono">${w.asset}</span></span>
-                            <span style="font-size:12px; color:var(--text-muted);">${dtFormat}</span>
+                        <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom:12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 12px;">
+                            <div>
+                                <span style="font-weight:bold; color:var(--text-primary); font-size:14px; text-transform: uppercase;">Onda #${w.wave_number}</span>
+                                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Cód/ID: <span class="font-mono text-xs text-info">${w.wave_id}</span> • Ativo: <span class="font-mono text-purple font-bold">${w.asset || '--'}</span></div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform: uppercase;">Data & Hora (UTC)</div>
+                                <div style="font-size:13px; font-mono font-bold text-zinc-300;">${dtFormat}</div>
+                            </div>
                         </div>
                         <div style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+                            <span class="text-[10px] uppercase text-zinc-500 font-bold block mb-1">Missão Genética (Goal):</span>
                             ${w.goal || 'Buscando Mutação e Sobrevivência Evolutiva'}
                         </div>
                         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
