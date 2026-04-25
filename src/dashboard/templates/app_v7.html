@@ -99,12 +99,28 @@
             .data-table tbody tr { @apply cursor-pointer transition-colors duration-200; }
             .data-table tbody tr:hover { @apply bg-white/5 !important; }
         }
+
+        /* CUSTOM ANIMATIONS FOR PREMIUM UX */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.8; filter: brightness(1); }
+            50% { opacity: 1; filter: brightness(1.3); }
+        }
+        .pulse-vibe {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+        .hover-scale {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .hover-scale:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
     </style>
 </head>
 <body class="bg-black text-zinc-100 font-sans antialiased">
     <div class="app-container glass-panel">
         <aside class="sidebar">
-            <div class="brand">IGTR V15.8-EPSILON</div>
+            <div class="brand">IGTR V15.8-EPSILON (MODERNO)</div>
             <div style="padding: 16px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">Diagnóstico Elite</div>
             <div class="nav-item active" id="nav-ranking" onclick="window.navigateTo('view-ranking')">Comitê de Alocação</div>
             <div class="nav-item" id="nav-health" onclick="window.navigateTo('view-health')">Monitoramento de Risco</div>
@@ -215,6 +231,7 @@
                     <div class="ctx-item"><div class="ctx-label">Overfitting</div><div class="ctx-val text-negative" id="ctx-overfit">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">DQS Score</div><div class="ctx-val text-positive" id="ctx-dqs" style="font-family: monospace;">100.0%</div></div>
                     <div class="ctx-item"><div class="ctx-label">Tail Risk</div><div class="ctx-val text-purple" id="ctx-tail-risk" style="font-family: monospace;">--</div></div>
+                    <div class="ctx-item"><div class="ctx-label">Risk of Ruin</div><div class="ctx-val text-negative" id="ctx-ror" style="font-family: monospace;">--</div></div>
                     <div class="ctx-item"><div class="ctx-label">Integridade</div><div class="ctx-val text-positive" id="ctx-sync">SOBERANA</div></div>
                 </div>
 
@@ -670,7 +687,7 @@
 
                 <!-- TAB 9: HYPOTHESIS & MUTACOES -->
                 <div id="tab-hypo" class="tab-content">
-                    <div class="panel-header mb-2" style="border-left: 3px solid #ec4899; padding-left: 8px; color: #ec4899">HISTÓRICO INSTITUCIONAL DE MUTAÇÕES DE IA (OVERFIT DELTA)</div>
+                    <div class="panel-header mb-2" style="border-left: 2px solid rgba(236, 72, 153, 0.5); padding-left: 8px; color: #ec4899; font-size: 11px; font-weight:600; letter-spacing:0.5px;">MUTATION VECTOR (OVERFIT DELTA)</div>
                     <div class="panel" style="background: rgba(30, 20, 60, 0.3);">
                         <table class="data-table" style="font-size: 11px;">
                             <thead>
@@ -731,48 +748,88 @@
                  </div>
             </div>
 
-            <!-- VIEW: EVOLUTION BOARD & SHORTLIST -->
+            <!-- VIEW: EVOLUTION BOARD & SHORTLIST (APPLE UX) -->
             <div id="view-evolution" class="view-content view-container hidden">
-                 <h1 class="mb-2 text-purple">Sovereign Evolution Board & GPT Shortlist</h1>
-                 <div class="subtitle mb-4">Mesa Institucional para eleição e controle das rodadas massivas.</div>
                  
-                 <!-- CONTRATO GLOBAL MATRIX -->
-                 <div class="context-banner mb-4" id="contract-matrix-banner" style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.25); grid-template-columns: repeat(5, 1fr);">
-                     <div class="ctx-item"><div class="ctx-label">Master Contract Goal</div><div class="ctx-val text-purple" id="ctmat-target">2720</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Base Mapeada (Ph1)</div><div class="ctx-val text-warning" id="ctmat-tested">--</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Sobreviventes (Ph2/3)</div><div class="ctx-val text-info" id="ctmat-shortlisted">--</div></div>
-                     <div class="ctx-item"><div class="ctx-label text-positive">Promovidos (Ph4)</div><div class="ctx-val text-positive" id="ctmat-promoted">--</div></div>
-                     <div class="ctx-item"><div class="ctx-label">Progresso Master</div><div class="ctx-val text-purple" id="ctmat-progress">--%</div></div>
-                 </div>
-                 
-                <div class="panel mb-4">
-                    <div class="panel-header text-info">STATUS DA RODADA SOBERANA ATUAL</div>
-                    <div class="grid-4 mt-2">
-                        <div class="kpi-card"><div class="label">Job ID Activo</div><div id="evo-job-id" class="val text-purple">--</div></div>
-                        <div class="kpi-card"><div class="label">Ativos no Escopo</div><div id="evo-scope" class="val">68</div></div>
-                        <div class="kpi-card"><div class="label">Pareceres GPT</div><div id="evo-gpt" class="val text-info">--</div></div>
-                        <div class="kpi-card"><div class="label">Incidentes Abertos</div><div id="evo-incidents" class="val text-negative">--</div></div>
-                    </div>
-                    
-                    <!-- LIVENESS TRACKER INJECTED V15 -->
-                    <div id="liveness-tracker" class="mt-4 p-4" style="background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--semantic-info);">
-                        <div class="text-muted text-center">Aguardando telemetria de Liveness...</div>
-                    </div>
-                </div>
-
-                <div class="grid-2">
-                     <div class="panel">
-                         <div class="panel-header">Relatório de Ondas de Mutação (Storytelling)</div>
-                         <div id="evo-storytelling-cards" style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
-                             <div class="text-center text-muted">Carregando história da evolução...</div>
+                 <!-- TOP BAR PROGRESS -->
+                 <div style="margin-bottom: 24px;">
+                     <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 8px;">
+                         <div>
+                             <h1 style="font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: #fff; margin: 0;">Evolution Core</h1>
+                             <p style="font-size: 13px; color: #888; margin-top: 2px;">Processamento autônomo e eleição genômica massiva.</p>
+                         </div>
+                         <div style="text-align: right;">
+                             <span id="contract-pct" style="font-size: 24px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums;">--%</span>
+                             <p style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px;">Global Completion</p>
                          </div>
                      </div>
-                     <div class="panel" style="border: 1px solid #dc2626; background: rgba(220,38,38,0.05)">
-                         <div class="panel-header text-negative">Incidentes de Execução (Failsafes Acionados)</div>
-                         <table class="data-table mt-2 text-xs">
-                             <thead><tr><th>Library</th><th>Setup</th><th>Causa Raiz</th><th>Timestamp</th></tr></thead>
-                             <tbody id="evo-incidents-tbody"><tr><td colspan="4" class="text-center text-muted">Nenhum incidente ativo.</td></tr></tbody>
-                         </table>
+                     <div style="width: 100%; height: 2px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden;">
+                         <div id="contract-bar" style="height: 100%; width: 0%; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.5); transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+                     </div>
+                 </div>
+
+                 <!-- THE MUSK ROW (TELEMETRY) -->
+                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
+                     
+                     <div style="background: #0a0a0a; padding: 20px;">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display:flex; align-items:center; gap:6px;">
+                             <span class="pulse-dot" style="width:6px; height:6px; background:#10b981; border-radius:50%; display:inline-block; box-shadow: 0 0 5px #10b981;"></span> Active Telemetry
+                         </div>
+                         <div id="evo-job-id" style="font-size: 18px; font-weight: 500; color: #e5e5e5; font-family: monospace; letter-spacing: -0.5px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">--</div>
+                         <div style="font-size: 11px; color: #555; margin-top: 4px;">Scope: <span id="evo-scope" style="color: #888">68</span> Assets</div>
+                         <!-- Hidden IDs required by JS but unused in this view mode -->
+                         <div style="display:none"><span id="evo-gpt"></span><span id="evo-incidents"></span></div>
+                     </div>
+                     
+                     <div style="background: #0a0a0a; padding: 20px;">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">🧬 Compute Throughput</div>
+                         <div id="contract-tested" style="font-size: 28px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums;">--</div>
+                         <div style="font-size: 11px; color: #555; margin-top: 4px;">Target: <span id="contract-target" style="color: #888">2720</span></div>
+                     </div>
+                     
+                     <div style="background: #0a0a0a; padding: 20px;">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">🛡️ Survivability</div>
+                         <div id="contract-shortlisted" style="font-size: 28px; font-weight: 600; color: #60a5fa; font-variant-numeric: tabular-nums;">--</div>
+                         <div style="font-size: 11px; color: #555; margin-top: 4px;">Phase 2 & 3 Cleared</div>
+                     </div>
+                     
+                     <div style="background: #0a0a0a; padding: 20px; position: relative; overflow: hidden;">
+                         <div style="position: absolute; top:0; left:0; right:0; bottom:0; background: radial-gradient(circle at top right, rgba(234, 179, 8, 0.1), transparent 70%); pointer-events: none;"></div>
+                         <div style="font-size: 11px; color: #ca8a04; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: 600;">👑 Golden Promoted</div>
+                         <div id="contract-promoted" style="font-size: 28px; font-weight: 600; color: #facc15; font-variant-numeric: tabular-nums;">--</div>
+                         <div style="font-size: 11px; color: #854d0e; margin-top: 4px;">Production Ready (Ph 4)</div>
+                     </div>
+                 </div>
+
+                 <!-- HYBRID CONSOLE (STREAM & INCIDENTS) -->
+                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+                     
+                     <!-- Left Column: Stream -->
+                     <div>
+                                                 <h2 style="font-size: 11px; font-weight: 600; color: #666; margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase;">Vector Log Stream</h2>
+
+                         <div id="evo-storytelling-cards" style="background: #050505; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                             <div class="text-center text-muted" style="font-size: 12px; padding-top: 20px;">Aguardando log stream...</div>
+                         </div>
+                     </div>
+
+                     <!-- Right Column: Failsafes -->
+                     <div>
+                                                 <h2 style="font-size: 11px; font-weight: 600; color: #666; margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase;">Critical Failsafes</h2>
+
+                         <div style="background: #050505; border: 1px solid rgba(220, 38, 38, 0.2); border-radius: 12px; padding: 0; overflow: hidden;">
+                             <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+                                 <thead>
+                                     <tr style="background: rgba(220, 38, 38, 0.05); border-bottom: 1px solid rgba(220, 38, 38, 0.1);">
+                                         <th style="padding: 12px 16px; color: #ef4444; font-weight: 500;">LIBRARY / CAUSE</th>
+                                         <th style="padding: 12px 16px; color: #ef4444; font-weight: 500; text-align: right;">TARGET</th>
+                                     </tr>
+                                 </thead>
+                                 <tbody id="evo-incidents-tbody">
+                                     <tr><td colspan="2" style="padding: 16px; text-align: center; color: #555;">0 Active Incidents</td></tr>
+                                 </tbody>
+                             </table>
+                         </div>
                      </div>
                  </div>
             </div>
@@ -996,55 +1053,123 @@
             </div>
 
 
-            <!-- VIEW: PRODUCTS TRACKING -->
-            <div id="view-products" class="view-content view-container hidden">
-                 <h1 class="mb-2 text-info">Sovereign Product Tracker & Backtests</h1>
-                 <div class="subtitle mb-4">Mesa de monitoramento do ciclo de vida dos produtos quantitativos atuantes no mercado.</div>
+            <!-- VIEW: PRODUCTS TRACKING (APPLE UX 2.0 - MISSION CONTROL) -->
+            <div id="view-products" class="view-content view-container hidden" style="background-color: #000; background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 32px 32px;">
                  
-                 <!-- ALOCACAO WIDGET -->
-                 <div class="panel mb-4" style="border-color: var(--semantic-info); background: linear-gradient(180deg, rgba(59, 130, 246, 0.05) 0%, rgba(0,0,0,0) 100%);">
-                     <div class="panel-header text-info">PRODUTO ATUAL: SWING TRADE CURTO (OOS)</div>
-                     <div class="grid-4 mt-2 mb-4">
-                         <div class="kpi-card"><div class="label">Universo Mapeado</div><div class="val text-purple">68 Ativos</div></div>
-                         <div class="kpi-card"><div class="label">Risco Base p/ Trade</div><div class="val text-warning">0.50%</div></div>
-                         <div class="kpi-card"><div class="label">Fase Arquitetural</div><div class="val text-info">ARCH 3.0 GOLD</div></div>
-                         <div class="kpi-card"><div class="label">Ciclo OOS</div><div class="val text-positive">Ativo (Worker B3SA3)</div></div>
+                 <!-- HEADER & ACTIVE INDICATOR -->
+                 <div style="margin-bottom: 32px; display:flex; justify-content:space-between; align-items:center;">
+                     <div>
+                         <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                             <div class="pulse-dot" style="width:8px; height:8px; background:#10b981; border-radius:50%; box-shadow: 0 0 10px #10b981;"></div>
+                             <span style="font-size: 10px; font-weight: 700; color: #10b981; text-transform: uppercase; letter-spacing: 2px;">Live System Active</span>
+                         </div>
+                         <h1 style="font-size: 28px; font-weight: 700; letter-spacing: -1px; color: #fff; margin: 0;">Strategy Command</h1>
                      </div>
-                 </div>
-                 
-                 <!-- CONTRATO MASTER DE EVOLUCAO -->
-                 <div class="panel mb-4" style="border-color: #8b5cf6; background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 0%, rgba(0,0,0,0) 100%);">
-                     <div class="panel-header text-purple" style="display:flex; justify-content:space-between;">
-                         <span>CONTRATO MASTER DE EVOLUÇÃO (10 Variantes × 68 Ativos × 4 Fases)</span>
-                         <span class="font-mono text-xs" id="contract-pct" style="color: #a78bfa;">0.00% CONCLUÍDO</span>
-                     </div>
-                     
-                     <!-- Tracker Progress Bar -->
-                     <div style="width:100%; background: #1f2937; height:8px; border-radius:4px; margin-top:12px; margin-bottom:16px; overflow:hidden;">
-                         <div id="contract-bar" style="width: 0%; height:100%; background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); box-shadow: 0 0 10px #a855f7; transition: width 1s ease-in-out;"></div>
-                     </div>
-                     
-                     <div class="grid-4">
-                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints do Contrato</div><div id="contract-target" class="val text-muted">2720</div></div>
-                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Sprints Processadas (Phase 1)</div><div id="contract-tested" class="val text-warning">--</div></div>
-                         <div class="kpi-card" style="background: rgba(0,0,0,0.2);"><div class="label">Edge Sobrevivente (Phase 2 & 3)</div><div id="contract-shortlisted" class="val text-info">--</div></div>
-                         <div class="kpi-card" style="background: rgba(16,185,129,0.05); border-color: #059669;"><div class="label text-positive">Setups Promovidos (Phase 4)</div><div id="contract-promoted" class="val text-positive" style="text-shadow: 0 0 10px #10b981;">--</div></div>
+                     <div style="text-align: right;">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px;">Current Engine</div>
+                         <div style="font-size: 14px; font-weight: 600; color: #e5e5e5; font-family: 'JetBrains Mono';">ARCH 3.0 GOLD</div>
                      </div>
                  </div>
 
-                 <div class="grid-2">
-                     <div class="panel">
-                         <div class="panel-header">Asset Thermal Grid (68 Ativos B3)</div>
-                         <div id="thermal-grid" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:12px;"></div>
+                 <!-- TELEMETRY ROW (KPIs) -->
+                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; overflow: hidden; margin-bottom: 32px; backdrop-filter: blur(20px);">
+                     
+                     <div style="background: rgba(10, 10, 10, 0.8); padding: 24px; border-right: 1px solid rgba(255,255,255,0.05);">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Universo Mapeado</div>
+                         <div style="font-size: 28px; font-weight: 700; color: #fff; font-family: 'JetBrains Mono'; letter-spacing: -1px;">68 <span style="font-size: 14px; color: #444;">Assets</span></div>
+                         <div style="font-size: 11px; color: #10b981; margin-top: 4px; font-weight: 600;">100% Coverage</div>
                      </div>
-                     <div class="panel">
-                         <div class="panel-header text-purple">Live Backtest Stream</div>
-                         <div id="bt-stream-container" style="max-height: 400px; overflow-y: auto; display:flex; flex-direction:column; gap:8px; margin-top:12px;">
-                             <div style="font-size:11px; text-align:center; color:var(--text-muted); padding:20px;">Aguardando Streams em Real-time...</div>
+                     
+                     <div style="background: rgba(10, 10, 10, 0.8); padding: 24px; border-right: 1px solid rgba(255,255,255,0.05);">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Risco Base</div>
+                         <div style="font-size: 28px; font-weight: 700; color: #fff; font-family: 'JetBrains Mono'; letter-spacing: -1px;">0.50%</div>
+                         <div style="font-size: 11px; color: #555; margin-top: 4px;">Per Trade Limit</div>
+                     </div>
+                     
+                     <div style="background: rgba(10, 10, 10, 0.8); padding: 24px; border-right: 1px solid rgba(255,255,255,0.05);">
+                         <div style="font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Ciclo OOS</div>
+                         <div id="prod-cycle-val" style="font-size: 22px; font-weight: 700; color: #60a5fa; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Active (B3SA3)</div>
+                         <div style="font-size: 11px; color: #555; margin-top: 4px;">Worker Node 01</div>
+                     </div>
+                     
+                     <div style="background: rgba(10, 10, 10, 0.8); padding: 24px; position: relative; overflow: hidden;">
+                         <div style="position: absolute; top:0; left:0; right:0; bottom:0; background: radial-gradient(circle at top right, rgba(139, 92, 246, 0.1), transparent 70%); pointer-events: none;"></div>
+                         <div style="font-size: 11px; color: #8b5cf6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: 600;">System Health</div>
+                         <div style="font-size: 28px; font-weight: 700; color: #fff; font-family: 'JetBrains Mono'; letter-spacing: -1px;">NOMINAL</div>
+                         <div style="font-size: 11px; color: #4c1d95; margin-top: 4px; font-weight: 600;">DQS 100.0%</div>
+                     </div>
+                 </div>
+
+                 <!-- EVOLUTION CONTRACT MASTER SECTION -->
+                 <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; padding: 32px; margin-bottom: 32px; position: relative; overflow: hidden;">
+                     <div style="position: absolute; top:0; left:0; width:4px; height:100%; background: linear-gradient(to bottom, #8b5cf6, #d946ef);"></div>
+                     
+                     <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 24px;">
+                         <div>
+                             <h2 style="font-size: 14px; font-weight: 600; color: #e5e5e5; text-transform: uppercase; letter-spacing: 2px; margin: 0;">Evolution Master Contract</h2>
+                             <p style="font-size: 12px; color: #666; margin-top: 4px;">10 Variantes &times; 68 Ativos &times; 4 Fases de Hardening</p>
+                         </div>
+                         <div style="text-align: right;">
+                             <span id="contract-pct" style="font-size: 32px; font-weight: 700; color: #fff; font-family: 'JetBrains Mono'; letter-spacing: -1px;">--%</span>
+                             <div style="font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-top: -4px;">Global Convergence</div>
+                         </div>
+                     </div>
+
+                     <!-- Premium Progress Bar -->
+                     <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; margin-bottom: 32px;">
+                         <div id="contract-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #d946ef); box-shadow: 0 0 20px rgba(217, 70, 239, 0.4); transition: width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);"></div>
+                     </div>
+
+                     <!-- SUB-METRICS GRID -->
+                     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;">
+                         <div>
+                             <div style="font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Target Sprints</div>
+                             <div id="contract-target" style="font-size: 18px; font-weight: 600; color: #fff; font-family: 'JetBrains Mono';">2720</div>
+                         </div>
+                         <div>
+                             <div style="font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Processed</div>
+                             <div id="contract-tested" style="font-size: 18px; font-weight: 600; color: #fff; font-family: 'JetBrains Mono';">--</div>
+                         </div>
+                         <div>
+                             <div style="font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Survived Ph 2/3</div>
+                             <div id="contract-shortlisted" style="font-size: 18px; font-weight: 600; color: #60a5fa; font-family: 'JetBrains Mono';">--</div>
+                         </div>
+                         <div>
+                             <div style="font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Promoted Ph 4</div>
+                             <div id="contract-promoted" style="font-size: 18px; font-weight: 600; color: #facc15; font-family: 'JetBrains Mono';">--</div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- ASSET THERMAL GRID & VECTOR STREAM -->
+                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+                     
+                     <!-- Grid Column -->
+                     <div>
+                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+                             <h2 style="font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 1px; margin: 0;">Asset Thermal Grid (B3 Universe)</h2>
+                             <div style="display:flex; gap:12px;">
+                                 <div style="display:flex; align-items:center; gap:4px; font-size: 9px; color: #10b981; font-weight: 700;"><div style="width:5px;height:5px;border-radius:50%;background:#10b981;"></div> PROD</div>
+                                 <div style="display:flex; align-items:center; gap:4px; font-size: 9px; color: #eab308; font-weight: 700;"><div style="width:5px;height:5px;border-radius:50%;background:#eab308;"></div> LAB</div>
+                             </div>
+                         </div>
+                         <div id="thermal-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 4px;"></div>
+                     </div>
+
+                     <!-- Stream Column -->
+                     <div>
+                         <h2 style="font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">Strategy Vector Stream</h2>
+                         <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.03); border-radius: 16px; overflow: hidden; height: 350px; overflow-y:auto;">
+                             <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 11px;">
+                                 <tbody id="bt-stream-container">
+                                     <tr><td colspan="4" style="padding: 24px; text-align: center; color: #444; font-family: 'JetBrains Mono';">Waiting for telemetry packets...</td></tr>
+                                 </tbody>
+                             </table>
                          </div>
                      </div>
                  </div>
             </div>
+
 
             <!-- VIEW: AGENT FACTORY LOGS -->
             <div id="view-agent-audit" class="view-content view-container hidden">

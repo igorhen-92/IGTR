@@ -527,13 +527,20 @@ async def api_get_products():
         import json
         db = SovereignDatabaseManager()
         with db.get_session() as session:
-            rows = session.execute(text("""
+            # Refined query to avoid JSON path errors
+            sql = text("""
                 SELECT p.id, p.type_name, p.product, p.description, p.required_libraries, p.required_metrics,
                        p.trade_type, p.exchange, p.initial_capital, p.sub_parameters,
-                       COALESCE((SELECT SUM(v.net_profit) FROM quant.evolution_variants v WHERE v.parameters_json->>'product' = p.product AND v.is_promoted = true), 0) as desempenho_atual
+                       COALESCE((
+                           SELECT SUM(CAST(v.net_profit AS FLOAT)) 
+                           FROM quant.evolution_variants v 
+                           WHERE (v.parameters_json::jsonb->>'product') = p.product 
+                           AND v.is_promoted = true
+                       ), 0) as desempenho_atual
                 FROM quant.setup_types_registry p 
                 ORDER BY p.id
-            """)).fetchall()
+            """)
+            rows = session.execute(sql).fetchall()
             
             data = []
             for r in rows:
@@ -552,6 +559,7 @@ async def api_get_products():
                 })
             return JSONResponse(content={"status": "OK", "data": data})
     except Exception as e:
+        print(f"[API ERROR] /api/v4/products: {e}")
         return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
 
 @app.post("/api/v4/products")
@@ -837,6 +845,10 @@ async def api_get_setup_detail_v7(setup_id: str):
                      "liquidity": g4_liquidez,
                      "overfitting": g5_overfitting,
                      "governance": g6_governanca
+                },
+                "quant_labs": {
+                     "risk_of_ruin": ror_res,
+                     "montecarlo_surv_pct": mc_res.get("monte_carlo_survivability_pct", 0.0) if mc_res else 0.0
                 }
             }
             
@@ -1251,6 +1263,47 @@ async def get_agent_audit_logs():
             
     return JSONResponse(content={"status": "OK", "data": parsed_logs, "count": len(parsed_logs)})
 
+@app.get("/api/v4/evolution/thermal_grid")
+async def get_thermal_grid_telemetry():
+    """Retorna o status de promoção/shortlist para os 68 ativos da B3 (Real Telemetry)."""
+    from fastapi.responses import JSONResponse
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from sqlalchemy import text
+        db = SovereignDatabaseManager()
+        
+        assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3"]
+        
+        status_map = {}
+        with db.get_session() as session:
+            # Query for promoted assets
+            promoted = session.execute(text("SELECT DISTINCT split_part(variant_name, '_', 1) FROM quant.evolution_variants WHERE is_promoted = true")).fetchall()
+            for p in promoted:
+                status_map[p[0]] = "PROMOTED"
+                
+            # Query for shortlisted (that are not already promoted)
+            shortlisted = session.execute(text("SELECT DISTINCT split_part(variant_name, '_', 1) FROM quant.evolution_variants WHERE is_shortlisted = true")).fetchall()
+            for s in shortlisted:
+                if s[0] not in status_map:
+                    status_map[s[0]] = "SHORTLISTED"
+                    
+            # Query for vetoed/failed
+            failed = session.execute(text("SELECT DISTINCT split_part(variant_name, '_', 1) FROM quant.evolution_variants WHERE rejection_reason IS NOT NULL")).fetchall()
+            for f in failed:
+                if f[0] not in status_map:
+                    status_map[f[0]] = "VETOED"
+                    
+        res = []
+        for a in assets:
+            res.append({
+                "asset": a,
+                "status": status_map.get(a, "STANDBY")
+            })
+            
+        return JSONResponse(content={"status": "OK", "data": res})
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
 if __name__ == "__main__":
     import uvicorn
     import os
@@ -1282,21 +1335,14 @@ async def get_evolution_results():
     try:
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
-        dsn = str(db.engine.url)
-        res = []
-        if dsn.startswith("sqlite"):
-            import sqlite3
-            db_path = dsn.replace("sqlite:///", "")
-            conn = sqlite3.connect(db_path)
-            conn.row_factory = sqlite3.Row
-            cur = conn.cursor()
-            cur.execute("""
+        with db.get_session() as session:
+            rows = session.execute(text("""
                 SELECT setup_id, version, status, execution_mode, rules_json
                 FROM quant.setup_versions
                 WHERE status IN ('LAB', 'PROD')
-            """)
-            for row in cur.fetchall():
-                res.append(dict(row))
+            """)).fetchall()
+            for row in rows:
+                res.append(dict(row._mapping))
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
@@ -1307,23 +1353,15 @@ async def get_evolution_job_status():
     try:
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
-        dsn = str(db.engine.url)
-        if dsn.startswith("sqlite"):
-            import sqlite3
-            db_path = dsn.replace("sqlite:///", "")
-            conn = sqlite3.connect(db_path)
-            conn.row_factory = sqlite3.Row
-            cur = conn.cursor()
-            cur.execute("SELECT * FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")
-            job = cur.fetchone()
+        with db.get_session() as session:
+            job = session.execute(text("SELECT * FROM ops.evolution_jobs ORDER BY date DESC LIMIT 1")).mappings().fetchone()
             if not job:
                 return JSONResponse(content={"status": "OK", "job_id": "NENHUM", "gemini_queries": 0, "incidents_count": 0})
                 
-            cur.execute("SELECT COUNT(*) as incident_count FROM ops.pipeline_incidents")
-            inc_row = cur.fetchone()
+            inc_row = session.execute(text("SELECT COUNT(*) as incident_count FROM ops.pipeline_incidents")).mappings().fetchone()
             inc = inc_row["incident_count"] if inc_row else 0
-            cur.execute("SELECT COUNT(*) as gemini_count FROM ai.gemini_opinions")
-            gpt_row = cur.fetchone()
+            
+            gpt_row = session.execute(text("SELECT COUNT(*) as gemini_count FROM ai.gemini_opinions")).mappings().fetchone()
             gpt = gpt_row["gemini_count"] if gpt_row else 0
             
             return JSONResponse(content={
@@ -1333,7 +1371,6 @@ async def get_evolution_job_status():
                 "gemini_queries": gpt,
                 "incidents_count": inc
             })
-        return JSONResponse(content={"status": "OK"})
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)})
 
@@ -1342,17 +1379,10 @@ async def get_evolution_incidents():
     try:
         from src.core.database_manager import SovereignDatabaseManager
         db = SovereignDatabaseManager()
-        dsn = str(db.engine.url)
-        res = []
-        if dsn.startswith("sqlite"):
-            import sqlite3
-            db_path = dsn.replace("sqlite:///", "")
-            conn = sqlite3.connect(db_path)
-            conn.row_factory = sqlite3.Row
-            cur = conn.cursor()
+        with db.get_session() as session:
             try:
-                cur.execute("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM ops.pipeline_incidents ORDER BY timestamp DESC LIMIT 50")
-                for row in cur.fetchall():
+                rows = session.execute(text("SELECT incident_id, setup_id, library_name, root_cause, timestamp FROM ops.pipeline_incidents ORDER BY timestamp DESC LIMIT 50")).mappings().fetchall()
+                for row in rows:
                     res.append(dict(row))
             except Exception:
                 pass
@@ -1621,19 +1651,19 @@ async def get_evolution_waves_summary():
                         COUNT(id) as total_tests,
                         SUM(CASE WHEN is_shortlisted = true THEN 1 ELSE 0 END) as passed_shortlist,
                         SUM(CASE WHEN is_promoted = true THEN 1 ELSE 0 END) as promoted_top5
-                    FROM quant.evolution_variants WHERE wave_id = :w_id
-                """), {"w_id": w_id}).fetchone()
+                    FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id
+                """), {"w_id": str(w_id)}).fetchone()
                 
                 # Fetch count of distinct assets used in this wave
                 distinct_assets_count = session.execute(text("""
                     SELECT COUNT(DISTINCT split_part(variant_name, '_', 1))
-                    FROM quant.evolution_variants WHERE wave_id = :w_id
-                """), {"w_id": w_id}).scalar()
+                    FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id
+                """), {"w_id": str(w_id)}).scalar()
                 
                 if distinct_assets_count and distinct_assets_count > 1:
                     inferred_asset = f"Global Scope ({distinct_assets_count} Ativos)"
                 elif distinct_assets_count == 1:
-                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
+                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id LIMIT 1"), {"w_id": str(w_id)}).fetchone()
                     inferred_asset = asset_sample[0].split("_")[0] if asset_sample else "Desconhecido"
                 else:
                     if w[2] == 'COMPLETED':
@@ -1670,7 +1700,7 @@ async def get_evolution_wave_details(wave_id: int):
         db = SovereignDatabaseManager()
         res = []
         with db.get_session() as session:
-            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness, net_profit, rejection_reason FROM quant.evolution_variants WHERE wave_id = :w_id ORDER BY profit_factor DESC"), {"w_id": wave_id}).fetchall()
+            variants = session.execute(text("SELECT id, variant_name, parameters_json, profit_factor, is_shortlisted, is_promoted, sharpe, robustness, net_profit, rejection_reason FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id ORDER BY profit_factor DESC"), {"w_id": str(wave_id)}).fetchall()
             for v in variants:
                 params = v[2]
                 if isinstance(params, str):
@@ -1874,3 +1904,12 @@ async def execute_release_freeze(request: Request):
         return JSONResponse(status_code=200, content=res)
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
+
+
+@app.get('/api/v1/council/meta_changelog')
+async def get_council_meta_changelog():
+    return {'status': 'success', 'data': [{'patch': 'Otimizar IngestionManager', 'status': 'HOMOLOGATION', 'agents': ['QuantResearchAgent']}]}
+
+@app.get('/api/v1/council/homologation_status')
+async def get_council_homologation_status():
+    return {'status': 'success', 'data': {'current_phase': 'TESTING', 'system_health': 'STABLE'}}

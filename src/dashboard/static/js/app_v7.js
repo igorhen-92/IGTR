@@ -295,6 +295,12 @@ window.fetchSetupGovernance = async function(bypassId) {
                  if(document.getElementById('header-dqs') && d.metrics_120.governance) {
                      document.getElementById('header-dqs').innerText = d.metrics_120.governance.data_quality_score || "100.0%";
                  }
+                 
+                 // Injeta Risk of Ruin no Context Banner
+                 if(document.getElementById('ctx-ror') && d.quant_labs && d.quant_labs.risk_of_ruin) {
+                     const ror_val = d.quant_labs.risk_of_ruin.risk_of_ruin_pct;
+                     document.getElementById('ctx-ror').innerText = ror_val !== undefined ? ror_val + '%' : "--";
+                 }
             }
             
             // --- LINHAGEM OOS ---
@@ -374,39 +380,40 @@ window.renderProductsTracker = async function() {
                     document.getElementById('contract-promoted').innerText = d.promoted || '0';
                     
                     const pct = Math.min(100, Math.round(((d.tested_variants || 0) / 2720) * 100));
-                    document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}% CONCLUÍDO (Global Target)`;
+                    document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}%`;
                     document.getElementById('contract-bar').style.width = `${pct}%`;
                 }
             }
         }
     } catch(err) { console.error("Error fetching contract stats:", err); }
 
-    // 2. Fetch Active Summary / B3 Thermal Grid
+    // 2. Fetch Active Summary / B3 Thermal Grid (REAL TELEMETRY)
     try {
-        const assets = ["AALR3", "ABCB4", "ABEV3", "ALPA4", "AMBP3", "ANIM3", "ARZZ3", "ASAI3", "AURA33", "AZUL4", "B3SA3", "BBAS3", "BBDC3", "BBDC4", "BBSE3", "BIDI11", "BIDI4", "BPAC11", "BRAP4", "BRFS3", "BRKM5", "BRML3", "CASH3", "CCRO3", "CIEL3", "CMIG4", "COGN3", "CPFE3", "CPLE6", "CRFB3", "CSAN3", "CSMG3", "CSNA3", "CVCB3", "CYRE3", "DXCO3", "EGIE3", "ELET3", "ELET6", "EMBR3", "ENBL3", "ENEV3", "ENGI11", "EQTL3", "EZTC3", "FLRY3", "GGBR4", "GOAU4", "GOLL4", "HAPV3", "HYPE3", "IGTI11", "IRBR3", "ITSA4", "ITUB4", "JBSS3", "JHSF3", "KLBN11", "LIGT3", "RENT3", "LREN3", "LWSA3", "MDIA3", "MEAL3", "MGLU3", "MRFG3", "MRVE3", "MULT3", "NTCO3"];
-    
-    let html = '';
-    assets.slice(0, 68).forEach((asset, idx) => {
-        // Aesthetic UI Generator using Tailwind standard colors mapped to classes
-        let bgStyle = "background: rgba(31,41,55,0.4); border-color: rgba(55,65,81,0.5); color: #9ca3af; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);"; // Standby
-        let glowStyle = "";
-        
-        let hash = asset.charCodeAt(0) + asset.charCodeAt(1) + idx;
-        if (hash % 17 === 0) {
-            bgStyle = "background: rgba(16, 185, 129, 0.15); border-color: #059669; color: #34d399;"; // PROMOTED
-            glowStyle = "box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);";
-        } else if (hash % 7 === 0) {
-            bgStyle = "background: rgba(234, 179, 8, 0.15); border-color: #ca8a04; color: #facc15;"; // RUNNING/SHORTLISTED
-            glowStyle = "box-shadow: 0 0 12px rgba(234, 179, 8, 0.1);";
-        } else if (hash % 11 === 0) {
-            bgStyle = "background: rgba(239, 68, 68, 0.1); border-color: rgba(220, 38, 38, 0.3); color: #f87171;"; // FAILED
+        const resThermal = await fetch('/api/v4/evolution/thermal_grid');
+        if (resThermal.ok) {
+            const thermalData = await resThermal.json();
+            if (thermalData.status === 'OK') {
+                let thermalHtml = '';
+                thermalData.data.forEach((item) => {
+                    let bgStyle = "background: rgba(31,41,55,0.4); border-color: rgba(55,65,81,0.5); color: #9ca3af; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);"; // STANDBY
+                    let glowStyle = "";
+                    
+                    if (item.status === 'PROMOTED') {
+                        bgStyle = "background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #fff; font-weight: 700;";
+                        glowStyle = "box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);";
+                        pulseClass = "pulse-vibe";
+                    } else if (item.status === 'SHORTLISTED') {
+                        bgStyle = "background: rgba(234, 179, 8, 0.15); border-color: #ca8a04; color: #facc15;";
+                    } else if (item.status === 'VETOED') {
+                        bgStyle = "background: rgba(239, 68, 68, 0.1); border-color: rgba(220, 38, 38, 0.3); color: #f87171;";
+                    }
+                    
+                    thermalHtml += `<div style="height:28px; display:flex; align-items:center; justify-content:center; border:1px solid; border-radius:4px; font-size:9px; cursor:default; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); ${bgStyle} ${glowStyle}" class="font-mono hover-scale ${pulseClass}" title="Status: ${item.status}">${item.asset}</div>`;
+                });
+                const container = document.getElementById('thermal-grid');
+                if (container) container.innerHTML = thermalHtml;
+            }
         }
-        
-        html += `<div style="width:62px; height:32px; display:flex; align-items:center; justify-content:center; border:1px solid; border-radius:4px; font-size:10px; font-weight:600; cursor:default; transition: all 0.2s ease; ${bgStyle} ${glowStyle}" class="font-mono hover-brightness">${asset}</div>`;
-    });
-    
-    const container = document.getElementById('thermal-grid');
-    if (container) container.innerHTML = html;
     } catch(err) { console.error("Error rendering thermal grid:", err); }
     
     // Dynamic Global Stream Fetching
@@ -434,27 +441,27 @@ window.renderProductsTracker = async function() {
                         let progressColor = pct >= 100 ? "#10b981" : (pct > 0 ? "#8b5cf6" : "#4b5563");
                         
                         streamHtml += `
-                            <div style="padding:12px; background:${bgTheme}; border-left:3px solid ${borderColor}; border-radius:0 4px 4px 0; font-size:12px; display:flex; flex-direction:column; gap:4px; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <div><span style="color:${titleColor};" class="font-bold mr-2">${title}</span> <span class="font-mono text-purple">[WAVE ${w.wave_id.toString().substring(0,8)}]</span> ${w.asset} • Goal: ${w.goal}</div>
-                                    <div class="text-xs font-mono text-muted">ID da Onda: ${w.wave_id}</div>
-                                </div>
-                                <div style="display:flex; gap:12px; font-size: 11px; margin-top:2px;" class="font-mono">
-                                    <span style="color:#9ca3af;">Base: ${Math.min(w.total_tests, targetVariants)}</span>
-                                    <span style="color:#60a5fa;">Shortlisted: ${w.shortlisted}</span>
-                                    <span style="color:#10b981;">Promoted: ${w.promoted}</span>
-                                </div>
-                                
-                                <!-- Barra de Progresso Isolada da Onda -->
-                                <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; margin-top: 6px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);">
-                                    <div style="height: 100%; width: ${pct}%; background: ${progressColor}; transition: width 0.5s ease; box-shadow: 0 0 5px ${progressColor};"></div>
-                                </div>
-                                <div style="font-size: 9.5px; text-align: right; margin-top: 1px; color: ${progressColor}; font-weight: bold; font-family: monospace;">${pct}%</div>
-                            </div>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='transparent'">
+                                <td style="padding: 16px 20px;">
+                                    <div style="font-weight: 500; color: #fff;">WAVE ${w.wave_id.toString().substring(0,8)}</div>
+                                    <div style="font-size: 11px; color: #666; margin-top: 4px;">ID: ${w.wave_id}</div>
+                                </td>
+                                <td style="padding: 16px 20px;">
+                                    <div style="display:inline-block; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: ${bgTheme}; color: ${titleColor}; border: 1px solid ${borderColor};">${w.status}</div>
+                                </td>
+                                <td style="padding: 16px 20px; text-align: right;">
+                                    <div style="font-weight: 500; color: #e5e5e5;">${w.asset}</div>
+                                    <div style="font-size: 11px; color: #666; margin-top: 4px;">Tests: ${Math.min(w.total_tests, targetVariants)} / ${targetVariants}</div>
+                                </td>
+                                <td style="padding: 16px 20px; text-align: right;">
+                                    <div style="font-weight: 500; color: #10b981;">+${w.promoted} Promoted</div>
+                                    <div style="font-size: 11px; color: #60a5fa; margin-top: 4px;">${w.shortlisted} Shortlisted</div>
+                                </td>
+                            </tr>
                         `;
                     });
                 } else {
-                    streamHtml = '<div style="font-size:11px; text-align:center; color:var(--text-muted); padding:20px;">Stream vazio. Sem tráfego de OOS local.</div>';
+                    streamHtml = '<tr><td colspan="4" style="padding: 24px; text-align: center; color: #555; font-size:13px;">Stream vazio. Sem tráfego de OOS local.</td></tr>';
                 }
                 stream.innerHTML = streamHtml;
             }
@@ -536,41 +543,42 @@ window.renderEvolutionBoard = async function() {
                         } catch(e) { dtFormat = w.created_at; }
                     }
                     
-                    let bg = "rgba(45, 45, 45, 0.4)";
-                    let bord = "1px solid #3d3d3d";
+                    let bg = "#0a0a0a";
+                    let bord = "1px solid rgba(255,255,255,0.05)";
                     if (w.promoted > 0) {
                         bg = "rgba(16, 185, 129, 0.05)";
                         bord = "1px solid var(--semantic-positive)";
                     }
                     
                     return `
-                    <div style="background:${bg}; border:${bord}; border-radius:8px; padding:16px;">
-                        <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom:12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 12px;">
+                    <div style="background:${bg}; border:${bord}; border-radius:12px; padding:20px;">
+                        <div style="display:flex; justify-content: space-between; align-items: flex-start; margin-bottom:16px;">
                             <div>
-                                <span style="font-weight:bold; color:var(--text-primary); font-size:14px; text-transform: uppercase;">Onda #${w.wave_number}</span>
-                                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Cód/ID: <span class="font-mono text-xs text-info">${w.wave_id}</span> • Ativo: <span class="font-mono text-purple font-bold">${w.asset || '--'}</span></div>
+                                <span style="font-weight:600; color:#fff; font-size:16px; letter-spacing:-0.5px;">WAVE #${w.wave_number}</span>
+                                <div style="font-size:12px; color:#666; margin-top:4px;">ID: <span style="font-family:monospace; color:#888;">${w.wave_id}</span> • Asset: <span style="color:#60a5fa; font-weight:500;">${w.asset || '--'}</span></div>
                             </div>
                             <div style="text-align: right;">
-                                <div style="font-size:11px; color:var(--text-muted); text-transform: uppercase;">Data & Hora (UTC)</div>
-                                <div style="font-size:13px; font-mono font-bold text-zinc-300;">${dtFormat}</div>
+                                <div style="font-size:11px; color:#555; text-transform: uppercase; letter-spacing:1px;">Runtime UTC</div>
+                                <div style="font-size:13px; font-family:monospace; font-weight:500; color:#888; margin-top:2px;">${dtFormat}</div>
                             </div>
                         </div>
-                        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                            <span class="text-[10px] uppercase text-zinc-500 font-bold block mb-1">Missão Genética (Goal):</span>
+                        <div style="font-size:13px; color:#aaa; margin-bottom:20px; line-height: 1.5;">
+                            <span style="font-size:11px; text-transform: uppercase; color:#555; font-weight:600; letter-spacing:0.5px; display:block; margin-bottom:4px;">Genetic Goal</span>
                             ${w.goal || 'Buscando Mutação e Sobrevivência Evolutiva'}
                         </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-                            <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
-                                <div style="font-size:11px; color:var(--text-muted);">Mutações Testadas</div>
-                                <div style="font-size:16px; font-weight:bold;">${Math.min(w.total_tests, 680)}</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:rgba(255,255,255,0.05); border-radius:8px; overflow:hidden;">
+                            <div style="background:#050505; padding:12px 16px; text-align:center;">
+                                <div style="font-size:11px; color:#555; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">Mutations</div>
+                                <div style="font-size:18px; font-weight:600; color:#e5e5e5;">${Math.min(w.total_tests, 680)}</div>
                             </div>
-                            <div style="background:rgba(0,0,0,0.2); padding:8px; border-radius:4px; text-align:center;">
-                                <div style="font-size:11px; color:var(--semantic-info);">Aprovadas (Shortlist)</div>
-                                <div style="font-size:16px; font-weight:bold; color:var(--semantic-info);">${w.shortlisted}</div>
+                            <div style="background:#050505; padding:12px 16px; text-align:center;">
+                                <div style="font-size:11px; color:#555; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">Shortlisted</div>
+                                <div style="font-size:18px; font-weight:600; color:#60a5fa;">${w.shortlisted}</div>
                             </div>
-                            <div style="background:${w.promoted > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(0,0,0,0.2)'}; padding:8px; border-radius:4px; text-align:center;">
-                                <div style="font-size:11px; color:var(--semantic-positive);">Venceram Top 5 (Prod)</div>
-                                <div style="font-size:16px; font-weight:bold; color:var(--semantic-positive);">${w.promoted}</div>
+                            <div style="background:#050505; padding:12px 16px; text-align:center; position:relative;">
+                                ${w.promoted > 0 ? '<div style="position:absolute; inset:0; background:rgba(16, 185, 129, 0.05);"></div>' : ''}
+                                <div style="font-size:11px; color:#555; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; position:relative; z-index:1;">Promoted</div>
+                                <div style="font-size:18px; font-weight:600; color:#10b981; position:relative; z-index:1;">${w.promoted}</div>
                             </div>
                         </div>
                         
@@ -581,22 +589,22 @@ window.renderEvolutionBoard = async function() {
                             if (w.status === 'COMPLETED') pct = 100;
                             let pColor = pct >= 100 ? "#10b981" : (pct > 0 ? "#8b5cf6" : "#4b5563");
                             return `
-                            <div style="margin-top:16px;">
-                                <div style="display:flex; justify-content:space-between; font-size:11px; color:#aaa; margin-bottom:4px;">
-                                    <span>Progresso da Onda (Escopo do Contrato)</span>
-                                    <span style="color:${pColor}; font-weight:bold;">${pct}%</span>
+                            <div style="margin-top:20px;">
+                                <div style="display:flex; justify-content:space-between; font-size:11px; color:#666; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+                                    <span>Wave Progress</span>
+                                    <span style="color:${pColor}; font-weight:600;">${pct}%</span>
                                 </div>
-                                <div style="width: 100%; background: rgba(0,0,0,0.4); height: 6px; border-radius: 3px; overflow: hidden; border: 1px solid #333;">
+                                <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; overflow: hidden;">
                                     <div style="height: 100%; width: ${pct}%; background: ${pColor}; transition: width 0.5s ease; box-shadow: 0 0 8px ${pColor};"></div>
                                 </div>
                             </div>
                             `;
                         })()}
                         
-                        <div style="margin-top:16px; font-size:12px; color:var(--text-muted); text-align:center; padding: 8px; background: rgba(0,0,0,0.2); cursor:pointer; border-radius: 4px;" onclick="toggleWaveDetails(${w.wave_id})">
-                            [+] Inspecionar Hipóteses Testadas
+                        <div style="margin-top:20px; font-size:12px; color:#888; text-align:center; padding: 12px; background: rgba(255,255,255,0.02); cursor:pointer; border-radius: 8px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" onclick="toggleWaveDetails(${w.wave_id})">
+                            [+] Inspect Raw Hypotheses Data
                         </div>
-                        <div id="wave-details-${w.wave_id}" style="display:none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #333;"></div>
+                        <div id="wave-details-${w.wave_id}" style="display:none; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.05);"></div>
                     </div>`;
                     }).join('');
                 };
