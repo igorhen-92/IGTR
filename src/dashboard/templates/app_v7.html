@@ -79,6 +79,13 @@
             .kpi-box-inline { @apply inline-flex flex-col items-center py-1 px-2.5 bg-black/30 border border-white/10 rounded mr-1 transition-all duration-200; }
             .kpi-val-sm { @apply text-[13px] font-bold font-mono; }
             
+            /* UI TAILWIND FIXES FOR OVERLAYS AND FORMS */
+            select { @apply bg-black border border-white/10 text-white p-1 rounded min-w-[120px] focus:outline-none focus:border-indigo-500 text-xs; }
+            select option { @apply bg-black text-white; }
+            .data-table { @apply w-full text-left border-collapse mt-2 text-xs text-zinc-300; }
+            .data-table th { @apply border-b border-white/5 pb-2 font-mono text-[10px] text-zinc-500 uppercase tracking-widest pl-2; }
+            .data-table td { @apply py-3 pl-2 border-b border-white/5; }
+            
             .interactable { @apply cursor-pointer transition-all duration-200; }
             .interactable:hover { @apply bg-emerald-500/15 border-emerald-500/40 -translate-y-[1px] !important; }
             .data-table tbody tr { @apply cursor-pointer transition-colors duration-200; }
@@ -117,8 +124,8 @@
                         <div class="text-xs" style="color:var(--text-muted); font-size: 10px;">CÓPULAS: <span id="header-tail-risk" class="text-violet-500 font-mono font-bold">--</span></div>
                     </div>
                     
-                    <button onclick="triggerPanicKill()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 4px 12px; font-size: 10px; font-weight: 900; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);" title="Mata imediatamente os 30 agentes no host PM2" class="interactable hover-brightness">
-                        <span style="font-size: 12px;">⚠️</span> RISK OFF (KILL)
+                    <button onclick="triggerPanicKill()" style="background: rgba(40, 40, 50, 0.5); border: 1px solid #444; color: #aaa; padding: 4px 12px; font-size: 10px; font-weight: 700; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 0 10px rgba(0,0,0,0.5);" title="Mata imediatamente os 30 agentes no host PM2" class="interactable hover-brightness hover:border-red-500 hover:text-red-400">
+                        <span style="font-size: 12px;">🔴</span> EVACUAR AGENTES (KILL)
                     </button>
                 </div>
                 <div style="display:flex; align-items:center; gap: 8px;">
