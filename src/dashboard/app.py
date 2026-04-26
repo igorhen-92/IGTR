@@ -729,7 +729,17 @@ async def api_get_setup_detail_v7(setup_id: str):
             if not v_data:
                 return JSONResponse(status_code=404, content={"status": "NOT_FOUND", "message": "Setup Candidato Off-Grid."})
                 
-            p_json = v_data[0] or {}
+            p_raw = v_data[0] or {}
+            import json
+            if isinstance(p_raw, str):
+                try: p_json = json.loads(p_raw)
+                except: p_json = {}
+            else:
+                p_json = p_raw
+                
+            if isinstance(p_json, str):
+                try: p_json = json.loads(p_json)
+                except: p_json = {}
             
             # --- 26 Campos Institucionais ---
             # 1. Identity
@@ -1858,8 +1868,23 @@ async def get_setup_documentation(setup_id: str):
                 return HTMLResponse(f"<h1>Setup {setup_id} não encontrado no banco consolidado Institucional.</h1>", status_code=404)
             
             setup_dict = dict(setup._mapping)
-            p_json_raw = setup_dict.get("parameters_json", {})
-            p_json = json.dumps(p_json_raw, indent=4)
+            p_raw = setup_dict.get("parameters_json", {})
+            import json
+            if isinstance(p_raw, str):
+                try: p_json_raw = json.loads(p_raw)
+                except: p_json_raw = {}
+            else:
+                p_json_raw = p_raw
+                
+            if isinstance(p_json_raw, str):
+                try: p_json_raw = json.loads(p_json_raw)
+                except: p_json_raw = {}
+                
+            pine_code = p_json_raw.get("pine_script_orchestrator", "// No Pine Script Found")
+            
+            # Remove pine_script from raw json so it doesn't clutter
+            clean_json = {k: v for k, v in p_json_raw.items() if k != "pine_script_orchestrator"}
+            p_json = json.dumps(clean_json, indent=4)
             hyp_txt = "Mutação Vetorial via AI Orchestrator (TRUEHPC Pipeline)"
             status = "PROMOVIDO (OOS)" if setup_dict.get("is_promoted") else "REJEITADO (SHORTLIST FAILED)"
             
@@ -1886,8 +1911,11 @@ async def get_setup_documentation(setup_id: str):
                     <li><strong>Robustness Score (DSR):</strong> {setup_dict.get('robustness', 0):.4f}</li>
                 </ul>
                 
-                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">4. Payload Genético Bruto</h2>
-                <pre style="background: #272822; color: #f8f8f2; padding: 15px; border-radius: 6px; overflow-x: auto;"><code>{p_json}</code></pre>
+                                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">4. Pine Script V5 (Orchestrator)</h2>
+                <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 6px; overflow-x: auto; border: 1px solid #333; font-size: 13px; font-family: 'JetBrains Mono', Consolas, monospace;"><code>{pine_code}</code></pre>
+                
+                <h2 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin-top: 30px;">5. Blueprint Contract Metadados</h2>
+                <pre style="background: #272822; color: #f8f8f2; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 13px;"><code>{p_json}</code></pre>
             </div>
             """
             return HTMLResponse(content=doc_html)
