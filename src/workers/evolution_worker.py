@@ -318,9 +318,19 @@ class EvolutionWorker:
                 sharpe = risk_m.get("sharpe_ratio", 0)
                 win_rate = perf.get("win_rate_pct", 0)
                 expectancy = perf.get("expectancy_brl", profit/max(1, len(trades_pnl_brl)))
-                # Estimativa de PnL Anual
-                n_bars = len(df)
-                pnl_anual = (profit / n_bars) * 252 if n_bars > 0 else 0
+                # PnL Trailing 12 Months (Último dia útil até 1 ano atrás)
+                import pandas as pd
+                from datetime import timedelta
+                trailing_12m_pnl = 0.0
+                if var_real_trades:
+                    # A indexação de df pode variar, vamos pegar o exit_time do último trade ou datetime.now se falhar
+                    last_date = pd.to_datetime(var_real_trades[-1].get("exit_time", datetime.now()))
+                    one_year_ago = last_date - timedelta(days=365)
+                    
+                    for t in var_real_trades:
+                        t_exit = pd.to_datetime(t.get("exit_time", last_date))
+                        if t_exit >= one_year_ago and t_exit <= last_date:
+                            trailing_12m_pnl += float(t.get("pnl_brl", 0))
                 
                 if sharpe < 1.5:
                     is_safe = False
@@ -328,9 +338,9 @@ class EvolutionWorker:
                 if win_rate < 60.0:
                     is_safe = False
                     fail_reasons.append(f"WR={win_rate:.1f}% < 60.0%")
-                if pnl_anual < 40000.0:
+                if trailing_12m_pnl < 40000.0:
                     is_safe = False
-                    fail_reasons.append(f"PnL_Anual={pnl_anual:.0f} < 40k")
+                    fail_reasons.append(f"PnL_LTM={trailing_12m_pnl:.0f} < 40k")
                 if expectancy <= 0:
                     is_safe = False
                     fail_reasons.append(f"Exp={expectancy:.2f} <= 0")
