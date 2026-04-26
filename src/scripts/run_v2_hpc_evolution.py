@@ -196,7 +196,7 @@ def execute_evolution_job(db, job_id):
     with db.get_session() as s:
         # Gravar as Hipoteses no BD para visualizacao
         for mut in ai_variants:
-            sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected, created_at) VALUES ('HPC', 'Base Phase 4', :mut, :reason, false, NOW())"
+            sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected, created_at) VALUES (NULL, 'Base Phase 4', :mut, :reason, false, NOW())"
             s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
             
         for i in range(promoted):
