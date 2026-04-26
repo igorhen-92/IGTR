@@ -603,8 +603,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(payload)
                 });
                 if(r.ok) {
+                    const resData = await r.json();
+                    alert("✅ SUCESSO: " + resData.message);
                     // Switch view to Pilar 5 to watch it live
                     switchView('pilar5');
+                } else {
+                    alert("❌ ERRO: Falha ao comunicar com o servidor.");
                 }
             } catch(e) {
                 console.error(e);
