@@ -287,7 +287,7 @@ async function loadTradeLog(pid) {
     tbody.innerHTML = '';
     
     data.trades.forEach(t => {
-        const isRej = t.causalidade.includes('Rejeitado');
+        const isRej = t.Motivo / Causalidade.includes('Rejeitado');
         const rColor = isRej ? 'text-gray-600 line-through' : (t.resultado_brl > 0 ? 'text-emerald-400' : 'text-rose-400');
         const cColor = isRej ? 'text-rose-400/70 text-xs' : 'text-gray-400 text-xs';
         
@@ -297,7 +297,7 @@ async function loadTradeLog(pid) {
                 <td class="px-4 py-3 font-bold ${isRej ? 'text-gray-600' : 'text-gray-200'}">${t.ativo}</td>
                 <td class="px-4 py-3 text-xs ${isRej ? 'text-gray-600' : 'text-blue-400'}">${t.setup}</td>
                 <td class="px-4 py-3 text-xs ${isRej ? 'text-gray-600' : 'text-gray-300'}">${t.sizing}</td>
-                <td class="px-4 py-3 ${cColor}">${t.causalidade}</td>
+                <td class="px-4 py-3 ${cColor}">${t.Motivo / Causalidade}</td>
                 <td class="px-4 py-3 text-right font-mono font-bold ${rColor}">${isRej ? '---' : fm.format(t.resultado_brl)}</td>
             </tr>
         `;
@@ -324,6 +324,7 @@ async function loadSetupCatalog() {
     const data = await safeFetch('/api/v2/setups/catalog');
     if(!data) return;
     const tbody = document.getElementById('catalog-body');
+    if(!data || data.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center p-4 text-gray-500">Nenhum setup promovido encontrado</td></tr>'; return; }
     tbody.innerHTML = '';
     data.forEach(t => {
         const pnlColor = t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
@@ -365,7 +366,7 @@ async function loadMfeMae() {
     if(charts.mfemae) charts.mfemae.destroy();
     
     const options = {
-        series: [{ name: 'Trades', data: data.scatter.map(d => [d.x, d.y, d.z]) }],
+        series: [{ name: 'Trades', data: (data.scatter || []).map(d => [d.x, d.y, d.z]) }],
         chart: { type: 'bubble', height: 260, toolbar: {show: false}, background: 'transparent' },
         colors: ['#3b82f6'],
         xaxis: { title: { text: 'MFE (%)', style: {color: '#9ca3af'} }, labels: {style: {colors: '#9ca3af'}} },
@@ -381,7 +382,7 @@ async function loadMonteCarlo() {
     if(!data) return;
     if(charts.monte) charts.monte.destroy();
     
-    const series = data.curves.map((c, i) => ({ name: 'Sim ' + i, data: c }));
+    const series = (data.curves || []).map((c, i) => ({ name: 'Sim ' + i, data: c }));
     const options = {
         series: series,
         chart: { type: 'line', height: 260, animations: {enabled: false}, toolbar: {show: false}, background: 'transparent' },
@@ -435,11 +436,11 @@ async function loadSlippage() {
     if(!data) return;
     if(charts.slip) charts.slip.destroy();
     const options = {
-        series: [{ name: 'Trades', data: data.counts }],
+        series: [{ name: 'Trades', data: data.counts && data.counts.length > 0 ? data.counts : [0] }],
         chart: { type: 'bar', height: 260, toolbar: {show: false}, background: 'transparent' },
         colors: ['#eab308'],
         plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } },
-        xaxis: { categories: data.bins, labels: {style: {colors: '#9ca3af'}} },
+        xaxis: { categories: data.bins && data.bins.length > 0 ? data.bins : ['Aguardando Amostragem'], labels: {style: {colors: '#9ca3af'}} },
         yaxis: { labels: {style: {colors: '#9ca3af'}} },
         theme: { mode: 'dark' }
     };
@@ -472,7 +473,7 @@ async function loadFalsePositives() {
     if(!data) return;
     if(charts.falsepos) charts.falsepos.destroy();
     const options = {
-        series: [{ data: data.map(d => ({ x: d.name, y: d.value })) }],
+        series: [{ data: (data || []).map(d => ({ x: d.name, y: d.value })) }],
         chart: { type: 'treemap', height: 260, toolbar: {show: false}, background: 'transparent' },
         colors: ['#f43f5e', '#fb923c', '#eab308'],
         theme: { mode: 'dark' }
@@ -495,7 +496,7 @@ async function loadActiveJobs() {
     if(!data) return;
     const cont = document.getElementById('active-jobs-list');
     cont.innerHTML = '';
-    data.forEach(j => {
+    if(!data || data.length===0) { document.getElementById('active-jobs-list').innerHTML = '<div class="text-gray-500 text-sm italic">Aguardando Amostragem Real (D+1)... Sem Jobs na Fila.</div>'; return; } data.forEach(j => {
         cont.innerHTML += `
             <div class="bg-gray-800/50 p-4 rounded border border-gray-700">
                 <div class="flex justify-between items-center mb-2">
@@ -514,11 +515,12 @@ async function loadMutations() {
     const data = await safeFetch('/api/v2/evolution/jobs/MOCK/mutations');
     if(!data) return;
     const cont = document.getElementById('mutation-tracker-table');
+    if(!data || data.length === 0) { cont.innerHTML = '<div class="text-gray-500 text-sm italic">Nenhuma mutação observada hoje.</div>'; return; }
     cont.innerHTML = `
         <table class="w-full text-left text-sm text-gray-300">
             <thead class="bg-gray-800 text-xs"><tr><th class="p-2">Parent</th><th class="p-2">Mutação</th><th class="p-2">WR (O->N)</th><th class="p-2">Gate</th></tr></thead>
             <tbody>
-                ${data.map(d => `
+                ${(data || []).map(d => `
                     <tr class="border-b border-gray-800">
                         <td class="p-2 font-mono text-gray-500">${d.parent_id}</td>
                         <td class="p-2 text-blue-400 text-xs">${d.mutacao_texto}</td>
