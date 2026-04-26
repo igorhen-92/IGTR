@@ -329,11 +329,13 @@ async function loadSetupCatalog() {
     data.forEach(t => {
         const pnlColor = t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
         tbody.innerHTML += `
-            <tr class="border-b border-gray-800 hover:bg-gray-800/50 transition-colors cursor-pointer" onclick="alert('Drill-down to '+ '${t.id}')">
+            <tr class="border-b border-gray-800 hover:bg-gray-800/50 transition-colors cursor-pointer" onclick="openDrillDown('${t.id}')">
                 <td class="px-4 py-3 font-mono text-blue-400">${t.id}</td>
                 <td class="px-4 py-3 text-xs text-gray-400">${t.type} | ${t.market}</td>
                 <td class="px-4 py-3 text-xs font-bold text-emerald-400">${t.status}</td>
-                <td class="px-4 py-3 text-gray-300">${t.winrate}%</td>
+                <td class="px-4 py-3 text-gray-300">${(t.winrate).toFixed(2)}%</td>
+                <td class="px-4 py-3 font-mono text-gray-400">${t.sharpe.toFixed(2)}</td>
+                <td class="px-4 py-3 font-mono text-rose-400">${t.max_dd.toFixed(2)}%</td>
                 <td class="px-4 py-3 text-right font-mono font-bold ${pnlColor}">${fm.format(t.pnl)}</td>
             </tr>
         `;
