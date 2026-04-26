@@ -1683,7 +1683,7 @@ async def get_evolution_contract_status():
 
 @app.get("/api/v4/evolution/waves_summary")
 async def get_evolution_waves_summary():
-    """Retorna sumário agregado de história das ondas evolutivas para Visual Storytelling."""
+    """Retorna sumario agregado de historia das ondas evolutivas para Visual Storytelling."""
     from fastapi.responses import JSONResponse
     try:
         from src.core.database_manager import SovereignDatabaseManager
@@ -1692,51 +1692,50 @@ async def get_evolution_waves_summary():
         db = SovereignDatabaseManager()
         res = []
         with db.get_session() as session:
-            # Query ALL relevant waves
-            waves = session.execute(text("SELECT id, wave_number, status, goal, created_at, finished_at FROM quant.evolution_waves ORDER BY created_at DESC LIMIT 100")).fetchall()
-            for w in waves:
-                w_id = w[0]
+            # Query agregada otimizada sem CAST quebra-indice
+            query = text('''
+                SELECT 
+                    w.id as wave_id, w.wave_number, w.status, w.goal, w.created_at, w.finished_at,
+                    COUNT(v.id) as total_tests,
+                    COALESCE(SUM(CASE WHEN v.is_shortlisted = true THEN 1 ELSE 0 END), 0) as passed_shortlist,
+                    COALESCE(SUM(CASE WHEN v.is_promoted = true THEN 1 ELSE 0 END), 0) as promoted_top5,
+                    COUNT(DISTINCT split_part(v.variant_name, '_', 1)) as distinct_assets
+                FROM quant.evolution_waves w
+                LEFT JOIN quant.evolution_variants v ON v.wave_id = w.id
+                GROUP BY w.id, w.wave_number, w.status, w.goal, w.created_at, w.finished_at
+                ORDER BY w.created_at DESC LIMIT 100
+            ''')
+            waves_data = session.execute(query).fetchall()
+            
+            for w in waves_data:
+                w_id = w.wave_id
+                distinct_assets_count = w.distinct_assets if w.distinct_assets else 0
                 
-                # Fetch statistics from variants
-                stats = session.execute(text("""
-                    SELECT 
-                        COUNT(id) as total_tests,
-                        SUM(CASE WHEN is_shortlisted = true THEN 1 ELSE 0 END) as passed_shortlist,
-                        SUM(CASE WHEN is_promoted = true THEN 1 ELSE 0 END) as promoted_top5
-                    FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id
-                """), {"w_id": str(w_id)}).fetchone()
-                
-                # Fetch count of distinct assets used in this wave
-                distinct_assets_count = session.execute(text("""
-                    SELECT COUNT(DISTINCT split_part(variant_name, '_', 1))
-                    FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id
-                """), {"w_id": str(w_id)}).scalar()
-                
-                if distinct_assets_count and distinct_assets_count > 1:
+                if distinct_assets_count > 1:
                     inferred_asset = f"Global Scope ({distinct_assets_count} Ativos)"
                 elif distinct_assets_count == 1:
-                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE CAST(wave_id AS VARCHAR) = :w_id LIMIT 1"), {"w_id": str(w_id)}).fetchone()
+                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
                     inferred_asset = asset_sample[0].split("_")[0] if asset_sample else "Desconhecido"
                 else:
-                    if w[2] == 'COMPLETED':
+                    if w.status == 'COMPLETED':
                         inferred_asset = "Skipped (Insufficient Market Data)"
                     else:
-                        inferred_asset = "Em Inicialização"
+                        inferred_asset = "Em Inicializacao"
                     
                 w_data = {
                     "wave_id": w_id,
-                    "wave_number": w[1],
-                    "status": w[2],
-                    "goal": w[3],
+                    "wave_number": w.wave_number,
+                    "status": w.status,
+                    "goal": w.goal,
                     "asset": inferred_asset,
-                    "created_at": str(w[4]) if w[4] else None,
-                    "finished_at": str(w[5]) if w[5] else None,
-                    "total_tests": int(stats[0]) if stats and stats[0] else 0,
-                    "shortlisted": int(stats[1]) if stats and stats[1] else 0,
-                    "promoted": int(stats[2]) if stats and stats[2] else 0
+                    "created_at": w.created_at.isoformat() if w.created_at else None,
+                    "finished_at": w.finished_at.isoformat() if w.finished_at else None,
+                    "total_tests": w.total_tests,
+                    "passed_shortlist": int(w.passed_shortlist),
+                    "promoted": int(w.promoted_top5)
                 }
                 res.append(w_data)
-                
+        
         return JSONResponse(content={"status": "OK", "data": res})
     except Exception as e:
         return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
