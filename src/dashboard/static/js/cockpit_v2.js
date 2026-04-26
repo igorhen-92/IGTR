@@ -343,8 +343,11 @@ async function loadSetupCatalog() {
 }
 
 async function loadUnderwater() {
-    const data = await safeFetch('/api/v2/setups/MOCK/underwater_curve');
-    if(!data) return;
+    const data = await safeFetch('/api/v2/setups/TEST_ID/underwater_curve');
+    if(!data || !data.curve || data.curve.length === 0) {
+        document.querySelector("#chart-underwater").innerHTML = '<div class="flex h-full items-center justify-center text-sm text-rose-500 font-mono bg-gray-900/50 border border-rose-900/50 rounded p-4 text-center">⚠ VETOR DE DADOS AUSENTE<br>A IA legada não salvou a curva de drawdown em alta resolução.</div>';
+        return;
+    }
     if(charts.underwater) charts.underwater.destroy();
     
     const options = {
@@ -363,7 +366,7 @@ async function loadUnderwater() {
 }
 
 async function loadMfeMae() {
-    const data = await safeFetch('/api/v2/setups/MOCK/mfe_mae_scatter');
+    const data = await safeFetch('/api/v2/setups/TEST_ID/mfe_mae_scatter');
     if(!data) return;
     if(charts.mfemae) charts.mfemae.destroy();
     
@@ -380,7 +383,7 @@ async function loadMfeMae() {
 }
 
 async function loadMonteCarlo() {
-    const data = await safeFetch('/api/v2/setups/MOCK/monte_carlo');
+    const data = await safeFetch('/api/v2/setups/TEST_ID/monte_carlo');
     if(!data) return;
     if(charts.monte) charts.monte.destroy();
     
