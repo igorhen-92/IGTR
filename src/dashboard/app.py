@@ -1714,7 +1714,7 @@ async def get_evolution_waves_summary():
                 if distinct_assets_count > 1:
                     inferred_asset = f"Global Scope ({distinct_assets_count} Ativos)"
                 elif distinct_assets_count == 1:
-                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE wave_id = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
+                    asset_sample = session.execute(text("SELECT variant_name FROM quant.evolution_variants WHERE CAST(wave_id AS INTEGER) = :w_id LIMIT 1"), {"w_id": w_id}).fetchone()
                     inferred_asset = asset_sample[0].split("_")[0] if asset_sample else "Desconhecido"
                 else:
                     if w.status == 'COMPLETED':
