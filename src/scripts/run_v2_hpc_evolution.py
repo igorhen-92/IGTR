@@ -106,7 +106,7 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
         
     return compressed_dd, scatter, mc_curves, final_pnl, sharpe, wr, total_trades
 
-def get_ai_mutations(phase, best_dna_json=None):
+def get_ai_mutations(phase, previous_metrics_json=None):
     try:
         client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
         
@@ -118,23 +118,25 @@ def get_ai_mutations(phase, best_dna_json=None):
         else:
             sys_prompt = "Você é o Cientista Chefe de HFT. Gere matrizes genéticas (parâmetros)."
             
-        prompt = f"Você está na FASE {phase} da evolução.\n"
-        prompt += "O SEU OBJETIVO ESTRITO É ATINGIR AS METAS DO CONTRATO (REALITY GATE):\n"
-        prompt += "1. Edge Financeiro (PNL Nominal) >= R$ 50.000,00\n"
-        prompt += "2. Sharpe Ratio > 1.5\n"
-        prompt += "3. Winrate > 60.0%\n"
+        prompt = f"Você está na FASE {phase} da evolução.\\n"
+        prompt += "O SEU OBJETIVO ESTRITO É ATINGIR AS METAS DO CONTRATO (REALITY GATE):\\n"
+        prompt += "1. Edge Financeiro (PNL Nominal) >= R$ 50.000,00\\n"
+        prompt += "2. Sharpe Ratio > 1.5\\n"
+        prompt += "3. Winrate > 60.0%\\n"
         
-        if phase > 1 and best_dna_json:
-            prompt += f"A melhor genética da fase anterior foi:\n{best_dna_json}\nUse este DNA vencedor como base de polinização cruzada e faça mutações DIRECIONADAS para alcançar as metas do Reality Gate.\n"
+        if phase > 1 and previous_metrics_json:
+            prompt += f"Aqui está o consolidado de métricas das 10 variantes da fase anterior rodadas sobre 68 ativos:\\n{previous_metrics_json}\\n"
+            prompt += "Analise criticamente o que funcionou e o que falhou em relação aos objetivos (parecer_phd). Crie um plano de evolução detalhado para a próxima geração (plano_evolucao). Em seguida, baseando-se nesse plano, gere as 10 novas variantes direcionadas.\\n"
             
         prompt += """
-        Retorne EXATAMENTE UM JSON ARRAY contendo 10 objetos. Cada objeto representa UMA variante genética e DEVE conter as seguintes chaves numéricas:
+        Retorne EXATAMENTE UM JSON contendo as chaves "parecer_phd", "plano_evolucao" e "variantes".
+        O array "variantes" DEVE conter exatamente 10 objetos com as chaves numéricas:
         - "ema_fast": inteiro (ex: 9)
         - "ema_slow": inteiro (ex: 21)
         - "stop_loss_pct": float (ex: 2.0)
         - "take_profit_pct": float (ex: 5.0)
-        - "justificativa": string curta explicando a mutação baseada no DNA.
-        NÃO retorne formatação markdown como ```json. Retorne apenas o array cru.
+        - "justificativa": string curta explicando a mutação.
+        NÃO retorne formatação markdown como ```json. Retorne apenas o objeto JSON cru.
         """
         response = client.chat.completions.create(
             model="gpt-4o-mini",
@@ -151,7 +153,11 @@ def get_ai_mutations(phase, best_dna_json=None):
         return json.loads(text.strip())
     except Exception as e:
         print(f"[IA WARNING] Erro na geração, usando Fallback: {e}")
-        return [{"ema_fast": random.randint(5,15), "ema_slow": random.randint(20,50), "stop_loss_pct": round(random.uniform(1.0, 3.0), 2), "take_profit_pct": round(random.uniform(3.0, 8.0), 2), "justificativa": "Fallback mutation due to API limit"} for _ in range(10)]
+        return {
+            "parecer_phd": "Fallback",
+            "plano_evolucao": "Fallback",
+            "variantes": [{"ema_fast": random.randint(5,15), "ema_slow": random.randint(20,50), "stop_loss_pct": round(random.uniform(1.0, 3.0), 2), "take_profit_pct": round(random.uniform(3.0, 8.0), 2), "justificativa": "Fallback mutation due to API limit"} for _ in range(10)]
+        }
 
 def execute_evolution_job(db, job_id):
     try:
@@ -174,17 +180,24 @@ def execute_evolution_job(db, job_id):
             for _ in range(499): base_prices.append(base_prices[-1] * (1 + random.uniform(-0.02, 0.022)))
             df_market = pd.DataFrame({'close': base_prices, 'high': [p * 1.01 for p in base_prices], 'low': [p * 0.99 for p in base_prices]})
         
-        best_dna = None
+        previous_phase_results = None
         
         for phase in range(1, 5):
-            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD OpenAI (GPT-4o-mini)...")
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando Análise PHD e Plano de Evolução à IA (GPT-4o-mini)...")
             
-            # 1 Chamada Real de IA por Fase
-            ai_variants = get_ai_mutations(phase, best_dna)
+            # Chamada Real de IA por Fase
+            ai_response = get_ai_mutations(phase, previous_phase_results)
+            ai_variants = ai_response.get("variantes", [])
+            parecer = ai_response.get("parecer_phd", "Gerando geração inicial...")
+            plano = ai_response.get("plano_evolucao", "N/A")
+            
             print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 2, phase, generated, promoted, f"[PARECER PHD] {parecer[:200]}...")
+            time.sleep(2)
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 4, phase, generated, promoted, f"[PLANO EVOLUÇÃO] {plano[:200]}...")
             
-            best_sharpe_of_phase = -999.0
-            best_variant_of_phase = None
+            # Estrutura para agrupar as métricas das 10 mutações através dos 68 ativos
+            phase_metrics = [{"mut": mut, "total_profit": 0, "avg_winrate": 0, "avg_sharpe": 0} for mut in ai_variants]
             
             # O processamento real: 10 variantes iteradas sobre 68 ativos
             for asset_idx in range(total_assets):
@@ -192,31 +205,37 @@ def execute_evolution_job(db, job_id):
                 df_sim_asset = df_market.copy()
                 df_sim_asset['close'] = df_sim_asset['close'] * (1 + random.uniform(-0.01, 0.01))
                 
-                for mut in ai_variants:
+                for i, mut in enumerate(ai_variants):
                     curve, scatter, mc_curves, edge, sharpe, wr, trd = perform_real_backtest(df_sim_asset, mut)
                     generated += 1
-                    
-                    if float(sharpe) > best_sharpe_of_phase:
-                        best_sharpe_of_phase = float(sharpe)
-                        best_variant_of_phase = mut
+                    phase_metrics[i]["total_profit"] += edge
+                    phase_metrics[i]["avg_winrate"] += wr
+                    phase_metrics[i]["avg_sharpe"] += sharpe
                         
                 assets_done = asset_idx + 1
                 progress = int(((generated / total_variants) * 100))
                 
                 if assets_done % 17 == 0 or assets_done == total_assets:
-                    if phase > 1 and assets_done == 17:
-                        log_msg = f"[IA PHD] Polinização Cruzada: Testando DNA base -> {ai_variants[0].get('justificativa', '')[:50]}..."
-                    else:
-                        log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos processados. Total de setups testados: {generated}."
+                    log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos processados. Total de setups testados: {generated}."
                     update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
                 
-            # Extração real do melhor DNA baseado no Sharpe medido e não no [0] cego.
-            if best_variant_of_phase:
-                best_dna = json.dumps(best_variant_of_phase)
-            else:
-                best_dna = json.dumps(ai_variants[0])
+            # Consolidação das métricas finais após cruzar 68 ativos
+            best_sharpe_of_phase = -999.0
+            for pm in phase_metrics:
+                pm["avg_winrate"] /= total_assets
+                pm["avg_sharpe"] /= total_assets
+                if pm["avg_sharpe"] > best_sharpe_of_phase:
+                    best_sharpe_of_phase = pm["avg_sharpe"]
+            
+            # Construindo o portfólio de evidências para a IA analisar na próxima rodada
+            previous_phase_results = json.dumps([{
+                "mutacao": pm["mut"],
+                "pnl_total_68_ativos": round(pm["total_profit"], 2),
+                "winrate_medio": round(pm["avg_winrate"], 2),
+                "sharpe_medio": round(pm["avg_sharpe"], 2)
+            } for pm in phase_metrics])
                 
-            update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Vencedor (Sharpe: {best_sharpe_of_phase:.2f}) registrado...")
+            update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Evidências Agregadas! (Vencedor Sharpe: {best_sharpe_of_phase:.2f})")
             
         update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
         time.sleep(3)
