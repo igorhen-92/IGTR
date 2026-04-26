@@ -197,3 +197,14 @@ class ExecutionRealityVsSignal(Base, TimestampMixin):
     slippage_bps: Mapped[Optional[float]] = mapped_column(Float)
     execution_gap_reason: Mapped[Optional[str]] = mapped_column(String(500))
     is_missed: Mapped[bool] = mapped_column(Boolean, default=False)
+    
+    # Blueprint D+1 additions
+    false_positive: Mapped[bool] = mapped_column(Boolean, default=False)
+    context_drift: Mapped[bool] = mapped_column(Boolean, default=False)
+    regime_mismatch: Mapped[bool] = mapped_column(Boolean, default=False)
+    parameter_overfit: Mapped[bool] = mapped_column(Boolean, default=False)
+    hard_stops_hit: Mapped[bool] = mapped_column(Boolean, default=False)
+    edge_predicted: Mapped[Optional[float]] = mapped_column(Float)
+    edge_realized: Mapped[Optional[float]] = mapped_column(Float)
+    max_favorable_excursion: Mapped[Optional[float]] = mapped_column(Float)
+    max_adverse_excursion: Mapped[Optional[float]] = mapped_column(Float)

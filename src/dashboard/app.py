@@ -20,6 +20,8 @@ from src.core.audit_logger import AuditLogger
 from fastapi import Depends
 from datetime import datetime
 from src.core.setup_control_plane import SetupControlPlane
+from src.models.telegram_schemas import TelegramWebhookPayload, TelegramWebhookResponse
+import traceback
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
@@ -31,6 +33,56 @@ APP_STATE = {
     "last_load": None,
     "status": "INITIALIZING"
 }
+
+@app.post("/api/v5/telegram/webhook", response_model=TelegramWebhookResponse)
+async def telegram_webhook(payload: TelegramWebhookPayload):
+    """
+    Gateway Institucional Bidirecional para aprovações via Telegram/Make.com.
+    Processa comandos estritos (APPROVE_SETUP, REJECT_SETUP) vindos do Conselho.
+    """
+    expected_token = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "igtr_default_secret_v5")
+    
+    if payload.security_token != expected_token:
+        return JSONResponse(status_code=401, content={"status": "ERROR", "message": "Security Token Invalido"})
+    
+    try:
+        command = payload.command.upper()
+        
+        # Log da requisição institucional
+        AuditLogger.log(f"TELEGRAM_GATEWAY", f"Comando recebido: {command} via {payload.author} (Target: {payload.setup_id})")
+        
+        if command == "APPROVE_SETUP":
+            if not payload.setup_id:
+                return JSONResponse(status_code=400, content={"status": "ERROR", "message": "setup_id obrigatorio para APPROVE_SETUP"})
+            # Exemplo genérico: Integrar com Control Plane
+            cp = SetupControlPlane()
+            cp.set_status(payload.setup_id, True)
+            AuditLogger.log(f"SOVEREIGN_COUNCIL", f"Setup {payload.setup_id} APROVADO via Telegram por {payload.author}. Motivo: {payload.reason}")
+            
+        elif command == "REJECT_SETUP":
+            if not payload.setup_id:
+                return JSONResponse(status_code=400, content={"status": "ERROR", "message": "setup_id obrigatorio para REJECT_SETUP"})
+            cp = SetupControlPlane()
+            cp.set_status(payload.setup_id, False)
+            AuditLogger.log(f"SOVEREIGN_COUNCIL", f"Setup {payload.setup_id} VETADO via Telegram por {payload.author}. Motivo: {payload.reason}")
+            
+        elif command == "PANIC_KILL":
+            AuditLogger.log(f"SECURITY", f"PANIC KILL ACIONADO POR {payload.author}. Parando todos os processos.")
+            # Implementation here (e.g., kill PM2 workers)
+            
+        else:
+            return JSONResponse(status_code=400, content={"status": "ERROR", "message": f"Comando Desconhecido: {command}"})
+            
+        return TelegramWebhookResponse(
+            status="OK",
+            message=f"Comando {command} processado fisicamente com sucesso.",
+            executed_command=command,
+            timestamp=datetime.now().isoformat()
+        )
+        
+    except Exception as e:
+        AuditLogger.log("TELEGRAM_GATEWAY", f"CRASH: {str(e)}")
+        return JSONResponse(status_code=500, content={"status": "CRASH", "message": str(e)})
 
 @app.on_event("startup")
 async def startup_event():

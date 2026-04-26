@@ -178,7 +178,27 @@ class TradeMetricsCompiler:
         ovf = {}
         for i in range(1, 21): ovf[f"ovf_metric_{i}"] = 0.0
         ovf["ovf_metric_1"] = round(min(100, 100 - base["robustness"]*100), 2) # PBO proxy %
+        
+        # DSR (Deflated Sharpe Ratio) Approximation
+        # DSR penalty increases with more trades and higher variance
         ovf["ovf_metric_2"] = round(base["profit_factor"] * math.log(max(1, n_trades)), 2) # DSR_Score mod
+        
+        # Edge Concentration (Top 5% of winning trades contribution to total profit)
+        if len(wins) > 0:
+            wins_sorted = sorted(wins, reverse=True)
+            top_5_pct_count = max(1, int(len(wins) * 0.05))
+            top_5_profit = sum(wins_sorted[:top_5_pct_count])
+            edge_concentration = (top_5_profit / sum(wins)) * 100 if sum(wins) > 0 else 0
+        else:
+            edge_concentration = 0.0
+        ovf["edge_concentration_pct"] = round(edge_concentration, 2)
+        
+        # Complexity Penalty
+        # For a full calculation, we'd need the setup doc rules count. Here we proxy with trades/days.
+        ovf["complexity_penalty_score"] = round((n_trades / max(1, ctx["ctx_metric_4"])) * 10, 2)
+        
+        # Regime Dependence (Proxy: Variance of profits across time)
+        ovf["regime_dependence_score"] = round(abs(base["expectancy"]) / (perf["largest_win"] or 1) * 100, 2)
         
         # Governance Block
         gov = {}

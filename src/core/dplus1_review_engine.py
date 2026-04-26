@@ -102,15 +102,28 @@ class DPlus1ReviewEngine:
                         # Excursão contra é maxima - preco alvo
                         actual_mae = float(d0_bar.high) - preco_intent
                 
-                # Construir e salvar o Evidence Pack
-                review = DPlus1Review(
+                # Construir e salvar o Evidence Pack usando a tabela formal do Blueprint 3.0
+                from src.models.ops import ExecutionRealityVsSignal
+                
+                # Assume-se que a corretora tentou pegar a abertura (open) se bateu de cara no gap. 
+                # Um slippage basico = (open - intent) em BPS
+                slippage_bps = 0.0
+                real_entry = float(d0_bar.open) if exec_status == "HIT" else None
+                
+                if real_entry and preco_intent > 0:
+                    slippage_bps = abs((real_entry - preco_intent) / preco_intent) * 10000
+
+                review = ExecutionRealityVsSignal(
                     decision_id=intent.decision_id or f"MANUAL_{intent.id}",
-                    asset=intent.asset,
-                    preco_d0=preco_intent,
-                    execution_status=exec_status,
-                    actual_mae=actual_mae,
-                    actual_mfe=actual_mfe,
-                    fechamento_d0=float(d0_bar.close)
+                    setup_id="UNKNOWN",
+                    target_asset=intent.asset,
+                    signal_entry_price=preco_intent,
+                    real_entry_price=real_entry,
+                    slippage_bps=slippage_bps,
+                    execution_gap_reason=exec_status if exec_status == "MISSED_BY_GAP" else None,
+                    is_missed=(exec_status == "MISSED_BY_GAP"),
+                    max_favorable_excursion=actual_mfe,
+                    max_adverse_excursion=actual_mae
                 )
                 session.add(review)
                 

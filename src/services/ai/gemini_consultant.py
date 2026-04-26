@@ -39,7 +39,10 @@ class SovereignAgent:
                     "model": self.model_name,
                     "prompt_size": len(prompt),
                     "response": response_text,
-                    "estimated_tokens_cost": cost_proxy
+                    "tokens_in": cost_proxy.get("in", 0) if isinstance(cost_proxy, dict) else 0,
+                    "tokens_out": cost_proxy.get("out", 0) if isinstance(cost_proxy, dict) else 0,
+                    "estimated_cost_usd": cost_proxy.get("cost_usd", 0.0) if isinstance(cost_proxy, dict) else 0.0,
+                    "latency_ms": cost_proxy.get("latency", 0.0) if isinstance(cost_proxy, dict) else 0.0
                 }, f, indent=4, ensure_ascii=False)
         except Exception:
             pass
@@ -71,17 +74,34 @@ class SovereignAgent:
             parsed = json.loads(response.text)
             
             latency = time.time() - start_t
+            
+            # Token Usage Metadata
+            tokens_in = 0
+            tokens_out = 0
+            if hasattr(response, 'usage_metadata') and response.usage_metadata:
+                tokens_in = getattr(response.usage_metadata, 'prompt_token_count', 0)
+                tokens_out = getattr(response.usage_metadata, 'candidates_token_count', 0)
+            else:
+                tokens_in = len(full_prompt) // 4
+                tokens_out = len(response.text) // 4
+                
+            cost_usd = (tokens_in * 0.075 + tokens_out * 0.30) / 1000000.0
+            
             if latency > 15.0:
                  self.__class__._cb_consecutive_timeouts += 1
                  if self.__class__._cb_consecutive_timeouts >= 5:
-                      # Cooldown Estocástico (ex: 5 a 15 minutos)
                       cooldown_sec = random.randint(300, 900)
                       self.__class__._cb_cooldown_until = time.time() + cooldown_sec
                       print(f"[{datetime.now()}] CIRCUIT BREAKER TRIPPED! Latency > 15s por 5x. Suspendendo LLM por {cooldown_sec}s.")
             else:
                  self.__class__._cb_consecutive_timeouts = 0 # reset on success < 15s
                  
-            self._log_audit(context_id, prompt, response.text, len(full_prompt)//4)
+            self._log_audit(context_id, prompt, response.text, {
+                "in": tokens_in, 
+                "out": tokens_out, 
+                "cost_usd": round(cost_usd, 6),
+                "latency": round(latency * 1000, 2)
+            })
             return parsed
         except Exception as e:
             self._log_audit(context_id, prompt, f"ERROR: {str(e)}", 0)

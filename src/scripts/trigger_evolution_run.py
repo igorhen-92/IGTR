@@ -66,10 +66,13 @@ def trigger_raw_job():
     print(f"| Scope: {len(ativos)} Ativos, 10 Variacoes, 4 Fases")
     print("\n>>> Disparando o Node de Processamento Pesado Local Antigravity em Background...\n")
     
-    import subprocess
-    # Run the slave specifically bypassing SQLAlchemy imports if needed, but Slave uses SQLAlchemy safely.
-    subprocess.Popen([sys.executable, "src/workers/evolution_slave.py"], env=dict(os.environ, PYTHONPATH="."), creationflags=subprocess.CREATE_NEW_CONSOLE if os.name == 'nt' else 0)
-    print("[OK] Trabalhador assíncrono acionado com sucesso. A tabela será populada progressivamente.")
+    # Job de slave desabilitado temporariamente até finalização do blueprint unificado
+    # subprocess.Popen(
+    #     [sys.executable, "src/workers/evolution_slave.py"],
+    #     env=dict(os.environ, PYTHONPATH="."),
+    #     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+    # )
+    print("[INFO] Trabalhador assíncrono (slave) desabilitado no momento. Nenhuma pop-up ou background job será criado.")
     
 if __name__ == "__main__":
     trigger_raw_job()

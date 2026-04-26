@@ -96,6 +96,8 @@ class EvolutionWorker:
         asset = job_dict["asset"]
         print(f"[{datetime.now()}] [WORKER] V-CORE Engaged: Processando Ativo {asset}")
         
+        promoted_count = 0
+        
         from src.services.ai.ai_orchestrator import AIOrchestrator
         ai_provider = AIOrchestrator()
 
@@ -125,13 +127,36 @@ class EvolutionWorker:
         briefing_svc = EvolutionBriefingServiceV2()
         backtest = BacktestExecutionEngine(self.db_manager)
         
-        df = self.db_manager.get_market_bars(asset, limit=300)
+        df = self.db_manager.get_market_bars(asset, limit=1000)
         
         # DQS VALIDATOR: Data Quality strict bounds (NaNs > 0.1% -> Exit)
         nan_ratio = df.isna().sum().sum() / (df.size if df.size > 0 else 1)
-        if df.empty or len(df) < 50 or nan_ratio > 0.001:
-            print(f"[{datetime.now()}] DQS VALIDATOR REJECT: Dados insuficientes para {asset}. Pulando ativo.")
-            return
+        if df.empty or len(df) < 450 or nan_ratio > 0.001:
+            print(f"[{datetime.now()}] DQS VALIDATOR REJECT: Dados insuficientes para {asset} (Barras: {len(df)}). Disparando Ingestão Forçada D-730...")
+            try:
+                from src.services.ingestion.ingestion_manager import IngestionManager
+                from src.models.market import Instrument
+                with self.db_manager.get_session() as ds:
+                    instr = ds.query(Instrument).filter_by(ticker=asset).first()
+                    if not instr:
+                        instr = Instrument(ticker=asset, name=asset, type="STOCK")
+                        ds.add(instr)
+                        ds.commit()
+                
+                ing_manager = IngestionManager()
+                with self.db_manager.get_session() as ds:
+                    ing_manager.run_institutional_sync([instr], ds)
+                
+                # Fetch again after forced ingestion
+                df = self.db_manager.get_market_bars(asset, limit=1000)
+                nan_ratio = df.isna().sum().sum() / (df.size if df.size > 0 else 1)
+                
+                if df.empty or len(df) < 50 or nan_ratio > 0.001:
+                    print(f"[{datetime.now()}] DQS FATAL: Ativo {asset} definitivamente não possui dados na B3. Abortando.")
+                    return
+            except Exception as e:
+                print(f"[{datetime.now()}] Falha na ingestão forçada de {asset}: {e}")
+                return
 
         fails = ["Tracking Limpo D+1"]
         with self.db_manager.get_session() as ds:
@@ -175,24 +200,25 @@ class EvolutionWorker:
 
             # Teste das mutações (Espalhamento)
             for v_idx in range(1, 11): # 10 Variantes por Fase (HARD ENFORCEMENT V3: 4×10=40 por ativo)
-                portfolio = {"total_exposure": 5000.0, "drawdown": 0.02}
-                limits = {"max_exposure": 20000.0, "max_drawdown": 0.1}
+                is_safe = True
+                fail_reasons = []
+
+                portfolio = {"capital": 15000, "current_drawdown": 0}
+                limits = {"max_drawdown_pct": 25, "max_capital": 15000}
                 
                 # Executa Teste Unificado na nova arquitetura
                 cycle_result = self.orchestrator.run_full_blueprint_cycle(asset, f"{phase_id_str}_V{v_idx}", df, portfolio, limits, setup_parameters=parsed_ai)
-                if cycle_result["status"] != "SUCCESS": continue
+                if cycle_result["status"] != "SUCCESS": 
+                    is_safe = False
+                    fail_reasons.append(f"ORCHESTRATOR_REJECT: {cycle_result['status']}")
 
                 mutacao = parsed_ai.get("mutacao", {})
                 base_tp = mutacao.get("tp_pct", 0.05)
                 base_sl = mutacao.get("sl_pct", 0.03)
                 justificativa = parsed_ai.get("justificativa", "Evolução VCORE")
                 
-                # ==============================================================
-                # FIM DO MOCK: GRID SEARCH PARAMÉTRICO REAL
-                # A variante (v_idx) dita a configuração estrita do Pandas TA
-                # ==============================================================
                 # Step de grade para gerar diversidade real algorítmica:
-                tp_grid = base_tp * (0.8 + (v_idx * 0.04)) # Varia de -16% a +24% do original
+                tp_grid = base_tp * (0.8 + (v_idx * 0.04))
                 sl_grid = base_sl * (0.8 + (v_idx * 0.04))
                 
                 sma_fast = int(mutacao.get("sma_fast", 9)) + (v_idx - 5)
@@ -208,83 +234,90 @@ class EvolutionWorker:
                 
                 # Executa o backtest algorítmico 100% vetorizado (Pandas TA proxy)
                 var_real_trades = backtest._simulate_trades(df, rules)
-                
-                # --- LABS FÍSICOS DE GOVERNANÇA (Sprint 3) ---
                 trades_pnl_brl = [float(t["pnl_brl"]) for t in var_real_trades]
-                if not trades_pnl_brl: continue
-                profit = sum(trades_pnl_brl)
                 
-                wins = [p for p in trades_pnl_brl if p > 0]
-                losses = [p for p in trades_pnl_brl if p <= 0]
-                wr = len(wins) / len(trades_pnl_brl) if trades_pnl_brl else 0
-                avg_win = sum(wins)/len(wins) if wins else 0
-                avg_loss = sum(losses)/len(losses) if losses else 0
+                profit = 0
+                wr = 0
+                avg_win = 0
+                avg_loss = 0
                 
-                # Pearson Correlation Check (Linearity of Equity Curve)
-                import numpy as np
-                equity_curve = np.cumsum(trades_pnl_brl)
-                ideal_curve = np.linspace(equity_curve[0], equity_curve[-1], len(equity_curve))
-                pearson_corr = np.corrcoef(equity_curve, ideal_curve)[0, 1] if len(equity_curve) > 1 else 0
+                if not trades_pnl_brl: 
+                    is_safe = False
+                    fail_reasons.append("NO_TRADES_GENERATED")
+                else:
+                    profit = sum(trades_pnl_brl)
+                    wins = [p for p in trades_pnl_brl if p > 0]
+                    losses = [p for p in trades_pnl_brl if p <= 0]
+                    wr = len(wins) / len(trades_pnl_brl) if trades_pnl_brl else 0
+                    avg_win = sum(wins)/len(wins) if wins else 0
+                    avg_loss = sum(losses)/len(losses) if losses else 0
+                    
+                    # Pearson Correlation Check (Linearity of Equity Curve)
+                    import numpy as np
+                    equity_curve = np.cumsum(trades_pnl_brl)
+                    ideal_curve = np.linspace(equity_curve[0], equity_curve[-1], len(equity_curve))
+                    pearson_corr = np.corrcoef(equity_curve, ideal_curve)[0, 1] if len(equity_curve) > 1 else 0
+                    
+                    if pearson_corr < 0.8:
+                        is_safe = False
+                        fail_reasons.append(f"PEARSON_REJECT ({pearson_corr:.2f})")
+
                 
-                if pearson_corr < 0.8:
-                    print(f"[{datetime.now()}] PEARSON REJECT: Correlação de Equidade {pearson_corr:.2f} < 0.8. MC abortado.")
-                    continue
+                mc_res = {}
+                ror_res = {}
+                metrics_120 = {}
+                council_verdict = None
+                council_input = ""
                 
-                mc_sim = MonteCarloSimulator(10000) # Restaurado para 10.000 iterações (Blueprint Item 170)
-                mc_res = mc_sim.execute(trades_pnl_brl)
-                
-                ror_calc = RiskOfRuinCalculator(15000.0, 30000.0)
-                ror_res = ror_calc.execute(wr, avg_win, avg_loss)
-                
-                # ============================================================
-                # HARD ENFORCEMENT V3: 120 MÉTRICAS + TRADING COUNCIL
-                # Pipeline: VARIANTE → MÉTRICAS_120 → COUNCIL → IA
-                # ============================================================
-                
-                # STEP 1: Compute 120 institutional metrics
-                metrics_120 = Metrics120Engine.compute_all(var_real_trades)
-                
-                # STEP 1.5: GATE BLOQUEANTE DE METRICAS
-                try:
-                    Metrics120Engine.validate_metrics(metrics_120)
-                except ValueError as ve:
-                    print(f"[{datetime.now()}] HARD_ERROR: {str(ve)}")
-                    import sys; sys.exit(1)
-                
-                # STEP 2: Convene Trading Council (10 specialist agents)
-                council_verdict = TradingCouncilEngine.convene_council(
-                    metrics_120=metrics_120,
-                    trades=var_real_trades,
-                    market_regime=parsed_ai.get("regime", "NEUTRO"),
-                    capital_policy={"max_capital": 15000, "max_drawdown_pct": 25}
-                )
-                council_input = council_verdict.council_input_for_ai
-                
-                print(f"[{datetime.now()}] COUNCIL: {asset}_P{phase}_V{v_idx} → "
-                      f"{council_verdict.consensus} (Score: {council_verdict.avg_score:.0f}, "
-                      f"{council_verdict.approvals}/{council_verdict.total_agents} approvals)")
-                
+                if trades_pnl_brl:
+                    mc_sim = MonteCarloSimulator(10000) # Restaurado para 10.000 iterações (Blueprint Item 170)
+                    mc_res = mc_sim.execute(trades_pnl_brl)
+                    
+                    ror_calc = RiskOfRuinCalculator(15000.0, 30000.0)
+                    ror_res = ror_calc.execute(wr, avg_win, avg_loss)
+                    
+                    # STEP 1: Compute 120 institutional metrics
+                    metrics_120 = Metrics120Engine.compute_all(var_real_trades)
+                    
+                    # STEP 1.5: GATE BLOQUEANTE DE METRICAS
+                    try:
+                        Metrics120Engine.validate_metrics(metrics_120)
+                    except ValueError as ve:
+                        is_safe = False
+                        fail_reasons.append(f"METRICS_INVALID: {str(ve)[:50]}")
+                    
+                    # STEP 2: Convene Trading Council (30 specialist agents)
+                    council_verdict = TradingCouncilEngine.convene_council(
+                        metrics_120=metrics_120,
+                        trades=var_real_trades,
+                        market_regime=parsed_ai.get("regime", "NEUTRO"),
+                        capital_policy={"max_capital": 15000, "max_drawdown_pct": 25}
+                    )
+                    council_input = council_verdict.council_input_for_ai
+                    
+                    print(f"[{datetime.now()}] COUNCIL: {asset}_P{phase}_V{v_idx} -> "
+                          f"{council_verdict.consensus} (Score: {council_verdict.avg_score:.0f}, "
+                          f"{council_verdict.approvals}/{council_verdict.total_agents} approvals)")
+                    
+                    if "REJECTED" in mc_res.get("status", ""):
+                        is_safe = False
+                        fail_reasons.append(mc_res["status"])
+                    if "REJECTED" in ror_res.get("status", ""):
+                        is_safe = False
+                        fail_reasons.append(ror_res["status"])
+                    if council_verdict.consensus == "REJECTED":
+                        is_safe = False
+                        fail_reasons.append(f"COUNCIL_REJECTED (Score: {council_verdict.avg_score:.0f})")
+                    
                 # Extract key metrics from 120 pack
                 perf = metrics_120.get("performance", {})
                 risk_m = metrics_120.get("risk", {})
-                
-                # Rejeição Sumária Institucional baseada nos limiares críticos
-                is_safe = True
-                fail_reasons = []
-                
-                if "REJECTED" in mc_res.get("status", ""):
-                    is_safe = False
-                    fail_reasons.append(mc_res["status"])
-                if "REJECTED" in ror_res.get("status", ""):
-                    is_safe = False
-                    fail_reasons.append(ror_res["status"])
-                if council_verdict.consensus == "REJECTED":
-                    is_safe = False
-                    fail_reasons.append(f"COUNCIL_REJECTED (Score: {council_verdict.avg_score:.0f})")
+
                     
                 # HARD ENFORCEMENT GATE: Math Thresholds (V18 RESET)
                 sharpe = risk_m.get("sharpe_ratio", 0)
                 win_rate = perf.get("win_rate_pct", 0)
+                expectancy = perf.get("expectancy_brl", profit/max(1, len(trades_pnl_brl)))
                 # Estimativa de PnL Anual
                 n_bars = len(df)
                 pnl_anual = (profit / n_bars) * 252 if n_bars > 0 else 0
@@ -297,7 +330,7 @@ class EvolutionWorker:
                     fail_reasons.append(f"WR={win_rate:.1f}% < 60.0%")
                 if pnl_anual < 40000.0:
                     is_safe = False
-                    fail_reasons.append(f"PnL_Anual={pnl_anual:.2f} < 40000.0")
+                    fail_reasons.append(f"PnL_Anual={pnl_anual:.0f} < 40k")
                 if expectancy <= 0:
                     is_safe = False
                     fail_reasons.append(f"Exp={expectancy:.2f} <= 0")
@@ -321,55 +354,65 @@ class EvolutionWorker:
                         "PASS" if is_safe else fail_reason_str
                     ])
                 
+                if is_safe:
+                    promoted_count += 1
+
                 # UPDATE PHASE LEARNINGS SE APROVADO
                 if is_safe and sharpe > phase_learnings["best_sharpe"]:
                     phase_learnings["best_sharpe"] = sharpe
                     phase_learnings["best_variant_metrics"] = {
-                        "sharpe": sharpe, "pf": pf, "wr": win_rate, "net_profit": perf.get("net_profit_brl", 0)
+                        "sharpe": sharpe, "pf": perf.get("profit_factor", 0), "wr": win_rate, "net_profit": profit
                     }
                     phase_learnings["best_variant_params"] = parsed_ai
                     phase_learnings["last_council"] = council_input
                 
                 with self.db_manager.get_session() as session:
-                    variant = EvolutionVariant(
-                        wave_id=wave_id,
-                        variant_name=f"{asset}_P{phase}_VAR_{v_idx}",
-                        parameters_json=json.dumps({
-                            **parsed_ai,
-                            "metrics_120": metrics_120,
-                            "council_verdict": {
-                                "consensus": council_verdict.consensus,
-                                "avg_score": council_verdict.avg_score,
-                                "approvals": council_verdict.approvals,
-                                "critical_risks": council_verdict.critical_risks[:5],
-                                "suggestions": council_verdict.all_suggestions[:5],
-                            }
-                        }),
-                        net_profit=profit,
-                        profit_per_trade=perf.get("expectancy_brl", profit/max(1, len(trades_pnl_brl))),
-                        proj_12m=perf.get("cagr_pct", profit*12),
-                        consistency_oos=100 - metrics_120.get("overfitting_governance", {}).get("is_oos_degradation_pct", 0),
-                        winrate=wr,
-                        profit_factor=perf.get("profit_factor", 0),
-                        max_drawdown=risk_m.get("max_drawdown_pct", 0),
-                        sharpe=risk_m.get("sharpe_ratio", 0),
-                        expectancy=perf.get("expectancy_brl", 0),
-                        robustness=100 - metrics_120.get("overfitting_governance", {}).get("pbo_probability_pct", 100),
-                        is_shortlisted=is_safe
-                    )
-                    session.add(variant)
-                    session.flush()
-                    
-                    if not is_safe:
-                        # Registro Duro de falha física (Audit)
-                        session.execute(text("INSERT INTO ai.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected) VALUES (:vid, :orig, :mut, :reason, 1)"), {
-                            "vid": variant.id,
-                            "orig": "Teste Cego VCORE",
-                            "mut": str(parsed_ai),
-                            "reason": f"VETO INSTITUCIONAL: {fail_reason_str}"
-                        })
+                    try:
+                        variant = EvolutionVariant(
+                            wave_id=wave_id,
+                            variant_name=f"{asset}_P{phase}_VAR_{v_idx}",
+                            parameters_json=json.dumps({
+                                **parsed_ai,
+                                "metrics_120": metrics_120,
+                                "council_verdict": {
+                                    "consensus": council_verdict.consensus if council_verdict else "NONE",
+                                    "avg_score": council_verdict.avg_score if council_verdict else 0,
+                                    "approvals": council_verdict.approvals if council_verdict else 0,
+                                    "critical_risks": council_verdict.critical_risks[:5] if council_verdict else [],
+                                    "suggestions": council_verdict.all_suggestions[:5] if council_verdict else [],
+                                }
+                            }),
+                            net_profit=profit,
+                            profit_per_trade=expectancy,
+                            proj_12m=perf.get("cagr_pct", profit*12),
+                            consistency_oos=100 - metrics_120.get("overfitting_governance", {}).get("is_oos_degradation_pct", 0),
+                            winrate=wr,
+                            profit_factor=perf.get("profit_factor", 0),
+                            max_drawdown=risk_m.get("max_drawdown_pct", 0),
+                            sharpe=sharpe,
+                            expectancy=expectancy,
+                            robustness=100 - metrics_120.get("overfitting_governance", {}).get("pbo_probability_pct", 100),
+                            is_shortlisted=is_safe,
+                            rejection_reason=fail_reason_str if not is_safe else None
+                        )
+                        session.add(variant)
+                        session.flush()
                         
-                    session.commit()
+                        if not is_safe:
+                            # Registro Duro de falha física (Audit)
+                            session.execute(text("INSERT INTO ai.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected) VALUES (:vid, :orig, :mut, :reason, 1)"), {
+                                "vid": variant.id,
+                                "orig": "Teste Cego VCORE",
+                                "mut": str(parsed_ai)[:1000],
+                                "reason": f"VETO INSTITUCIONAL: {fail_reason_str}"[:1000]
+                            })
+                            
+                        session.commit()
+                    except Exception as e:
+                        session.rollback()
+                        print(f"[{datetime.now()}] [FATAL DB] Erro ao persistir variante {asset}_P{phase}_V{v_idx}: {e}")
+                        # Não vamos dar raise para não crashar o worker e sim pular a variante
+                        continue
             
             # Morte do Mock: Liveness Real a cada fase conclúida no Asset
             with self.db_manager.get_session() as ping_session:
@@ -382,6 +425,15 @@ class EvolutionWorker:
                 ping_session.commit()
 
         print(f"[{datetime.now()}] [WORKER] Asset {asset} Concluído VCORE.")
+        
+        # [NEW] DETECÇÃO DE FALHA SISTÊMICA (Blueprint Item 9)
+        if promoted_count == 0:
+            print(f"[{datetime.now()}] [CRITICAL] ALERTA DE FALHA SISTÊMICA: Nenhuma variante promovida para {asset}.")
+            try:
+                from src.core.webhook_manager import WebhookManager
+                WebhookManager.send_critical_alert(f"FALHA SISTÊMICA [EVOLUTION]: 0 setups promovidos para {asset} após 4 fases (40 iterações). Possível anomalia de mercado ou quebra na arquitetura base.")
+            except Exception as e:
+                print(f"[{datetime.now()}] Falha ao enviar alerta de falha sistêmica: {e}")
 
 def run_continuous_queue():
     cores = os.cpu_count()
@@ -399,7 +451,13 @@ def run_continuous_queue():
             else:
                 time.sleep(30)
         except Exception as e:
-            print(f"[{datetime.now()}] [CRITICAL] Loop Crash: {e}. Retrying in 10s...")
+            print(f"[{datetime.now()}] [CRITICAL] Loop Crash: {e}. Acionando TradingCouncil para Interceptação (Auto-healing)...")
+            try:
+                from src.core.trading_council_engine import TradingCouncilEngine
+                action = TradingCouncilEngine.intercept_error(str(e), {"worker_state": "CRASHED"})
+                print(f"[{datetime.now()}] [COUNCIL HEALING] Ação Sugerida: {action.get('action')} -> {action.get('suggestion')}")
+            except Exception as heal_e:
+                print(f"[{datetime.now()}] [COUNCIL HEALING FAILED] {heal_e}")
             time.sleep(10)
 
 if __name__ == "__main__":

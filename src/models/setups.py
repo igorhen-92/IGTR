@@ -51,14 +51,30 @@ class SetupVersion(Base, TimestampMixin):
     
     # Setup Governance Fields
     owner: Mapped[Optional[str]] = mapped_column(String(100))
+    baseline: Mapped[Optional[str]] = mapped_column(String(100))
+    lineage: Mapped[Optional[str]] = mapped_column(String(200))
+    hypothetical_edge: Mapped[Optional[str]] = mapped_column(String(1000))
+    product_linked: Mapped[Optional[str]] = mapped_column(String(100))
+    capital_target: Mapped[Optional[float]] = mapped_column(Float)
+    
     entry_logic: Mapped[Optional[str]] = mapped_column(String(1000))
     exit_logic: Mapped[Optional[str]] = mapped_column(String(1000))
     maintenance_logic: Mapped[Optional[str]] = mapped_column(String(1000))
+    sizing_policy: Mapped[Optional[str]] = mapped_column(String(1000))
+    risk_policy: Mapped[Optional[str]] = mapped_column(String(1000))
+    
     target_regimes: Mapped[Optional[str]] = mapped_column(String(500))
     forbidden_regimes: Mapped[Optional[str]] = mapped_column(String(500))
     identified_risks: Mapped[Optional[str]] = mapped_column(String(1000))
+    known_flaws: Mapped[Optional[str]] = mapped_column(String(1000))
+    
     libraries_used_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    library_integration_map: Mapped[Optional[dict]] = mapped_column(JSON)
+    parameters_origin: Mapped[Optional[dict]] = mapped_column(JSON)
     execution_order: Mapped[Optional[str]] = mapped_column(String(200))
+    
+    evidence_associated: Mapped[Optional[str]] = mapped_column(String(1000))
+    compliance_check_status: Mapped[Optional[str]] = mapped_column(String(50), default="draft")
 
 class SetupRadarBinding(Base, TimestampMixin):
     """Vincula setups aos radares de dados."""

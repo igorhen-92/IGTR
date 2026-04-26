@@ -67,6 +67,7 @@ class BacktestExecutionEngine:
     def _simulate_trades(self, df: pd.DataFrame, rules: Dict) -> List[Dict]:
         """
         Lógica Algorítmica Real sem Mocks (Vetorização Parcial / Itertuples).
+        Inclui Capital Rules, Teto de Reinvestimento e Slippage Stress (+3 bps).
         """
         if df.empty or len(df) < 50:
             return []
@@ -98,6 +99,12 @@ class BacktestExecutionEngine:
         tp_pct = float(rules.get("tp_pct", 0.05))
         sl_pct = float(rules.get("sl_pct", 0.03))
         
+        # Capital Rules
+        initial_capital = float(rules.get("initial_capital", 15000.0))
+        reinvestment_ceiling = float(rules.get("reinvestment_ceiling", 15000.0))
+        current_capital = initial_capital
+        slippage_bps = 0.0003 # 3 bps penalty on entry and exit
+        
         close_idx = df_calc.columns.get_loc("close") + 1
         cross_idx = df_calc.columns.get_loc("crossover") + 1
         time_idx = df_calc.columns.get_loc("time") + 1 if "time" in df_calc.columns else 0
@@ -109,16 +116,25 @@ class BacktestExecutionEngine:
             if not in_position:
                 if row[cross_idx] == 1: # Sinal de Compra
                     in_position = True
-                    entry_price = close
+                    # Slippage applied on entry (buy higher)
+                    entry_price = close * (1 + slippage_bps)
                     entry_time = t_str
             else:
-                pnl_pct = (close - entry_price) / entry_price
+                # Slippage applied on exit (sell lower)
+                effective_close = close * (1 - slippage_bps)
+                pnl_pct = (effective_close - entry_price) / entry_price
                 if pnl_pct >= tp_pct or pnl_pct <= -sl_pct:
+                    # Dynamic Sizing limited by reinvestment ceiling
+                    allocated_capital = min(current_capital, reinvestment_ceiling)
+                    pnl_brl = allocated_capital * pnl_pct
+                    current_capital += pnl_brl
+                    
                     trades.append({
-                        "pnl_brl": round(entry_price * 100 * pnl_pct, 2), # Exemplo de Lote de 100 cotas
+                        "pnl_brl": round(pnl_brl, 2),
                         "entry_time": entry_time,
                         "exit_time": t_str,
-                        "pnl_pct": round(pnl_pct * 100, 2)
+                        "pnl_pct": round(pnl_pct * 100, 2),
+                        "capital_after": round(current_capital, 2)
                     })
                     in_position = False
                     

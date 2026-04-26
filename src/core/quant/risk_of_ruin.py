@@ -11,6 +11,44 @@ class RiskOfRuinCalculator:
         self.initial_capital = initial_capital_brl
         self.target_capital = target_capital_brl
         
+    def simulate_monte_carlo_survivability(self, trades_list: list, iterations: int = 1000) -> dict:
+        """
+        Executa N iterações de Monte Carlo embaralhando a lista de trades
+        para descobrir a probabilidade empírica de ruína (atingir drawdown de 100%).
+        """
+        import random
+        
+        if not trades_list or len(trades_list) < 10:
+            return {"monte_carlo_survivability_pct": 0.0, "status": "INSUFFICIENT_DATA", "explanation": "Poucos trades para simular."}
+            
+        pnls = [float(t.get("pnl_brl", 0.0)) for t in trades_list]
+        ruined_count = 0
+        
+        for _ in range(iterations):
+            current_cap = self.initial_capital
+            shuffled = pnls.copy()
+            random.shuffle(shuffled)
+            for pnl in shuffled:
+                current_cap += pnl
+                if current_cap <= 0:
+                    ruined_count += 1
+                    break
+                    
+        survival_rate = 1.0 - (ruined_count / iterations)
+        survival_pct = round(survival_rate * 100, 2)
+        
+        status = "PASSED"
+        if survival_pct < 99.0: status = "ALERT"
+        if survival_pct < 95.0: status = "REJECTED_FRAGILE"
+        
+        return {
+            "monte_carlo_survivability_pct": survival_pct,
+            "ruined_iterations": ruined_count,
+            "total_iterations": iterations,
+            "status": status,
+            "explanation": f"Sobrevivência em {survival_pct}% das simulações."
+        }
+        
     def execute(self, winrate: float, average_win_brl: float, average_loss_brl: float) -> dict:
         """
         :param winrate: Taxa de acerto (ex: 0.55 para 55%)
