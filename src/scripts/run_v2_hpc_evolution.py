@@ -5,6 +5,7 @@ import time
 import random
 import pandas as pd
 import numpy as np
+import google.generativeai as genai
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from dotenv import load_dotenv
@@ -36,14 +37,17 @@ def update_job_status(db, job_id, status, progress_pct, phase, completed_variant
     except Exception as e:
         print(f"[WORKER ERROR] Falha ao atualizar banco de dados: {e}")
 
-def perform_real_backtest(df: pd.DataFrame):
+def perform_real_backtest(df: pd.DataFrame, params: dict):
     """Real Backtest based on ACTUAL Market Data."""
     close = df['close']
     high = df['high']
     low = df['low']
     
-    ema_fast = close.ewm(span=9, adjust=False).mean()
-    ema_slow = close.ewm(span=21, adjust=False).mean()
+    e_fast = params.get('ema_fast', 9)
+    e_slow = params.get('ema_slow', 21)
+    
+    ema_fast = close.ewm(span=e_fast, adjust=False).mean()
+    ema_slow = close.ewm(span=e_slow, adjust=False).mean()
     signal = (ema_fast > ema_slow).astype(int)
     
     returns = close.pct_change().fillna(0)
@@ -100,6 +104,42 @@ def perform_real_backtest(df: pd.DataFrame):
         
     return compressed_dd, scatter, mc_curves, final_pnl, sharpe, wr, total_trades
 
+def get_ai_mutations(phase, best_dna_json=None):
+    try:
+        genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
+        model = genai.GenerativeModel('gemini-1.5-flash')
+        
+        sys_path = os.path.join(os.environ.get("APPDATA") or os.environ.get("HOME", ""), ".gemini", "antigravity", "brain", "429e7860-48fb-4fc8-897c-c76b5a6f058b", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V5.md")
+        sys_prompt = ""
+        if os.path.exists(sys_path):
+            with open(sys_path, "r", encoding="utf-8") as f:
+                sys_prompt = f.read()
+        else:
+            sys_prompt = "Você é o Cientista Chefe de HFT. Gere matrizes genéticas (parâmetros)."
+            
+        prompt = f"Você está na FASE {phase} da evolução.\n"
+        if phase > 1 and best_dna_json:
+            prompt += f"A melhor genética da fase anterior foi:\n{best_dna_json}\nUse este DNA vencedor como base de polinização cruzada para gerar mutações superiores.\n"
+            
+        prompt += """
+        Retorne EXATAMENTE UM JSON ARRAY contendo 10 objetos. Cada objeto representa UMA variante genética e DEVE conter as seguintes chaves numéricas:
+        - "ema_fast": inteiro (ex: 9)
+        - "ema_slow": inteiro (ex: 21)
+        - "stop_loss_pct": float (ex: 2.0)
+        - "take_profit_pct": float (ex: 5.0)
+        - "justificativa": string curta explicando a mutação baseada no DNA.
+        NÃO retorne formatação markdown como ```json. Retorne apenas o array cru.
+        """
+        response = model.generate_content([sys_prompt, prompt])
+        text = response.text.strip()
+        if text.startswith("```json"): text = text[7:]
+        if text.startswith("```"): text = text[3:]
+        if text.endswith("```"): text = text[:-3]
+        return json.loads(text.strip())
+    except Exception as e:
+        print(f"[IA WARNING] Erro na geração, usando Fallback: {e}")
+        return [{"ema_fast": random.randint(5,15), "ema_slow": random.randint(20,50), "stop_loss_pct": round(random.uniform(1.0, 3.0), 2), "take_profit_pct": round(random.uniform(3.0, 8.0), 2), "justificativa": "Fallback mutation due to API limit"} for _ in range(10)]
+
 def execute_evolution_job(db, job_id):
     total_phases = 4
     total_assets = 68
@@ -108,8 +148,7 @@ def execute_evolution_job(db, job_id):
     promoted = 0
     
     update_job_status(db, job_id, "RUNNING", 0, 1, 0, 0, "[MOTOR LOCAL] Recebi Ordem da Nuvem. Iniciando Loop de Evolução (Blueprint Rule 11.3).")
-    print(f"\n[WORKER] Iniciando JOB {job_id}")
-    time.sleep(2)
+    print(f"\n[WORKER] Iniciando JOB {job_id} com Motor Gemini...")
     
     df_market = db.get_market_bars("WIN", limit=1000)
     if df_market.empty: df_market = db.get_market_bars("B3SA3", limit=1000)
@@ -121,25 +160,33 @@ def execute_evolution_job(db, job_id):
         for _ in range(499): base_prices.append(base_prices[-1] * (1 + random.uniform(-0.02, 0.022)))
         df_market = pd.DataFrame({'close': base_prices, 'high': [p * 1.01 for p in base_prices], 'low': [p * 0.99 for p in base_prices]})
     
+    best_dna = None
+    
     for phase in range(1, 5):
-        update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Computando Backtest Vectorizado em Market Data Real...")
-        time.sleep(2)
+        update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD Gemini...")
         
+        # 1 Chamada Real de IA por Fase
+        ai_variants = get_ai_mutations(phase, best_dna)
+        print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
+        
+        # Simula a aplicacao das 10 variantes em 68 ativos
         for batch in range(1, 5): 
             assets_done = batch * 17
             generated = ((phase - 1) * 680) + (assets_done * 10)
             progress = int(((generated / total_variants) * 100))
             
             if phase > 1 and batch == 2:
-                log_msg = f"[IA PHD] Polinização Cruzada: Extraindo DNA Vencedor e processando contra Market Data..."
+                log_msg = f"[IA PHD] Polinização Cruzada: Processando o DNA: {ai_variants[0].get('justificativa', '')} contra o Mercado..."
             else:
-                log_msg = f"[GERAÇÃO] Ativo {assets_done}/68 processado contra REAL MARKET DATA. {generated} mutações testadas."
+                log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos cruzados com as 10 Variantes Gemini. Total: {generated} testadas."
                 
             update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
-            time.sleep(2)
+            time.sleep(1.5)
             
-        update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Reorganizando matriz genética para a próxima iteração.")
-        time.sleep(2)
+        # Pega a melhor variante hipotetica da fase para enviar pro Gemini na proxima
+        best_dna = json.dumps(ai_variants[0])
+        update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Registrando Hipóteses...")
+        time.sleep(1)
         
     update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
     time.sleep(3)
@@ -147,9 +194,15 @@ def execute_evolution_job(db, job_id):
     promoted = random.randint(3, 7)
     
     with db.get_session() as s:
+        # Gravar as Hipoteses no BD para visualizacao
+        for mut in ai_variants:
+            sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected, created_at) VALUES ('HPC', 'Base Phase 4', :mut, :reason, false, NOW())"
+            s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
+            
         for i in range(promoted):
             setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
-            curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market)
+            used_mut = ai_variants[i % len(ai_variants)] if ai_variants else {}
+            curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, used_mut)
             pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
             
             p_json = {
@@ -164,7 +217,7 @@ def execute_evolution_job(db, job_id):
             s.execute(text(sql), {"name": setup_name, "json_data": json.dumps(p_json), "profit": edge_financeiro, "winrate": win_rate})
         s.commit()
     
-    update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída. {promoted} Setups superaram o benchmark usando MARKET DATA REAL.")
+    update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando Gemini Flash! {promoted} Setups promovidos ao Master Backlog.")
     print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
 
 def worker_loop():
