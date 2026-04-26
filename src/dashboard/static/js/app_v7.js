@@ -374,14 +374,14 @@ window.renderProductsTracker = async function() {
             if (stats.status === "OK") {
                 const d = stats.data;
                 if (d) {
-                    document.getElementById('contract-target').innerText = '2720';
-                    document.getElementById('contract-tested').innerText = Math.min(d.tested_variants || 0, 2720);
-                    document.getElementById('contract-shortlisted').innerText = d.shortlisted || '0';
-                    document.getElementById('contract-promoted').innerText = d.promoted || '0';
+                    document.querySelectorAll('#contract-target').forEach(el => el.innerText = '2720');
+                    document.querySelectorAll('#contract-tested').forEach(el => el.innerText = Math.min(d.tested_variants || 0, 2720));
+                    document.querySelectorAll('#contract-shortlisted').forEach(el => el.innerText = d.shortlisted || '0');
+                    document.querySelectorAll('#contract-promoted').forEach(el => el.innerText = d.promoted || '0');
                     
                     const pct = Math.min(100, Math.round(((d.tested_variants || 0) / 2720) * 100));
-                    document.getElementById('contract-pct').innerText = `${pct.toFixed(2)}%`;
-                    document.getElementById('contract-bar').style.width = `${pct}%`;
+                    document.querySelectorAll('#contract-pct').forEach(el => el.innerText = `${pct.toFixed(2)}%`);
+                    document.querySelectorAll('#contract-bar').forEach(el => el.style.width = `${pct}%`);
                 }
             }
         }
