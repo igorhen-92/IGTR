@@ -18,14 +18,14 @@ def promote_lab():
     
     # 1. Query Best Variants
     query = text("""
-        SELECT v.id, v.variant_name, w.setup_version_id, v.metrics_json, s.nome as setup_name, sv.version
-        FROM evolution_variants v
-        JOIN evolution_waves w ON v.wave_id = w.id
-        JOIN setup_versions sv ON w.setup_version_id = sv.id
-        JOIN setups s ON sv.setup_id = s.id
-        WHERE v.metrics_json->>'sharpe' IS NOT NULL 
-          AND CAST(v.metrics_json->>'sharpe' AS FLOAT) > 1.2
-        ORDER BY CAST(v.metrics_json->>'sharpe' AS FLOAT) DESC
+        SELECT v.id, v.variant_name, w.setup_version_id, s.nome as setup_name, sv.version,
+               v.net_profit, v.winrate, v.sharpe
+        FROM quant.evolution_variants v
+        JOIN quant.evolution_waves w ON CAST(v.wave_id AS INTEGER) = w.id
+        JOIN quant.setup_versions sv ON w.setup_version_id = sv.id
+        JOIN quant.setups s ON sv.setup_id = s.id
+        WHERE v.is_promoted = true
+        ORDER BY v.sharpe DESC
     """)
     
     try:
@@ -39,7 +39,7 @@ def promote_lab():
         print("   [WARNING] No elite candidates found yet (Sharpe > 1.2).")
         return
 
-    # 2. Group by Setup (Top 1 only)
+    # 2. Group by Setup
     shortlist = {}
     for row in results:
         sname = row.setup_name
@@ -47,7 +47,7 @@ def promote_lab():
             shortlist[sname] = {
                 "variant_id": row.variant_name,
                 "setup_name": sname,
-                "metrics": row.metrics_json,
+                "metrics": {"sharpe": row.sharpe, "winrate": row.winrate, "net_profit": row.net_profit},
                 "version": row.version,
                 "promoted_at": datetime.now(timezone.utc).isoformat()
             }
@@ -70,7 +70,7 @@ def promote_lab():
             if cs.get("id") == data["variant_id"] or cs.get("asset") in sname:
                 cs.update({
                     "status": "APPROVED",
-                    "sharpe_ratio": data["metrics"].get("sharpe", 0),
+                    "sharpe_ratio": data["metrics"]["sharpe"],
                     "last_evolution": data["promoted_at"],
                     "variant_ref": data["variant_id"]
                 })
@@ -80,7 +80,7 @@ def promote_lab():
                 "id": data["variant_id"],
                 "asset": sname.split("_")[-2] if "_" in sname else sname,
                 "status": "APPROVED",
-                "sharpe_ratio": data["metrics"].get("sharpe", 0),
+                "sharpe_ratio": data["metrics"]["sharpe"],
                 "last_evolution": data["promoted_at"]
             })
 

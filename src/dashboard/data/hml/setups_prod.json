@@ -497319,5 +497319,12 @@
         "sharpe_ratio": 1.3154435595090435,
         "last_evolution": "2026-04-18T01:27:38.140162+00:00",
         "variant_ref": "V_IGTR_SWING_CORE_1_2"
+    },
+    {
+        "id": "H_VAR_KEPL3_P4_564",
+        "asset": "Swing Trade B3",
+        "status": "APPROVED",
+        "sharpe_ratio": 2.994339285428814,
+        "last_evolution": "2026-04-26T14:46:16.526211+00:00"
     }
 ]
