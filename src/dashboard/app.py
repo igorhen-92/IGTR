@@ -5,6 +5,11 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="IGTR Institutional BI [Setup-Oriented v4.0]")
 
+from src.dashboard.routers.cockpit_v2 import router as cockpit_v2_router
+app.include_router(cockpit_v2_router)
+
+
+
 @app.get("/cloud-ping")
 async def cloud_ping():
     return {"status": "LIVE", "timestamp": str(datetime.now()), "environment": "RENDER_CLOUD"}
@@ -1992,3 +1997,11 @@ async def get_council_meta_changelog():
 @app.get('/api/v1/council/homologation_status')
 async def get_council_homologation_status():
     return {'status': 'success', 'data': {'current_phase': 'TESTING', 'system_health': 'STABLE'}}
+
+
+@app.get("/v2/cockpit")
+async def render_cockpit_v2(request: Request):
+    """
+    Novo Dashboard V2 (Parallel Route).
+    """
+    return templates.TemplateResponse("cockpit_v2.html", {"request": request})

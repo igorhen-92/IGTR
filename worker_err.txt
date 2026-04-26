@@ -1,0 +1,360 @@
+C:\Projetos\IGTR\src\core\database_manager.py:250: SAWarning: This declarative base already contains a class with the same class name and module name as src.core.database_manager.ReserveFunds, and will be replaced in the string-lookup table.
+  class ReserveFunds(Base):
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:IGTR:[IngestionManager] Institutional Sync Started (1 Asset Target)
+INFO:IGTR:[IngestionManager] Audit Run Context ID: 320
+ERROR:yfinance:$CCRO3.SA: possibly delisted; no timezone found
+ERROR:yfinance:
+1 Failed download:
+ERROR:yfinance:['CCRO3.SA']: possibly delisted; no timezone found
+ERROR:yfinance:$CCRO3.SA: possibly delisted; no timezone found
+ERROR:yfinance:
+1 Failed download:
+ERROR:yfinance:['CCRO3.SA']: possibly delisted; no timezone found
+INFO:IGTR:[IngestionManager] Atomic Audit Trail Persisted. RunID: 320
+INFO:IGTR:[IngestionManager] Institutional Sync Started (1 Asset Target)
+INFO:IGTR:[IngestionManager] Audit Run Context ID: 321
+ERROR:yfinance:$BRFS3.SA: possibly delisted; no timezone found
+ERROR:yfinance:
+1 Failed download:
+ERROR:yfinance:['BRFS3.SA']: possibly delisted; no timezone found
+ERROR:yfinance:$BRFS3.SA: possibly delisted; no timezone found
+ERROR:yfinance:
+1 Failed download:
+ERROR:yfinance:['BRFS3.SA']: possibly delisted; no timezone found
+INFO:IGTR:[IngestionManager] Atomic Audit Trail Persisted. RunID: 321
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True

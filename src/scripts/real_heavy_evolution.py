@@ -15,6 +15,9 @@ from src.core.universe import INSTITUTIONAL_UNIVERSE_68
 from src.services.evolution_briefing_v2 import EvolutionBriefingServiceV2
 from src.services.ai.ai_orchestrator import AIOrchestrator
 
+load_dotenv('.env')
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', 'infra', 'Config', '.env'))
+
 # CONFIG
 MAX_BUDGET_USD = 20.0
 COST_PER_1M_IN = 0.150

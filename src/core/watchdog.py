@@ -58,8 +58,9 @@ class IGTRWatchdog:
                     session.execute(upd, {"now": datetime.utcnow(), "id": lock_id})
                     
                     # Grava evidência na govervance
+                    safe_hash = lock_hash[:8] if lock_hash else str(lock_id)
                     chk = ComponentHealthCheck(
-                        component_name=f"OPS_LOCK_{lock_hash[:8]}",
+                        component_name=f"OPS_LOCK_{safe_hash}",
                         status="HEALED",
                         details=f"Lock preso desde {c_time}. Destruído pelo Watchdog."
                     )

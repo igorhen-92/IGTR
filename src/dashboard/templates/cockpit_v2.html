@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Sovereign Cockpit V2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkPanel: 'rgba(17, 24, 39, 0.7)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1115; /* Deep dark blue/black */
+            color: #e5e7eb;
+            font-family: 'Inter', sans-serif;
+        }
+        .glass-panel {
+            background: rgba(31, 41, 55, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-left: 3px solid #3b82f6;
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 glass-panel m-4 flex flex-col hidden md:flex">
+        <div class="p-6 border-b border-gray-800">
+            <h1 class="text-xl font-bold tracking-wider text-blue-400">IGTR COCKPIT <span class="text-xs text-gray-500 align-top">V2</span></h1>
+            <p class="text-xs text-gray-400 mt-1">Sovereign Architecture</p>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-4 space-y-2">
+            <a href="#" onclick="switchTab('pilar1')" id="nav-pilar1" class="nav-item active flex items-center px-6 py-3 text-sm text-gray-300 hover:bg-gray-800 transition-colors">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Command Center
+            </a>
+            <a href="#" onclick="switchTab('pilar2')" id="nav-pilar2" class="nav-item flex items-center px-6 py-3 text-sm text-gray-300 hover:bg-gray-800 transition-colors">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Asset Management
+            </a>
+            <a href="#" class="flex items-center px-6 py-3 text-sm text-gray-500 cursor-not-allowed">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                Setup Gov (Locked)
+            </a>
+        </nav>
+        <div class="p-4 border-t border-gray-800 text-center text-xs text-gray-600">
+            DQS: 100% | RENDER LIVE
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden m-4 ml-0 relative">
+        <header class="glass-panel p-4 mb-4 flex justify-between items-center">
+            <h2 id="view-title" class="text-xl font-semibold text-gray-200">Global Command Center</h2>
+            <div class="flex items-center space-x-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs text-emerald-500 font-mono" id="connection-status">WS CONNECTED</span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto pr-2 pb-10 space-y-6" id="pilar1-container">
+            <!-- PILAR 1: COMMAND CENTER -->
+            
+            <!-- VISUAL 1: HEADLINE QUANTITATIVO -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-panel p-6 flex flex-col justify-center">
+                    <h3 class="text-xs text-gray-400 uppercase font-semibold mb-1">Global Net PnL</h3>
+                    <div id="v1-net-pnl" class="text-3xl font-mono font-bold text-gray-500">CARREGANDO...</div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col justify-center">
+                    <h3 class="text-xs text-gray-400 uppercase font-semibold mb-1">Trades Institucionais Fechados</h3>
+                    <div id="v1-trades-fechados" class="text-3xl font-mono font-bold text-gray-500">---</div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col justify-center transition-colors duration-500" id="v1-uptime-card">
+                    <h3 class="text-xs text-gray-400 uppercase font-semibold mb-1">Malha Sovereign Uptime</h3>
+                    <div id="v1-uptime" class="text-3xl font-mono font-bold text-emerald-400">---%</div>
+                </div>
+            </div>
+
+            <!-- VISUAL 2 & 3 & 4 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- VISUAL 2: PIPELINE FUNIL -->
+                <div class="glass-panel p-6 col-span-2">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Pipeline Operacional Funil (Status Real-Time)</h3>
+                    <div id="chart-pipeline-funnel" class="h-64"></div>
+                </div>
+
+                <!-- VISUAL 4: MOTOR DE INTEGRIDADE -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Motor de Integridade Crítica</h3>
+                    <ul class="space-y-4">
+                        <li class="flex justify-between items-center bg-gray-800/50 p-3 rounded">
+                            <span class="text-sm">Math Match (W+L == T)</span>
+                            <span id="v4-math" class="text-emerald-400"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></span>
+                        </li>
+                        <li class="flex justify-between items-center bg-gray-800/50 p-3 rounded">
+                            <span class="text-sm">Ghost Trades</span>
+                            <span id="v4-ghost" class="text-gray-300 font-mono">0</span>
+                        </li>
+                        <li class="flex justify-between items-center bg-gray-800/50 p-3 rounded">
+                            <span class="text-sm">Orphan Metrics</span>
+                            <span id="v4-orphan" class="text-gray-300 font-mono">0</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- VISUAL 5: GLOBAL EXPOSURE -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Global Exposure Gauge</h3>
+                    <div id="chart-exposure" class="h-64 flex justify-center items-center">
+                        <!-- Chart here -->
+                    </div>
+                </div>
+                <!-- VISUAL 6: HEATMAP -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">System Heatmap (Microservices)</h3>
+                    <div id="heatmap-grid" class="grid grid-cols-3 gap-3">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-2 pb-10 space-y-6 hidden" id="pilar2-container">
+            <!-- PILAR 2: ASSET MANAGEMENT -->
+            
+            <!-- VISUAL 1: CABEÇALHO DO FUNDO -->
+            <div class="glass-panel p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <select id="fund-selector" class="bg-gray-800 border border-gray-700 text-white text-sm rounded focus:ring-blue-500 focus:border-blue-500 block p-2">
+                        <option value="SWING_TRADE_B3_15K">Swing Trade B3 15K (Core)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-3 gap-4" id="fund-policy-cards">
+                    <!-- JS Populates -->
+                </div>
+            </div>
+
+            <!-- VISUAL 2 & 3: EQUITY E METRICAS -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel p-6 col-span-2">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Equity Curve Consolidada</h3>
+                    <div id="chart-equity" class="h-64"></div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Portfolio Metrics</h3>
+                    <div class="flex-1" id="portfolio-metrics-table">
+                        <!-- JS Table -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISUAL 4 & 5: RISK E CORRELATION -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Risk Profile (VaR & Shortfall)</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="bg-gray-800/50 p-4 rounded text-center">
+                            <div class="text-xs text-gray-400 uppercase">VaR 95%</div>
+                            <div id="risk-var" class="text-xl font-mono text-rose-400">---</div>
+                        </div>
+                        <div class="bg-gray-800/50 p-4 rounded text-center">
+                            <div class="text-xs text-gray-400 uppercase">Expected Shortfall</div>
+                            <div id="risk-shortfall" class="text-xl font-mono text-rose-500">---</div>
+                        </div>
+                    </div>
+                    <div id="chart-sector-donut" class="h-48"></div>
+                </div>
+                
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Matriz de Correlação (Heatmap)</h3>
+                    <div id="chart-correlation" class="h-64"></div>
+                </div>
+            </div>
+
+            <!-- VISUAL 7: TRADE LOG -->
+            <div class="glass-panel p-6">
+                <h3 class="text-sm text-gray-300 font-semibold mb-4 border-b border-gray-700 pb-2">Trade Log (Auditoria de Produto)</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-400">
+                        <thead class="text-xs text-gray-500 uppercase bg-gray-800/80">
+                            <tr>
+                                <th class="px-4 py-3 rounded-tl-lg">Timestamp</th>
+                                <th class="px-4 py-3">Ativo</th>
+                                <th class="px-4 py-3">Setup Fonte</th>
+                                <th class="px-4 py-3">Sizing Alocado</th>
+                                <th class="px-4 py-3">Causalidade/Política</th>
+                                <th class="px-4 py-3 text-right rounded-tr-lg">PnL Realizado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trade-log-body">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="/static/js/cockpit_v2.js"></script>
+    <script>
+        function switchTab(pilar) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-' + pilar).classList.add('active');
+            
+            document.getElementById('pilar1-container').classList.add('hidden');
+            document.getElementById('pilar2-container').classList.add('hidden');
+            
+            document.getElementById(pilar + '-container').classList.remove('hidden');
+            
+            if(pilar === 'pilar1') {
+                document.getElementById('view-title').innerText = 'Global Command Center';
+                initPilar1();
+            } else if (pilar === 'pilar2') {
+                document.getElementById('view-title').innerText = 'Asset Management Fund';
+                initPilar2();
+            }
+        }
+    </script>
+</body>
+</html>
