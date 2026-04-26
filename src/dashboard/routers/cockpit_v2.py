@@ -358,27 +358,59 @@ import os
 import json
 
 @router.get("/evolution/status")
-def evolution_status():
-    status_file = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "evolution_status.json")
-    if os.path.exists(status_file):
-        try:
-            with open(status_file, "r") as f:
-                return json.load(f)
-        except:
-            pass
-    return {"status": "idle", "progress": 0, "generated": 0, "promoted": 0, "log": "Aguardando nova requisição HPC..."}
+def evolution_status(session = Depends(get_db)):
+    try:
+        row = session.execute(text("""
+            SELECT status, progress_pct, current_phase, completed_variants, promoted_variants, log_message
+            FROM quant.evolution_jobs 
+            ORDER BY id DESC LIMIT 1
+        """)).fetchone()
+        
+        if row:
+            return {
+                "status": row[0],
+                "progress": row[1],
+                "phase": row[2],
+                "generated": row[3],
+                "promoted": row[4],
+                "log": row[5] or "Aguardando worker local..."
+            }
+    except Exception as e:
+        print(f"Erro no status HPC: {e}")
+        
+    return {"status": "idle", "progress": 0, "generated": 0, "promoted": 0, "log": "Aguardando nova ordem HPC na Nuvem..."}
 
-import subprocess
 from pydantic import BaseModel
 
 class EvolutionRequest(BaseModel):
-    product: str
-    bias: str
-    min_promoted: int
+    product: str = "SWING_TRADE_B3"
+    bias: str = "TREND"
+    min_promoted: int = 0
 
 @router.post("/evolution/start")
-def start_evolution(req: EvolutionRequest):
-    # Fire and forget the background process
-    script_path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "run_v2_hpc_evolution.py")
-    subprocess.Popen(["python", script_path])
-    return {"status": "started", "message": "Motor HPC engatilhado. Acompanhe a telemetria."}
+def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
+    # 1. Ensure table exists
+    session.execute(text("""
+        CREATE TABLE IF NOT EXISTS quant.evolution_jobs (
+            id SERIAL PRIMARY KEY,
+            status VARCHAR(50) DEFAULT 'PENDING',
+            progress_pct INTEGER DEFAULT 0,
+            current_phase INTEGER DEFAULT 1,
+            current_asset VARCHAR(50),
+            completed_variants INTEGER DEFAULT 0,
+            total_variants INTEGER DEFAULT 2720,
+            promoted_variants INTEGER DEFAULT 0,
+            log_message TEXT,
+            last_heartbeat TIMESTAMP DEFAULT NOW(),
+            created_at TIMESTAMP DEFAULT NOW()
+        )
+    """))
+    
+    # 2. Insert new job
+    session.execute(text("""
+        INSERT INTO quant.evolution_jobs (status, log_message) 
+        VALUES ('PENDING', '[NUVEM] Ordem registrada. Aguardando o Local Worker assumir a tarefa...')
+    """))
+    session.commit()
+    
+    return {"status": "started", "message": "Ordem enviada para o Banco. O seu Worker Local vai processá-la em breve."}
