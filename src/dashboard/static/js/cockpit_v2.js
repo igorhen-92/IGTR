@@ -501,14 +501,16 @@ async function pollEvolutionStatus() {
     if(pb) pb.style.width = data.progress + '%';
     const pt = document.getElementById('evo-progress-text');
     if(pt) pt.innerText = data.progress + '%';
+    const ephase = document.getElementById('evo-phase');
+    if(ephase) ephase.innerText = (data.phase || 0) + '/4';
+    const eas = document.getElementById('evo-assets');
+    if(eas) eas.innerText = (data.assets || 0) + '/68';
     const eg = document.getElementById('evo-generated');
-    if(eg) eg.innerText = data.generated;
-    const et = document.getElementById('evo-tested');
-    if(et) et.innerText = data.tested || Math.floor(data.generated * 0.9);
+    if(eg) eg.innerText = data.generated + '/2720';
     const ep = document.getElementById('evo-promoted');
     if(ep) ep.innerText = data.promoted;
     const al = document.getElementById('evo-ai-log');
-    if(al) al.innerText = data.log || "Processando matriz genética...";
+    if(al) al.innerText = data.log || "Aguardando matriz genética...";
     
     const badge = document.getElementById('evo-status-badge');
     if(badge) {
@@ -581,3 +583,32 @@ async function loadDossier() {
     document.getElementById('ai-dossier-content').innerHTML = data;
 }
 
+
+// Evolution Start Hook
+document.addEventListener('DOMContentLoaded', () => {
+    const evoForm = document.getElementById('evo-start-form');
+    if(evoForm) {
+        evoForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                product: document.getElementById('evo-req-product').value,
+                bias: document.getElementById('evo-req-bias').value,
+                min_promoted: 0
+            };
+            
+            try {
+                const r = await fetch('/api/v2/evolution/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                if(r.ok) {
+                    // Switch view to Pilar 5 to watch it live
+                    switchView('pilar5');
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        });
+    }
+});

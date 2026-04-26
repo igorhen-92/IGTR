@@ -367,3 +367,18 @@ def evolution_status():
         except:
             pass
     return {"status": "idle", "progress": 0, "generated": 0, "promoted": 0, "log": "Aguardando nova requisição HPC..."}
+
+import subprocess
+from pydantic import BaseModel
+
+class EvolutionRequest(BaseModel):
+    product: str
+    bias: str
+    min_promoted: int
+
+@router.post("/evolution/start")
+def start_evolution(req: EvolutionRequest):
+    # Fire and forget the background process
+    script_path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "run_v2_hpc_evolution.py")
+    subprocess.Popen(["python", script_path])
+    return {"status": "started", "message": "Motor HPC engatilhado. Acompanhe a telemetria."}
