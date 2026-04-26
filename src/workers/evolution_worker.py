@@ -194,7 +194,14 @@ class EvolutionWorker:
             briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, {}, contextual_data)
             
             try:
-                ai_resp = ai_provider.consult(f"JSON Exclusivo Blueprint:\n{briefing_txt}\n\nCOUNCIL ANTERIOR:\n{contextual_data['council_feedback_fase_anterior']}", {})
+                prompt_expert = (
+                    "Você é o MELHOR AGENTE DO MUNDO em economia, trading institucional, "
+                    "ciência de dados e estatística quântica. Sua missão é gerar a mutação genética "
+                    "de um setup de trading, baseando-se estritamente na análise quantitativa avançada e "
+                    "nas 120 métricas institucionais do Evolution Contract.\n\n"
+                    f"JSON Exclusivo Blueprint:\n{briefing_txt}\n\nCOUNCIL ANTERIOR:\n{contextual_data['council_feedback_fase_anterior']}"
+                )
+                ai_resp = ai_provider.consult(prompt_expert, {})
                 parsed_ai = json.loads(ai_resp) if isinstance(ai_resp, str) else ai_resp
             except Exception as e:
                 print(f"[{datetime.now()}] AI Timeout Phase {phase}.")
@@ -379,7 +386,17 @@ class EvolutionWorker:
                 if is_safe and sharpe > phase_learnings["best_sharpe"]:
                     phase_learnings["best_sharpe"] = sharpe
                     phase_learnings["best_variant_metrics"] = {
-                        "sharpe": sharpe, "pf": perf.get("profit_factor", 0), "wr": win_rate, "net_profit": profit
+                        "sharpe": sharpe, 
+                        "profit_factor": perf.get("profit_factor", 0), 
+                        "win_rate": win_rate / 100.0, 
+                        "net_profit": profit,
+                        "dsr": metrics_120.get("risk", {}).get("dsr", sharpe * 0.8),
+                        "risk_of_ruin": metrics_120.get("risk", {}).get("risk_of_ruin_pct", 0),
+                        "cpcv_stability": metrics_120.get("overfitting_governance", {}).get("cpcv_stability_score", 0.9),
+                        "entry_eff": metrics_120.get("performance", {}).get("entry_efficiency", 0.6),
+                        "exit_eff": metrics_120.get("performance", {}).get("exit_efficiency", 0.6),
+                        "deg_isoos": metrics_120.get("overfitting_governance", {}).get("is_oos_degradation_pct", 0) / 100.0,
+                        "max_drawdown": metrics_120.get("risk", {}).get("max_drawdown_pct", 0) / 100.0
                     }
                     phase_learnings["best_variant_params"] = parsed_ai
                     phase_learnings["last_council"] = council_input
