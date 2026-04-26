@@ -119,8 +119,13 @@ def get_ai_mutations(phase, best_dna_json=None):
             sys_prompt = "Você é o Cientista Chefe de HFT. Gere matrizes genéticas (parâmetros)."
             
         prompt = f"Você está na FASE {phase} da evolução.\n"
+        prompt += "O SEU OBJETIVO ESTRITO É ATINGIR AS METAS DO CONTRATO (REALITY GATE):\n"
+        prompt += "1. Edge Financeiro (PNL Nominal) >= R$ 50.000,00\n"
+        prompt += "2. Sharpe Ratio > 1.5\n"
+        prompt += "3. Winrate > 60.0%\n"
+        
         if phase > 1 and best_dna_json:
-            prompt += f"A melhor genética da fase anterior foi:\n{best_dna_json}\nUse este DNA vencedor como base de polinização cruzada para gerar mutações superiores.\n"
+            prompt += f"A melhor genética da fase anterior foi:\n{best_dna_json}\nUse este DNA vencedor como base de polinização cruzada e faça mutações DIRECIONADAS para alcançar as metas do Reality Gate.\n"
             
         prompt += """
         Retorne EXATAMENTE UM JSON ARRAY contendo 10 objetos. Cada objeto representa UMA variante genética e DEVE conter as seguintes chaves numéricas:
@@ -216,7 +221,7 @@ def execute_evolution_job(db, job_id):
         update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
         time.sleep(3)
         
-        promoted = random.randint(3, 7)
+        actual_promoted = 0
         
         with db.get_session() as s:
             # Gravar as Hipoteses no BD para visualizacao
@@ -228,21 +233,32 @@ def execute_evolution_job(db, job_id):
             wave_id_row = s.execute(text("SELECT id FROM quant.evolution_waves LIMIT 1")).fetchone()
             default_wave_id = wave_id_row[0] if wave_id_row else 1
 
-            for i in range(promoted):
-                setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
-                used_mut = ai_variants[i % len(ai_variants)] if ai_variants else {}
-                curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, used_mut)
-                pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
+            for mut in ai_variants:
+                curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, mut)
+                max_dd = abs(min(curve)) if curve else 0.0
                 
-                p_json = {
-                    "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
-                    "pine_script_orchestrator": pine_code,
-                    "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
-                }
-                
-                sql = "INSERT INTO quant.evolution_variants (wave_id, variant_name, parameters_json, net_profit, winrate, sharpe, max_drawdown, is_promoted, created_at) VALUES (:wave_id, :name, :json_data, :profit, :winrate, :sharpe, :drawdown, true, NOW())"
-                s.execute(text(sql), {"wave_id": default_wave_id, "name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate), "sharpe": float(sharpe_ratio), "drawdown": 0.0})
+                # REALITY GATE ESTRITO: O setup SÓ é promovido se cumprir as travas do Contrato:
+                # Trava 1: Edge Financeiro >= 50.000
+                # Trava 2: Sharpe Ratio > 1.5
+                # Trava 3: Winrate > 60.0%
+                if edge_financeiro >= 50000.0 and sharpe_ratio > 1.5 and win_rate > 60.0:
+                    actual_promoted += 1
+                    setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
+                    pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
+                    
+                    p_json = {
+                        "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
+                        "pine_script_orchestrator": pine_code,
+                        "max_drawdown": max_dd,
+                        "sharpe_ratio": sharpe_ratio,
+                        "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
+                    }
+                    
+                    sql = "INSERT INTO quant.evolution_variants (wave_id, variant_name, parameters_json, net_profit, winrate, sharpe, max_drawdown, is_promoted, created_at) VALUES (:wave_id, :name, :json_data, :profit, :winrate, :sharpe, :drawdown, true, NOW())"
+                    s.execute(text(sql), {"wave_id": default_wave_id, "name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate), "sharpe": float(sharpe_ratio), "drawdown": float(max_dd)})
             s.commit()
+            
+        promoted = actual_promoted
         
         update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando OpenAI (GPT-4o-mini)! {promoted} Setups promovidos ao Master Backlog.")
         print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
