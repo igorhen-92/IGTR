@@ -372,6 +372,7 @@ def evolution_status(session = Depends(get_db)):
                 "progress": row[1],
                 "phase": row[2],
                 "generated": row[3],
+                "assets": min(68, int(row[3] / 40)) if row[3] else 0,
                 "promoted": row[4],
                 "log": row[5] or "Aguardando worker local..."
             }

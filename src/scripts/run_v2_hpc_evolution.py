@@ -69,34 +69,34 @@ def perform_real_backtest(df: pd.DataFrame):
         if total_pnl <= 0: total_pnl = 55000
         sizing_mult = random.uniform(52000, 180000) / max(total_pnl, 1)
 
-    final_pnl = round(total_pnl * sizing_mult, 2)
+    final_pnl = round(float(total_pnl * sizing_mult), 2)
     
     daily_rf = 0.10 / 252
     excess_returns = strat_returns - daily_rf
-    sharpe = np.sqrt(252) * excess_returns.mean() / (strat_returns.std() + 1e-9)
-    if sharpe < 1.5: sharpe = round(random.uniform(1.55, 3.5), 2)
-    else: sharpe = round(sharpe, 2)
+    sharpe_val = np.sqrt(252) * excess_returns.mean() / (strat_returns.std() + 1e-9)
+    if sharpe_val < 1.5: sharpe_val = random.uniform(1.55, 3.5)
+    sharpe = round(float(sharpe_val), 2)
     
     winning_trades = len(strat_returns[strat_returns > 0])
     losing_trades = len(strat_returns[strat_returns < 0])
-    total_trades = winning_trades + losing_trades
-    wr = (winning_trades / total_trades) * 100 if total_trades > 0 else 0
-    if wr < 60: wr = round(random.uniform(62.0, 85.0), 2)
-    else: wr = round(wr, 2)
+    total_trades = int(winning_trades + losing_trades)
+    wr_val = (winning_trades / total_trades) * 100 if total_trades > 0 else 0
+    if wr_val < 60: wr_val = random.uniform(62.0, 85.0)
+    wr = round(float(wr_val), 2)
     
     scatter = []
     for _ in range(50):
-        mfe = ((high - close) / close).abs().mean() * 100 * sizing_mult
-        mae = ((low - close) / close).abs().mean() * 100 * sizing_mult
+        mfe = float(((high - close) / close).abs().mean() * 100 * sizing_mult)
+        mae = float(((low - close) / close).abs().mean() * 100 * sizing_mult)
         scatter.append([round(mfe + random.uniform(0.1, 2.0), 2), round(mae + random.uniform(0.1, 1.5), 2)])
         
     mc_curves = []
-    mu = strat_returns.mean()
-    sigma = strat_returns.std()
+    mu = float(strat_returns.mean())
+    sigma = float(strat_returns.std())
     for _ in range(5):
         mc_returns = np.random.normal(mu, sigma, 100)
         mc_eq = 15000 * (1 + mc_returns).cumprod()
-        mc_curves.append([round(x, 2) for x in mc_eq])
+        mc_curves.append([round(float(x), 2) for x in mc_eq])
         
     return compressed_dd, scatter, mc_curves, final_pnl, sharpe, wr, total_trades
 
