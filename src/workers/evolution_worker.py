@@ -196,12 +196,14 @@ class EvolutionWorker:
             try:
                 prompt_expert = (
                     "Você é o MELHOR AGENTE DO MUNDO em economia, trading institucional, "
-                    "ciência de dados e estatística quântica. Sua missão é gerar a mutação genética "
-                    "de um setup de trading, baseando-se estritamente na análise quantitativa avançada e "
+                    "ciência de dados e estatística quântica. Você é ESPECIALISTA ABSOLUTO em Python e Pine Script v5, "
+                    "e sabe desenvolver código-fonte impecável para ambos. "
+                    "Sua missão é gerar a mutação genética de um setup de trading, baseando-se estritamente na análise quantitativa avançada e "
                     "nas 120 métricas institucionais do Evolution Contract.\n\n"
                     "DIRETRIZES OBRIGATÓRIAS:\n"
-                    "1. INTEGRAÇÃO ROBUSTA: Você deve integrar com as bibliotecas obrigatórias do setup (ex: pandas_ta) "
-                    "e respeitar rigorosamente a ordem da arquitetura. Tire o máximo proveito de todas as funções matemáticas disponíveis.\n"
+                    "1. INTEGRAÇÃO ROBUSTA: Você deve integrar com as bibliotecas obrigatórias do setup "
+                    "e respeitar rigorosamente a ordem da arquitetura. Você deve utilizar as bibliotecas da melhor forma possível, "
+                    "ou propor melhorias estruturais a elas caso encontre ineficiências.\n"
                     "2. VARIANTES PROFUNDAS: As variantes devem alterar não apenas números absolutos, mas a FORMA como a lógica se relaciona "
                     "com as funções e os parâmetros de cada export (ex: alterar length do RSI, desvio padrão do Bollinger, alavancagem institucional 'leverage').\n"
                     "3. EMBASAMENTO CIENTÍFICO: Toda mutação ('mutacao') e justificativa ('justificativa') DEVE ter forte embasamento científico "
