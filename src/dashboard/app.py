@@ -1701,7 +1701,7 @@ async def get_evolution_waves_summary():
                     COALESCE(SUM(CASE WHEN v.is_promoted = true THEN 1 ELSE 0 END), 0) as promoted_top5,
                     COUNT(DISTINCT split_part(v.variant_name, '_', 1)) as distinct_assets
                 FROM quant.evolution_waves w
-                LEFT JOIN quant.evolution_variants v ON v.wave_id = w.id
+                LEFT JOIN quant.evolution_variants v ON CAST(v.wave_id AS INTEGER) = w.id
                 GROUP BY w.id, w.wave_number, w.status, w.goal, w.created_at, w.finished_at
                 ORDER BY w.created_at DESC LIMIT 100
             ''')
