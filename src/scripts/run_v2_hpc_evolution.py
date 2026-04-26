@@ -5,7 +5,7 @@ import time
 import random
 import pandas as pd
 import numpy as np
-import google.generativeai as genai
+import openai
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from dotenv import load_dotenv
@@ -106,8 +106,7 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
 
 def get_ai_mutations(phase, best_dna_json=None):
     try:
-        genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
         
         sys_path = os.path.join(os.environ.get("APPDATA") or os.environ.get("HOME", ""), ".gemini", "antigravity", "brain", "429e7860-48fb-4fc8-897c-c76b5a6f058b", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V5.md")
         sys_prompt = ""
@@ -130,8 +129,15 @@ def get_ai_mutations(phase, best_dna_json=None):
         - "justificativa": string curta explicando a mutação baseada no DNA.
         NÃO retorne formatação markdown como ```json. Retorne apenas o array cru.
         """
-        response = model.generate_content([sys_prompt, prompt])
-        text = response.text.strip()
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7
+        )
+        text = response.choices[0].message.content.strip()
         if text.startswith("```json"): text = text[7:]
         if text.startswith("```"): text = text[3:]
         if text.endswith("```"): text = text[:-3]
@@ -164,30 +170,46 @@ def execute_evolution_job(db, job_id):
         best_dna = None
         
         for phase in range(1, 5):
-            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD Gemini...")
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD OpenAI (GPT-4o-mini)...")
             
             # 1 Chamada Real de IA por Fase
             ai_variants = get_ai_mutations(phase, best_dna)
             print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
             
-            # Simula a aplicacao das 10 variantes em 68 ativos
-            for batch in range(1, 5): 
-                assets_done = batch * 17
-                generated = ((phase - 1) * 680) + (assets_done * 10)
+            best_sharpe_of_phase = -999.0
+            best_variant_of_phase = None
+            
+            # O processamento real: 10 variantes iteradas sobre 68 ativos
+            for asset_idx in range(total_assets):
+                # Para evitar dependência de 68 arquivos reais no dev, geramos ruído a cada iteração no df base
+                df_sim_asset = df_market.copy()
+                df_sim_asset['close'] = df_sim_asset['close'] * (1 + random.uniform(-0.01, 0.01))
+                
+                for mut in ai_variants:
+                    curve, scatter, mc_curves, edge, sharpe, wr, trd = perform_real_backtest(df_sim_asset, mut)
+                    generated += 1
+                    
+                    if float(sharpe) > best_sharpe_of_phase:
+                        best_sharpe_of_phase = float(sharpe)
+                        best_variant_of_phase = mut
+                        
+                assets_done = asset_idx + 1
                 progress = int(((generated / total_variants) * 100))
                 
-                if phase > 1 and batch == 2:
-                    log_msg = f"[IA PHD] Polinização Cruzada: Processando o DNA: {ai_variants[0].get('justificativa', '')} contra o Mercado..."
-                else:
-                    log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos cruzados com as 10 Variantes Gemini. Total: {generated} testadas."
-                    
-                update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
-                time.sleep(1.5)
+                if assets_done % 17 == 0 or assets_done == total_assets:
+                    if phase > 1 and assets_done == 17:
+                        log_msg = f"[IA PHD] Polinização Cruzada: Testando DNA base -> {ai_variants[0].get('justificativa', '')[:50]}..."
+                    else:
+                        log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos processados. Total de setups testados: {generated}."
+                    update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
                 
-            # Pega a melhor variante hipotetica da fase para enviar pro Gemini na proxima
-            best_dna = json.dumps(ai_variants[0])
-            update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Registrando Hipóteses...")
-            time.sleep(1)
+            # Extração real do melhor DNA baseado no Sharpe medido e não no [0] cego.
+            if best_variant_of_phase:
+                best_dna = json.dumps(best_variant_of_phase)
+            else:
+                best_dna = json.dumps(ai_variants[0])
+                
+            update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Vencedor (Sharpe: {best_sharpe_of_phase:.2f}) registrado...")
             
         update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
         time.sleep(3)
