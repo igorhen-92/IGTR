@@ -241,14 +241,53 @@ def setup_full_metrics(setup_id: str, session = Depends(get_db)):
 
 @router.get("/setups/{setup_id}/underwater_curve")
 def setup_underwater(setup_id: str):
+    try:
+        from sqlalchemy import text
+        from src.core.database_manager import SovereignDatabaseManager
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as s:
+            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+            if row and row[0]:
+                p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                if isinstance(p, str): p = json.loads(p)
+                return {"curve": p.get("underwater_curve", [])}
+    except Exception as e:
+        pass
     return {"curve": []}
 
 @router.get("/setups/{setup_id}/mfe_mae_scatter")
 def setup_mfe_mae(setup_id: str):
+    try:
+        from sqlalchemy import text
+        from src.core.database_manager import SovereignDatabaseManager
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as s:
+            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+            if row and row[0]:
+                p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                if isinstance(p, str): p = json.loads(p)
+                return {"scatter": p.get("mfe_mae_scatter", [])}
+    except:
+        pass
     return {"scatter": []}
 
 @router.get("/setups/{setup_id}/monte_carlo")
 def setup_monte_carlo(setup_id: str):
+    try:
+        from sqlalchemy import text
+        from src.core.database_manager import SovereignDatabaseManager
+        import json
+        db = SovereignDatabaseManager()
+        with db.get_session() as s:
+            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+            if row and row[0]:
+                p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                if isinstance(p, str): p = json.loads(p)
+                return {"curves": p.get("monte_carlo_paths", [])}
+    except:
+        pass
     return {"curves": []}
 
 # ==========================================
@@ -314,3 +353,17 @@ def evolution_champion(job_id: str):
         "champion": [0, 0, 0, 0, 0],
         "challenger": [0, 0, 0, 0, 0]
     }
+
+import os
+import json
+
+@router.get("/evolution/status")
+def evolution_status():
+    status_file = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "evolution_status.json")
+    if os.path.exists(status_file):
+        try:
+            with open(status_file, "r") as f:
+                return json.load(f)
+        except:
+            pass
+    return {"status": "idle", "progress": 0, "generated": 0, "promoted": 0, "log": "Aguardando nova requisição HPC..."}

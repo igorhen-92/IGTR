@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
@@ -1854,7 +1854,7 @@ async def get_evolution_wave_details(wave_id: int):
 @app.get("/api/v4/setup/{setup_id}/doc")
 async def get_setup_documentation(setup_id: str):
     """Gera visualização HTML da Documentação Institucional de um Setup Específico."""
-    from fastapi.responses import HTMLResponse
+    from fastapi.responses import HTMLResponse, RedirectResponse
     from src.core.env_manager import EnvManager
     import os
     import json
