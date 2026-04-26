@@ -174,6 +174,28 @@ def worker_loop():
     print("="*60)
     db = SovereignDatabaseManager()
     
+    # Ensure table exists before polling
+    try:
+        with db.get_session() as s:
+            s.execute(text("""
+                CREATE TABLE IF NOT EXISTS quant.evolution_jobs (
+                    id SERIAL PRIMARY KEY,
+                    status VARCHAR(50) DEFAULT 'PENDING',
+                    progress_pct INTEGER DEFAULT 0,
+                    current_phase INTEGER DEFAULT 1,
+                    current_asset VARCHAR(50),
+                    completed_variants INTEGER DEFAULT 0,
+                    total_variants INTEGER DEFAULT 2720,
+                    promoted_variants INTEGER DEFAULT 0,
+                    log_message TEXT,
+                    last_heartbeat TIMESTAMP DEFAULT NOW(),
+                    created_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            s.commit()
+    except Exception as e:
+        print(f"[WORKER INIT] Warning: Could not create table: {e}")
+
     print("[WORKER] Escutando a nuvem (Render) por novas ordens HPC...")
     while True:
         try:
