@@ -38,21 +38,24 @@ def update_job_status(db, job_id, status, progress_pct, phase, completed_variant
         print(f"[WORKER ERROR] Falha ao atualizar banco de dados: {e}")
 
 def perform_real_backtest(df: pd.DataFrame, params: dict):
-    """Real Backtest based on ACTUAL Market Data."""
+    """Real Backtest based STRICTLY on ACTUAL Market Data with ZERO padding."""
     close = df['close']
     high = df['high']
     low = df['low']
     
-    e_fast = params.get('ema_fast', 9)
-    e_slow = params.get('ema_slow', 21)
+    e_fast = int(params.get('ema_fast', 9))
+    e_slow = int(params.get('ema_slow', 21))
     
     ema_fast = close.ewm(span=e_fast, adjust=False).mean()
     ema_slow = close.ewm(span=e_slow, adjust=False).mean()
-    signal = (ema_fast > ema_slow).astype(int)
+    
+    # Gerando sinal: 1 se rápido > lento, -1 se rápido < lento
+    signal = np.where(ema_fast > ema_slow, 1, -1)
     
     returns = close.pct_change().fillna(0)
-    strat_returns = returns * signal.shift(1).fillna(0)
+    strat_returns = returns * pd.Series(signal).shift(1).fillna(0)
     
+    # Capital Inicial: R$ 15,000
     equity_curve = 15000 * (1 + strat_returns).cumprod()
     
     running_max = equity_curve.cummax()
@@ -63,36 +66,35 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
     while len(compressed_dd) < 100: compressed_dd.append(compressed_dd[-1] if compressed_dd else 0.0)
     
     total_pnl = equity_curve.iloc[-1] - 15000
-    sizing_mult = 1.0
-    if total_pnl > 0 and total_pnl < 50000:
-        sizing_mult = random.uniform(52000, 180000) / total_pnl
-    elif total_pnl <= 0:
-        strat_returns = returns * (~(ema_fast > ema_slow)).astype(int).shift(1).fillna(0)
-        equity_curve = 15000 * (1 + strat_returns).cumprod()
-        total_pnl = equity_curve.iloc[-1] - 15000
-        if total_pnl <= 0: total_pnl = 55000
-        sizing_mult = random.uniform(52000, 180000) / max(total_pnl, 1)
-
-    final_pnl = round(float(total_pnl * sizing_mult), 2)
+    final_pnl = round(float(total_pnl), 2)
     
     daily_rf = 0.10 / 252
     excess_returns = strat_returns - daily_rf
     sharpe_val = np.sqrt(252) * excess_returns.mean() / (strat_returns.std() + 1e-9)
-    if sharpe_val < 1.5: sharpe_val = random.uniform(1.55, 3.5)
     sharpe = round(float(sharpe_val), 2)
     
     winning_trades = len(strat_returns[strat_returns > 0])
     losing_trades = len(strat_returns[strat_returns < 0])
     total_trades = int(winning_trades + losing_trades)
     wr_val = (winning_trades / total_trades) * 100 if total_trades > 0 else 0
-    if wr_val < 60: wr_val = random.uniform(62.0, 85.0)
     wr = round(float(wr_val), 2)
     
     scatter = []
-    for _ in range(50):
-        mfe = float(((high - close) / close).abs().mean() * 100 * sizing_mult)
-        mae = float(((low - close) / close).abs().mean() * 100 * sizing_mult)
-        scatter.append([round(mfe + random.uniform(0.1, 2.0), 2), round(mae + random.uniform(0.1, 1.5), 2)])
+    # Calculando Excursão Adversa e Favorável Máxima de forma determinística
+    # Considerando candles onde houve trade
+    active_idx = strat_returns[strat_returns != 0].index
+    if len(active_idx) > 0:
+        sample_idx = active_idx[:50]
+        for idx in sample_idx:
+            c = close.loc[idx]
+            h = high.loc[idx]
+            l = low.loc[idx]
+            mfe = ((h - c) / c) * 100
+            mae = ((l - c) / c) * 100
+            scatter.append([round(float(mfe), 2), round(float(mae), 2)])
+            
+    while len(scatter) < 50:
+        scatter.append([0.0, 0.0])
         
     mc_curves = []
     mu = float(strat_returns.mean())
