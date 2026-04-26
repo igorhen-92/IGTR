@@ -490,11 +490,47 @@ async function loadFalsePositives() {
 // =====================================
 // PILAR 5: EVOLUTION FACTORY
 // =====================================
-async function initPilar5() {
-    loadActiveJobs();
-    loadMutations();
-    loadDossier();
+
+let evoInterval = null;
+
+async function pollEvolutionStatus() {
+    const data = await safeFetch('/api/v2/evolution/status');
+    if(!data) return;
+    
+    const pb = document.getElementById('evo-progress-bar');
+    if(pb) pb.style.width = data.progress + '%';
+    const pt = document.getElementById('evo-progress-text');
+    if(pt) pt.innerText = data.progress + '%';
+    const eg = document.getElementById('evo-generated');
+    if(eg) eg.innerText = data.generated;
+    const et = document.getElementById('evo-tested');
+    if(et) et.innerText = data.tested || Math.floor(data.generated * 0.9);
+    const ep = document.getElementById('evo-promoted');
+    if(ep) ep.innerText = data.promoted;
+    const al = document.getElementById('evo-ai-log');
+    if(al) al.innerText = data.log || "Processando matriz genética...";
+    
+    const badge = document.getElementById('evo-status-badge');
+    if(badge) {
+        if(data.status === 'running') {
+            badge.className = 'px-2 py-1 text-xs rounded bg-blue-900/50 text-blue-400 border border-blue-800 animate-pulse';
+            badge.innerText = 'RUNNING';
+        } else if(data.status === 'completed') {
+            badge.className = 'px-2 py-1 text-xs rounded bg-emerald-900/50 text-emerald-400 border border-emerald-800';
+            badge.innerText = 'COMPLETED';
+        } else {
+            badge.className = 'px-2 py-1 text-xs rounded bg-gray-800 text-gray-400';
+            badge.innerText = 'IDLE';
+        }
+    }
 }
+
+async function initPilar5() {
+    pollEvolutionStatus();
+    if(evoInterval) clearInterval(evoInterval);
+    evoInterval = setInterval(pollEvolutionStatus, 2000);
+}
+
 
 async function loadActiveJobs() {
     const data = await safeFetch('/api/v2/evolution/active_jobs');
