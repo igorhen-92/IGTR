@@ -61,6 +61,9 @@ class EvolutionBriefingServiceV2:
         briefing += "\n## DIRETRIZES DE EVOLUÇÃO (LOGIC MUTATION)\n"
         briefing += "Com base nas fraquezas estatísticas e NAS FALHAS DE D+1, formule UMA única mutação lógica viável.\n"
         briefing += "NÃO apenas otimize números (ex: TP de 2% para 3%). Diga 'Adicionar trava de contexto' ou 'Modificar gatilho'. SEJA ESTRITO.\n"
+        briefing += "A mutação DEVE integrar nativamente com as bibliotecas obrigatórias (pandas_ta, etc.) e na ORDEM EXATA da arquitetura do blueprint.\n"
+        briefing += "As variantes devem descrever a forma exata como a lógica se relaciona com as funções e parâmetros de cada export do setup.\n"
+        briefing += "Inclua parâmetros estruturais no JSON de saída que o VCORE possa injetar via kwargs no pandas_ta (ex: 'rsi_period': 14, 'bollinger': 20, 'leverage': 5.0).\n"
         
         return briefing
 
