@@ -66,31 +66,47 @@ class BacktestExecutionEngine:
 
     def _simulate_trades(self, df: pd.DataFrame, rules: Dict) -> List[Dict]:
         """
-        Lógica Algorítmica Real sem Mocks (Vetorização Parcial / Itertuples).
-        Inclui Capital Rules, Teto de Reinvestimento e Slippage Stress (+3 bps).
+        Lógica Algorítmica Real (Vetorização Parcial / Itertuples).
+        Integra pandas_ta para suportar mutações complexas da IA.
         """
         if df.empty or len(df) < 50:
             return []
             
-        # 1. Pré-computação de Indicadores Dinâmicos (Evita cálculo iterativo)
-        # Os parametros vêm do 'rules' injetados pela IA/Grid Search.
-        sma_fast_period = max(2, int(rules.get("sma_fast", 9)))
-        sma_slow_period = max(5, int(rules.get("sma_slow", 21)))
-        
-        # Copia para evitar warning
-        df_calc = df.copy()
-        df_calc["sma_fast"] = df_calc["close"].rolling(window=sma_fast_period).mean()
-        df_calc["sma_slow"] = df_calc["close"].rolling(window=sma_slow_period).mean()
-        
-        # 2. Geração de Sinais de Forma Vetorizada
+        import pandas_ta as ta
         import numpy as np
-        df_calc["signal"] = np.where(df_calc["sma_fast"] > df_calc["sma_slow"], 1, -1)
-        df_calc["signal_shift"] = df_calc["signal"].shift(1)
         
-        # 1 significa cruzamento pra cima (Buy)
+        df_calc = df.copy()
+        
+        # 1. Indicadores Base (SMA sempre presente como baseline)
+        sma_fast_p = max(2, int(rules.get("sma_fast", 9)))
+        sma_slow_p = max(5, int(rules.get("sma_slow", 21)))
+        df_calc["sma_fast"] = df_calc.ta.sma(length=sma_fast_p)
+        df_calc["sma_slow"] = df_calc.ta.sma(length=sma_slow_p)
+        
+        # Indicador Padrão de Sinal: Cruzamento SMA
+        signal_base = np.where(df_calc["sma_fast"] > df_calc["sma_slow"], 1, -1)
+        
+        # 2. Indicadores Dinâmicos Injetados pela IA
+        if "rsi_period" in rules:
+            rsi_p = int(rules["rsi_period"])
+            df_calc["rsi"] = df_calc.ta.rsi(length=rsi_p)
+            # Regra: Se RSI existir, só compra se RSI > 50 (tendência de alta confirmada)
+            rsi_filter = np.where(df_calc["rsi"] > 50, 1, -1)
+            signal_base = np.where((signal_base == 1) & (rsi_filter == 1), 1, -1)
+            
+        if "bollinger" in rules:
+            bb = df_calc.ta.bbands(length=20)
+            if bb is not None and not bb.empty:
+                df_calc = pd.concat([df_calc, bb], axis=1)
+                # Regra: Preço deve estar acima da banda inferior
+                bb_lower_col = [c for c in bb.columns if c.startswith('BBL')][0]
+                bb_filter = np.where(df_calc["close"] > df_calc[bb_lower_col], 1, -1)
+                signal_base = np.where((signal_base == 1) & (bb_filter == 1), 1, -1)
+
+        df_calc["signal"] = signal_base
+        df_calc["signal_shift"] = df_calc["signal"].shift(1)
         df_calc["crossover"] = np.where((df_calc["signal"] == 1) & (df_calc["signal_shift"] == -1), 1, 0)
         
-        # 3. Simulação Rápida (Itertuples é ~50x mais rápido que iterrows)
         trades = []
         in_position = False
         entry_price = 0.0
@@ -99,11 +115,13 @@ class BacktestExecutionEngine:
         tp_pct = float(rules.get("tp_pct", 0.05))
         sl_pct = float(rules.get("sl_pct", 0.03))
         
-        # Capital Rules
+        # Gestão Institucional de Risco e Alavancagem
         initial_capital = float(rules.get("initial_capital", 15000.0))
-        reinvestment_ceiling = float(rules.get("reinvestment_ceiling", 15000.0))
+        reinvestment_ceiling = float(rules.get("reinvestment_ceiling", 150000.0))
+        leverage = float(rules.get("leverage", 1.0))
+        
         current_capital = initial_capital
-        slippage_bps = 0.0003 # 3 bps penalty on entry and exit
+        slippage_bps = 0.0003 
         
         close_idx = df_calc.columns.get_loc("close") + 1
         cross_idx = df_calc.columns.get_loc("crossover") + 1
@@ -114,26 +132,26 @@ class BacktestExecutionEngine:
             t_str = str(row[time_idx]) if time_idx > 0 else ""
             
             if not in_position:
-                if row[cross_idx] == 1: # Sinal de Compra
+                if row[cross_idx] == 1:
                     in_position = True
-                    # Slippage applied on entry (buy higher)
                     entry_price = close * (1 + slippage_bps)
                     entry_time = t_str
             else:
-                # Slippage applied on exit (sell lower)
                 effective_close = close * (1 - slippage_bps)
                 pnl_pct = (effective_close - entry_price) / entry_price
                 if pnl_pct >= tp_pct or pnl_pct <= -sl_pct:
-                    # Dynamic Sizing limited by reinvestment ceiling
+                    # Aplica Juros Compostos (até o teto) + Alavancagem B3
                     allocated_capital = min(current_capital, reinvestment_ceiling)
-                    pnl_brl = allocated_capital * pnl_pct
+                    leveraged_position = allocated_capital * leverage
+                    
+                    pnl_brl = leveraged_position * pnl_pct
                     current_capital += pnl_brl
                     
                     trades.append({
                         "pnl_brl": round(pnl_brl, 2),
                         "entry_time": entry_time,
                         "exit_time": t_str,
-                        "pnl_pct": round(pnl_pct * 100, 2),
+                        "pnl_pct": round(pnl_pct * 100 * leverage, 2),
                         "capital_after": round(current_capital, 2)
                     })
                     in_position = False

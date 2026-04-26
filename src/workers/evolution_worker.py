@@ -6,9 +6,12 @@ import random
 import time
 from datetime import datetime
 
-# GUARANTEE: Headless execution to prevent GUI popups
-import matplotlib
-matplotlib.use('Agg')
+# GUARANTEE: Headless execution to prevent GUI popups se existir matplotlib
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+except ImportError:
+    pass
 
 import pandas as pd
 from sqlalchemy import text
@@ -186,7 +189,7 @@ class EvolutionWorker:
                 "dplus1_failures": fails,
                 "phase_learnings": phase_learnings,
                 "council_feedback_fase_anterior": phase_learnings.get("last_council", "NONE"),
-                "regras_produto": {"capital": 15000, "limites": "max_drawdown_20pct", "reinvestimento": False}
+                "regras_produto": {"capital": 15000, "limites": "max_drawdown_20pct", "reinvestimento": True}
             }
             briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, {}, contextual_data)
             
@@ -226,16 +229,16 @@ class EvolutionWorker:
                 tp_grid = base_tp * (0.8 + (v_idx * 0.04))
                 sl_grid = base_sl * (0.8 + (v_idx * 0.04))
                 
-                sma_fast = int(mutacao.get("sma_fast", 9)) + (v_idx - 5)
-                sma_slow = int(mutacao.get("sma_slow", 21)) + (v_idx - 5)
-                
-                rules = {
+                rules = dict(mutacao)  # Copia todas as regras dinâmicas sugeridas pela IA (RSI, Bollinger, MACD, etc)
+                rules.update({
                     "tp_pct": tp_grid, 
                     "sl_pct": sl_grid, 
-                    "sma_fast": sma_fast,
-                    "sma_slow": sma_slow,
-                    "justificativa": justificativa
-                }
+                    "sma_fast": int(mutacao.get("sma_fast", 9)) + (v_idx - 5),
+                    "sma_slow": int(mutacao.get("sma_slow", 21)) + (v_idx - 5),
+                    "justificativa": justificativa,
+                    "reinvestment_ceiling": 150000.0, # Permite juros compostos reais até 10x
+                    "leverage": float(mutacao.get("leverage", 2.0)) # Adiciona alavancagem realista de B3
+                })
                 
                 # Executa o backtest algorítmico 100% vetorizado (Pandas TA proxy)
                 var_real_trades = backtest._simulate_trades(df, rules)

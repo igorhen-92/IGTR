@@ -375,7 +375,7 @@ window.renderProductsTracker = async function() {
                 const d = stats.data;
                 if (d) {
                     document.querySelectorAll('#contract-target').forEach(el => el.innerText = '2720');
-                    document.querySelectorAll('#contract-tested').forEach(el => el.innerText = Math.min(d.tested_variants || 0, 2720));
+                    document.querySelectorAll('#contract-tested').forEach(el => el.innerText = d.tested_variants || 0);
                     document.querySelectorAll('#contract-shortlisted').forEach(el => el.innerText = d.shortlisted || '0');
                     document.querySelectorAll('#contract-promoted').forEach(el => el.innerText = d.promoted || '0');
                     
