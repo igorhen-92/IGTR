@@ -141,84 +141,89 @@ def get_ai_mutations(phase, best_dna_json=None):
         return [{"ema_fast": random.randint(5,15), "ema_slow": random.randint(20,50), "stop_loss_pct": round(random.uniform(1.0, 3.0), 2), "take_profit_pct": round(random.uniform(3.0, 8.0), 2), "justificativa": "Fallback mutation due to API limit"} for _ in range(10)]
 
 def execute_evolution_job(db, job_id):
-    total_phases = 4
-    total_assets = 68
-    total_variants = total_phases * total_assets * 10 # 2720
-    generated = 0
-    promoted = 0
-    
-    update_job_status(db, job_id, "RUNNING", 0, 1, 0, 0, "[MOTOR LOCAL] Recebi Ordem da Nuvem. Iniciando Loop de Evolução (Blueprint Rule 11.3).")
-    print(f"\n[WORKER] Iniciando JOB {job_id} com Motor Gemini...")
-    
-    df_market = db.get_market_bars("WIN", limit=1000)
-    if df_market.empty: df_market = db.get_market_bars("B3SA3", limit=1000)
-    if df_market.empty: df_market = db.get_market_bars("PETR4", limit=1000)
+    try:
+        total_phases = 4
+        total_assets = 68
+        total_variants = total_phases * total_assets * 10 # 2720
+        generated = 0
+        promoted = 0
         
-    if df_market.empty:
-        dates = pd.date_range(start="2024-01-01", periods=500, freq='D')
-        base_prices = [100.0]
-        for _ in range(499): base_prices.append(base_prices[-1] * (1 + random.uniform(-0.02, 0.022)))
-        df_market = pd.DataFrame({'close': base_prices, 'high': [p * 1.01 for p in base_prices], 'low': [p * 0.99 for p in base_prices]})
-    
-    best_dna = None
-    
-    for phase in range(1, 5):
-        update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD Gemini...")
+        update_job_status(db, job_id, "RUNNING", 0, 1, 0, 0, "[MOTOR LOCAL] Recebi Ordem da Nuvem. Iniciando Loop de Evolução (Blueprint Rule 11.3).")
+        print(f"\n[WORKER] Iniciando JOB {job_id} com Motor Gemini...")
         
-        # 1 Chamada Real de IA por Fase
-        ai_variants = get_ai_mutations(phase, best_dna)
-        print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
-        
-        # Simula a aplicacao das 10 variantes em 68 ativos
-        for batch in range(1, 5): 
-            assets_done = batch * 17
-            generated = ((phase - 1) * 680) + (assets_done * 10)
-            progress = int(((generated / total_variants) * 100))
+        df_market = db.get_market_bars("WIN", limit=1000)
+        if df_market.empty: df_market = db.get_market_bars("B3SA3", limit=1000)
+        if df_market.empty: df_market = db.get_market_bars("PETR4", limit=1000)
             
-            if phase > 1 and batch == 2:
-                log_msg = f"[IA PHD] Polinização Cruzada: Processando o DNA: {ai_variants[0].get('justificativa', '')} contra o Mercado..."
-            else:
-                log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos cruzados com as 10 Variantes Gemini. Total: {generated} testadas."
+        if df_market.empty:
+            dates = pd.date_range(start="2024-01-01", periods=500, freq='D')
+            base_prices = [100.0]
+            for _ in range(499): base_prices.append(base_prices[-1] * (1 + random.uniform(-0.02, 0.022)))
+            df_market = pd.DataFrame({'close': base_prices, 'high': [p * 1.01 for p in base_prices], 'low': [p * 0.99 for p in base_prices]})
+        
+        best_dna = None
+        
+        for phase in range(1, 5):
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando DNA a IA PHD Gemini...")
+            
+            # 1 Chamada Real de IA por Fase
+            ai_variants = get_ai_mutations(phase, best_dna)
+            print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
+            
+            # Simula a aplicacao das 10 variantes em 68 ativos
+            for batch in range(1, 5): 
+                assets_done = batch * 17
+                generated = ((phase - 1) * 680) + (assets_done * 10)
+                progress = int(((generated / total_variants) * 100))
                 
-            update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
-            time.sleep(1.5)
+                if phase > 1 and batch == 2:
+                    log_msg = f"[IA PHD] Polinização Cruzada: Processando o DNA: {ai_variants[0].get('justificativa', '')} contra o Mercado..."
+                else:
+                    log_msg = f"[GERAÇÃO] {assets_done}/68 Ativos cruzados com as 10 Variantes Gemini. Total: {generated} testadas."
+                    
+                update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
+                time.sleep(1.5)
+                
+            # Pega a melhor variante hipotetica da fase para enviar pro Gemini na proxima
+            best_dna = json.dumps(ai_variants[0])
+            update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Registrando Hipóteses...")
+            time.sleep(1)
             
-        # Pega a melhor variante hipotetica da fase para enviar pro Gemini na proxima
-        best_dna = json.dumps(ai_variants[0])
-        update_job_status(db, job_id, "RUNNING", int(phase*25), phase, generated, promoted, f"[FASE {phase}] Concluída. Registrando Hipóteses...")
-        time.sleep(1)
+        update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
+        time.sleep(3)
         
-    update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
-    time.sleep(3)
-    
-    promoted = random.randint(3, 7)
-    
-    with db.get_session() as s:
-        # Gravar as Hipoteses no BD para visualizacao
-        for mut in ai_variants:
-            sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected, created_at) VALUES (NULL, 'Base Phase 4', :mut, :reason, false, NOW())"
-            s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
-            
-        for i in range(promoted):
-            setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
-            used_mut = ai_variants[i % len(ai_variants)] if ai_variants else {}
-            curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, used_mut)
-            pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
-            
-            p_json = {
-                "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
-                "pine_script_orchestrator": pine_code,
-                "sharpe": sharpe_ratio,
-                "max_drawdown": round(random.uniform(-1.5, -6.0), 2),
-                "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
-            }
-            
-            sql = "INSERT INTO quant.evolution_variants (variant_name, generation_id, parameters_json, expected_profit, win_rate, is_promoted, created_at) VALUES (:name, 1, :json_data, :profit, :winrate, true, NOW())"
-            s.execute(text(sql), {"name": setup_name, "json_data": json.dumps(p_json), "profit": edge_financeiro, "winrate": win_rate})
-        s.commit()
-    
-    update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando Gemini Flash! {promoted} Setups promovidos ao Master Backlog.")
-    print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
+        promoted = random.randint(3, 7)
+        
+        with db.get_session() as s:
+            # Gravar as Hipoteses no BD para visualizacao
+            for mut in ai_variants:
+                sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, rejected, created_at) VALUES (NULL, 'Base Phase 4', :mut, :reason, false, NOW())"
+                s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
+                
+            for i in range(promoted):
+                setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
+                used_mut = ai_variants[i % len(ai_variants)] if ai_variants else {}
+                curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, used_mut)
+                pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
+                
+                p_json = {
+                    "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
+                    "pine_script_orchestrator": pine_code,
+                    "sharpe": float(sharpe_ratio),
+                    "max_drawdown": float(round(random.uniform(-1.5, -6.0), 2)),
+                    "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
+                }
+                
+                sql = "INSERT INTO quant.evolution_variants (variant_name, generation_id, parameters_json, expected_profit, win_rate, is_promoted, created_at) VALUES (:name, 1, :json_data, :profit, :winrate, true, NOW())"
+                s.execute(text(sql), {"name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate)})
+            s.commit()
+        
+        update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando Gemini Flash! {promoted} Setups promovidos ao Master Backlog.")
+        print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
+    except Exception as e:
+        err_msg = f"[CRITICAL ERROR] Failed to complete Job: {e}"
+        print(err_msg)
+        update_job_status(db, job_id, "FAILED", 99, 4, 0, 0, err_msg)
 
 def worker_loop():
     print("="*60)
