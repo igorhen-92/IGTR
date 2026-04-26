@@ -59,11 +59,15 @@ class EvolutionBriefingServiceV2:
             briefing += f"- {f}\n"
 
         briefing += "\n## DIRETRIZES DE EVOLUÇÃO (LOGIC MUTATION)\n"
-        briefing += "Com base nas fraquezas estatísticas e NAS FALHAS DE D+1, formule UMA única mutação lógica viável.\n"
-        briefing += "NÃO apenas otimize números (ex: TP de 2% para 3%). Diga 'Adicionar trava de contexto' ou 'Modificar gatilho'. SEJA ESTRITO.\n"
-        briefing += "A mutação DEVE integrar nativamente com as bibliotecas obrigatórias (pandas_ta, etc.) e na ORDEM EXATA da arquitetura do blueprint.\n"
-        briefing += "As variantes devem descrever a forma exata como a lógica se relaciona com as funções e parâmetros de cada export do setup.\n"
-        briefing += "Inclua parâmetros estruturais no JSON de saída que o VCORE possa injetar via kwargs no pandas_ta (ex: 'rsi_period': 14, 'bollinger': 20, 'leverage': 5.0).\n"
+        briefing += "Com base nas fraquezas estatísticas e NAS FALHAS DE D+1, formule UMA mutação lógica profunda aderente ao BLUEPRINT UNIVERSAL.\n"
+        briefing += "A mutação gerada no seu JSON ('mutacao') DEVE obrigatoriamente ser dividida em chaves referentes às bibliotecas core do TradingView:\n"
+        briefing += "- SinaisPro: Funções de detecção de oportunidade pura e seus parâmetros (ex: rsi_period, sma_fast).\n"
+        briefing += "- ContextoPro: Filtros ambientais, de regime ou macroeconômicos (ex: trend_filter, volatility_min).\n"
+        briefing += "- QualidadePro: Filtros de qualidade que vetam o sinal (ex: min_volume, pf_local).\n"
+        briefing += "- RiscoPro: Governança de alavancagem ('leverage') e capital.\n"
+        briefing += "- SaidaPro: Gestão de posições, Take Profit ('tp_pct') e Stop Loss ('sl_pct').\n"
+        briefing += "ATENÇÃO: Toda mutação proposta nessas chaves deve conter parâmetros que possam ser convertidos pelo VCORE em kwargs para teste no pandas_ta.\n"
+        briefing += "O JSON de saída deve ser o verdadeiro espelho da Arquitetura Modular.\n"
         
         return briefing
 

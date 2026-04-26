@@ -32,10 +32,10 @@ class BacktestExecutionEngine:
         is_df = df.iloc[:split_idx]
         oos_df = df.iloc[split_idx:]
         
-        # 3. Simulate Trades
+        # 3. Execute Real Pipeline
         rules = setup_version.get("rules_json", {})
-        is_trades = self._simulate_trades(is_df, rules)
-        oos_trades = self._simulate_trades(oos_df, rules)
+        is_trades = self._execute_backtest_pipeline(is_df, rules)
+        oos_trades = self._execute_backtest_pipeline(oos_df, rules)
         
         # 4. Compile Metrics
         results = TradeMetricsCompiler.compile_is_oos(is_trades, oos_trades)
@@ -64,10 +64,10 @@ class BacktestExecutionEngine:
         finally:
             session.close()
 
-    def _simulate_trades(self, df: pd.DataFrame, rules: Dict) -> List[Dict]:
+    def _execute_backtest_pipeline(self, df: pd.DataFrame, rules: Dict) -> List[Dict]:
         """
-        Lógica Algorítmica Real (Vetorização Parcial / Itertuples).
-        Integra pandas_ta para suportar mutações complexas da IA.
+        Execução de Backtest Institucional aderente ao Blueprint Modular.
+        Processa as bibliotecas na ordem rigorosa definida no contrato.
         """
         if df.empty or len(df) < 50:
             return []
@@ -77,31 +77,40 @@ class BacktestExecutionEngine:
         
         df_calc = df.copy()
         
-        # 1. Indicadores Base (SMA sempre presente como baseline)
-        sma_fast_p = max(2, int(rules.get("sma_fast", 9)))
-        sma_slow_p = max(5, int(rules.get("sma_slow", 21)))
+        sinais = rules.get("SinaisPro", {})
+        contexto = rules.get("ContextoPro", {})
+        qualidade = rules.get("QualidadePro", {})
+        risco = rules.get("RiscoPro", {})
+        saida = rules.get("SaidaPro", {})
+        
+        # --- ETAPA 1: SinaisPro (Gatilho Base) ---
+        sma_fast_p = max(2, int(sinais.get("sma_fast", 9)))
+        sma_slow_p = max(5, int(sinais.get("sma_slow", 21)))
         df_calc["sma_fast"] = df_calc.ta.sma(length=sma_fast_p)
         df_calc["sma_slow"] = df_calc.ta.sma(length=sma_slow_p)
         
-        # Indicador Padrão de Sinal: Cruzamento SMA
         signal_base = np.where(df_calc["sma_fast"] > df_calc["sma_slow"], 1, -1)
         
-        # 2. Indicadores Dinâmicos Injetados pela IA
-        if "rsi_period" in rules:
-            rsi_p = int(rules["rsi_period"])
+        if "rsi_period" in sinais:
+            rsi_p = int(sinais["rsi_period"])
             df_calc["rsi"] = df_calc.ta.rsi(length=rsi_p)
-            # Regra: Se RSI existir, só compra se RSI > 50 (tendência de alta confirmada)
-            rsi_filter = np.where(df_calc["rsi"] > 50, 1, -1)
-            signal_base = np.where((signal_base == 1) & (rsi_filter == 1), 1, -1)
+            signal_base = np.where((signal_base == 1) & (df_calc["rsi"] > 50), 1, -1)
             
-        if "bollinger" in rules:
+        # --- ETAPA 2: ContextoPro (Filtros de Regime Macro/Volatilidade) ---
+        if "bollinger" in contexto:
             bb = df_calc.ta.bbands(length=20)
             if bb is not None and not bb.empty:
                 df_calc = pd.concat([df_calc, bb], axis=1)
-                # Regra: Preço deve estar acima da banda inferior
                 bb_lower_col = [c for c in bb.columns if c.startswith('BBL')][0]
                 bb_filter = np.where(df_calc["close"] > df_calc[bb_lower_col], 1, -1)
                 signal_base = np.where((signal_base == 1) & (bb_filter == 1), 1, -1)
+
+        # --- ETAPA 3: QualidadePro (Ex: Confirmação de Volume/Força) ---
+        if "min_volume_mult" in qualidade:
+            vol_mult = float(qualidade["min_volume_mult"])
+            df_calc["vol_sma"] = df_calc.ta.sma(close=df_calc["volume"], length=20)
+            vol_filter = np.where(df_calc["volume"] > (df_calc["vol_sma"] * vol_mult), 1, -1)
+            signal_base = np.where((signal_base == 1) & (vol_filter == 1), 1, -1)
 
         df_calc["signal"] = signal_base
         df_calc["signal_shift"] = df_calc["signal"].shift(1)
@@ -112,13 +121,14 @@ class BacktestExecutionEngine:
         entry_price = 0.0
         entry_time = None
         
-        tp_pct = float(rules.get("tp_pct", 0.05))
-        sl_pct = float(rules.get("sl_pct", 0.03))
+        # --- ETAPA 4: SaidaPro (Alvos e Stops) ---
+        tp_pct = float(saida.get("tp_pct", 0.05))
+        sl_pct = float(saida.get("sl_pct", 0.03))
         
-        # Gestão Institucional de Risco e Alavancagem
-        initial_capital = float(rules.get("initial_capital", 15000.0))
-        reinvestment_ceiling = float(rules.get("reinvestment_ceiling", 150000.0))
-        leverage = float(rules.get("leverage", 1.0))
+        # --- ETAPA 5: RiscoPro (Alavancagem Institucional e Capital) ---
+        initial_capital = float(risco.get("initial_capital", 15000.0))
+        reinvestment_ceiling = float(risco.get("reinvestment_ceiling", 150000.0))
+        leverage = float(risco.get("leverage", 1.0))
         
         current_capital = initial_capital
         slippage_bps = 0.0003 
@@ -140,7 +150,6 @@ class BacktestExecutionEngine:
                 effective_close = close * (1 - slippage_bps)
                 pnl_pct = (effective_close - entry_price) / entry_price
                 if pnl_pct >= tp_pct or pnl_pct <= -sl_pct:
-                    # Aplica Juros Compostos (até o teto) + Alavancagem B3
                     allocated_capital = min(current_capital, reinvestment_ceiling)
                     leveraged_position = allocated_capital * leverage
                     

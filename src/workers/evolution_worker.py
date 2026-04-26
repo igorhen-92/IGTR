@@ -235,27 +235,43 @@ class EvolutionWorker:
                     fail_reasons.append(f"ORCHESTRATOR_REJECT: {cycle_result['status']}")
 
                 mutacao = parsed_ai.get("mutacao", {})
-                base_tp = mutacao.get("tp_pct", 0.05)
-                base_sl = mutacao.get("sl_pct", 0.03)
-                justificativa = parsed_ai.get("justificativa", "Evolução VCORE")
+                
+                # Respeito total ao Blueprint Institucional: NENHUM achatamento de variáveis (flattening).
+                # O motor Python será forçado a ler as chaves reais da arquitetura.
+                rules = {
+                    "SinaisPro": mutacao.get("SinaisPro", {}),
+                    "ContextoPro": mutacao.get("ContextoPro", {}),
+                    "QualidadePro": mutacao.get("QualidadePro", {}),
+                    "RiscoPro": mutacao.get("RiscoPro", {}),
+                    "SaidaPro": mutacao.get("SaidaPro", {})
+                }
+                
+                base_tp = float(rules["SaidaPro"].get("tp_pct", 0.05))
+                base_sl = float(rules["SaidaPro"].get("sl_pct", 0.03))
+                justificativa = parsed_ai.get("justificativa", "Evolução Real VCORE")
                 
                 # Step de grade para gerar diversidade real algorítmica:
                 tp_grid = base_tp * (0.8 + (v_idx * 0.04))
                 sl_grid = base_sl * (0.8 + (v_idx * 0.04))
                 
-                rules = dict(mutacao)  # Copia todas as regras dinâmicas sugeridas pela IA (RSI, Bollinger, MACD, etc)
-                rules.update({
-                    "tp_pct": tp_grid, 
-                    "sl_pct": sl_grid, 
-                    "sma_fast": int(mutacao.get("sma_fast", 9)) + (v_idx - 5),
-                    "sma_slow": int(mutacao.get("sma_slow", 21)) + (v_idx - 5),
-                    "justificativa": justificativa,
-                    "reinvestment_ceiling": 150000.0, # Permite juros compostos reais até 10x
-                    "leverage": float(mutacao.get("leverage", 2.0)) # Adiciona alavancagem realista de B3
-                })
+                # Injeção de Grid e Governança nos nós específicos do Blueprint
+                rules["SaidaPro"]["tp_pct"] = tp_grid
+                rules["SaidaPro"]["sl_pct"] = sl_grid
                 
-                # Executa o backtest algorítmico 100% vetorizado (Pandas TA proxy)
-                var_real_trades = backtest._simulate_trades(df, rules)
+                # Adiciona variação a SinaisPro se for cruzamento básico para diversidade
+                base_sma_fast = int(rules["SinaisPro"].get("sma_fast", 9))
+                base_sma_slow = int(rules["SinaisPro"].get("sma_slow", 21))
+                rules["SinaisPro"]["sma_fast"] = max(2, base_sma_fast + (v_idx - 5))
+                rules["SinaisPro"]["sma_slow"] = max(5, base_sma_slow + (v_idx - 5))
+                
+                rules["RiscoPro"]["reinvestment_ceiling"] = 150000.0
+                if "leverage" not in rules["RiscoPro"]:
+                    rules["RiscoPro"]["leverage"] = 2.0
+                    
+                rules["justificativa"] = justificativa
+                
+                # Executa o backtest algorítmico 100% aderente ao Blueprint
+                var_real_trades = backtest._execute_backtest_pipeline(df, rules)
                 trades_pnl_brl = [float(t["pnl_brl"]) for t in var_real_trades]
                 
                 profit = 0
