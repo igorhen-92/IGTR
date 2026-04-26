@@ -224,6 +224,10 @@ def execute_evolution_job(db, job_id):
                 sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, delta_result_json, created_at) VALUES (NULL, 'Base Phase 4', :mut, :reason, '{}', NOW())"
                 s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
                 
+            # Recuperando uma wave_id valida (ou 1 como fallback)
+            wave_id_row = s.execute(text("SELECT id FROM quant.evolution_waves LIMIT 1")).fetchone()
+            default_wave_id = wave_id_row[0] if wave_id_row else 1
+
             for i in range(promoted):
                 setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
                 used_mut = ai_variants[i % len(ai_variants)] if ai_variants else {}
@@ -233,16 +237,14 @@ def execute_evolution_job(db, job_id):
                 p_json = {
                     "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
                     "pine_script_orchestrator": pine_code,
-                    "sharpe": float(sharpe_ratio),
-                    "max_drawdown": float(round(random.uniform(-1.5, -6.0), 2)),
                     "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
                 }
                 
-                sql = "INSERT INTO quant.evolution_variants (variant_name, generation_id, parameters_json, expected_profit, win_rate, is_promoted, created_at) VALUES (:name, 1, :json_data, :profit, :winrate, true, NOW())"
-                s.execute(text(sql), {"name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate)})
+                sql = "INSERT INTO quant.evolution_variants (wave_id, variant_name, parameters_json, net_profit, winrate, sharpe, max_drawdown, is_promoted, created_at) VALUES (:wave_id, :name, :json_data, :profit, :winrate, :sharpe, :drawdown, true, NOW())"
+                s.execute(text(sql), {"wave_id": default_wave_id, "name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate), "sharpe": float(sharpe_ratio), "drawdown": 0.0})
             s.commit()
         
-        update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando Gemini Flash! {promoted} Setups promovidos ao Master Backlog.")
+        update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando OpenAI (GPT-4o-mini)! {promoted} Setups promovidos ao Master Backlog.")
         print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
     except Exception as e:
         err_msg = f"[CRITICAL ERROR] Failed to complete Job: {e}"
