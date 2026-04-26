@@ -2004,4 +2004,4 @@ async def render_cockpit_v2(request: Request):
     """
     Novo Dashboard V2 (Parallel Route).
     """
-    return templates.TemplateResponse("cockpit_v2.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="cockpit_v2.html")
