@@ -77,13 +77,16 @@ class BacktestExecutionEngine:
         
         df_calc = df.copy()
         
-        sinais = rules.get("SinaisPro", {})
-        contexto = rules.get("ContextoPro", {})
-        qualidade = rules.get("QualidadePro", {})
-        risco = rules.get("RiscoPro", {})
-        saida = rules.get("SaidaPro", {})
+        # --- ETAPA 1: AdaptadorMercadoPro ---
+        # Filtros e proxies do ativo sendo processado.
+        adaptador = rules.get("AdaptadorMercadoPro", {})
         
-        # --- ETAPA 1: SinaisPro (Gatilho Base) ---
+        # --- ETAPA 2: PerfilEstrategiaPro ---
+        # Lock de Timeframe e horizonte de avaliação.
+        perfil = rules.get("PerfilEstrategiaPro", {})
+        
+        # --- ETAPA 3: SinaisPro (Gatilho Base) ---
+        sinais = rules.get("SinaisPro", {})
         sma_fast_p = max(2, int(sinais.get("sma_fast", 9)))
         sma_slow_p = max(5, int(sinais.get("sma_slow", 21)))
         df_calc["sma_fast"] = df_calc.ta.sma(length=sma_fast_p)
@@ -96,7 +99,16 @@ class BacktestExecutionEngine:
             df_calc["rsi"] = df_calc.ta.rsi(length=rsi_p)
             signal_base = np.where((signal_base == 1) & (df_calc["rsi"] > 50), 1, -1)
             
-        # --- ETAPA 2: ContextoPro (Filtros de Regime Macro/Volatilidade) ---
+        # --- ETAPA 4: MacroContextoPro ---
+        macro_contexto = rules.get("MacroContextoPro", {})
+        # Filtros amplos de regime podem ser acoplados aqui
+        
+        # --- ETAPA 5: ContextoGrupoPro ---
+        grupo_contexto = rules.get("ContextoGrupoPro", {})
+        # Filtros setorizados (passthrough na versão base do motor python)
+        
+        # --- ETAPA 6: ContextoPro (Filtros de Regime Local/Volatilidade) ---
+        contexto = rules.get("ContextoPro", {})
         if "bollinger" in contexto:
             bb = df_calc.ta.bbands(length=20)
             if bb is not None and not bb.empty:
@@ -105,33 +117,46 @@ class BacktestExecutionEngine:
                 bb_filter = np.where(df_calc["close"] > df_calc[bb_lower_col], 1, -1)
                 signal_base = np.where((signal_base == 1) & (bb_filter == 1), 1, -1)
 
-        # --- ETAPA 3: QualidadePro (Ex: Confirmação de Volume/Força) ---
+        # --- ETAPA 7: QualidadePro (Confirmação de Força) ---
+        qualidade = rules.get("QualidadePro", {})
         if "min_volume_mult" in qualidade:
             vol_mult = float(qualidade["min_volume_mult"])
             df_calc["vol_sma"] = df_calc.ta.sma(close=df_calc["volume"], length=20)
             vol_filter = np.where(df_calc["volume"] > (df_calc["vol_sma"] * vol_mult), 1, -1)
             signal_base = np.where((signal_base == 1) & (vol_filter == 1), 1, -1)
 
+        # --- ETAPA 8: AvaliacaoPro (Scoring Final do Sinal) ---
+        avaliacao = rules.get("AvaliacaoPro", {})
         df_calc["signal"] = signal_base
         df_calc["signal_shift"] = df_calc["signal"].shift(1)
         df_calc["crossover"] = np.where((df_calc["signal"] == 1) & (df_calc["signal_shift"] == -1), 1, 0)
+        
+        # --- ETAPA 9: PoliticaRiscoPro (Alavancagem e Limites) ---
+        risco = rules.get("PoliticaRiscoPro", {})
+        initial_capital = float(risco.get("initial_capital", 15000.0))
+        reinvestment_ceiling = float(risco.get("reinvestment_ceiling", 150000.0))
+        leverage = float(risco.get("leverage", 1.0))
+        current_capital = initial_capital
+        
+        # --- ETAPA 10: PoliticaParametrosPro ---
+        parametros = rules.get("PoliticaParametrosPro", {})
+        
+        # --- ETAPA 11: ExecucaoPro (Mecânica Real de Boleta) ---
+        execucao = rules.get("ExecucaoPro", {})
+        slippage_bps = float(execucao.get("slippage_bps", 0.0003))
+        
+        # --- ETAPA 12: SaidasPro (TP, SL, Trailing) ---
+        saida = rules.get("SaidasPro", {})
+        tp_pct = float(saida.get("tp_pct", 0.05))
+        sl_pct = float(saida.get("sl_pct", 0.03))
+        
+        # --- ETAPA 13: RegistrosPro (Auditoria do Trade) ---
+        registros = rules.get("RegistrosPro", {})
         
         trades = []
         in_position = False
         entry_price = 0.0
         entry_time = None
-        
-        # --- ETAPA 4: SaidaPro (Alvos e Stops) ---
-        tp_pct = float(saida.get("tp_pct", 0.05))
-        sl_pct = float(saida.get("sl_pct", 0.03))
-        
-        # --- ETAPA 5: RiscoPro (Alavancagem Institucional e Capital) ---
-        initial_capital = float(risco.get("initial_capital", 15000.0))
-        reinvestment_ceiling = float(risco.get("reinvestment_ceiling", 150000.0))
-        leverage = float(risco.get("leverage", 1.0))
-        
-        current_capital = initial_capital
-        slippage_bps = 0.0003 
         
         close_idx = df_calc.columns.get_loc("close") + 1
         cross_idx = df_calc.columns.get_loc("crossover") + 1
@@ -165,4 +190,7 @@ class BacktestExecutionEngine:
                     })
                     in_position = False
                     
+        # ETAPA 14: Labs (Pós-processamento de métricas via compilador externo)
+        # ETAPA 15: PublicacaoPro (Mapeada pelo Evolution Worker)
+        
         return trades

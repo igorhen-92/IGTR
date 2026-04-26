@@ -239,15 +239,25 @@ class EvolutionWorker:
                 # Respeito total ao Blueprint Institucional: NENHUM achatamento de variáveis (flattening).
                 # O motor Python será forçado a ler as chaves reais da arquitetura.
                 rules = {
+                    "AdaptadorMercadoPro": mutacao.get("AdaptadorMercadoPro", {}),
+                    "PerfilEstrategiaPro": mutacao.get("PerfilEstrategiaPro", {}),
                     "SinaisPro": mutacao.get("SinaisPro", {}),
+                    "MacroContextoPro": mutacao.get("MacroContextoPro", {}),
+                    "ContextoGrupoPro": mutacao.get("ContextoGrupoPro", {}),
                     "ContextoPro": mutacao.get("ContextoPro", {}),
                     "QualidadePro": mutacao.get("QualidadePro", {}),
-                    "RiscoPro": mutacao.get("RiscoPro", {}),
-                    "SaidaPro": mutacao.get("SaidaPro", {})
+                    "AvaliacaoPro": mutacao.get("AvaliacaoPro", {}),
+                    "PoliticaRiscoPro": mutacao.get("PoliticaRiscoPro", {}),
+                    "PoliticaParametrosPro": mutacao.get("PoliticaParametrosPro", {}),
+                    "ExecucaoPro": mutacao.get("ExecucaoPro", {}),
+                    "SaidasPro": mutacao.get("SaidasPro", {}),
+                    "RegistrosPro": mutacao.get("RegistrosPro", {}),
+                    "Labs": mutacao.get("Labs", {}),
+                    "PublicacaoPro": mutacao.get("PublicacaoPro", {})
                 }
                 
-                base_tp = float(rules["SaidaPro"].get("tp_pct", 0.05))
-                base_sl = float(rules["SaidaPro"].get("sl_pct", 0.03))
+                base_tp = float(rules["SaidasPro"].get("tp_pct", 0.05))
+                base_sl = float(rules["SaidasPro"].get("sl_pct", 0.03))
                 justificativa = parsed_ai.get("justificativa", "Evolução Real VCORE")
                 
                 # Step de grade para gerar diversidade real algorítmica:
@@ -255,8 +265,8 @@ class EvolutionWorker:
                 sl_grid = base_sl * (0.8 + (v_idx * 0.04))
                 
                 # Injeção de Grid e Governança nos nós específicos do Blueprint
-                rules["SaidaPro"]["tp_pct"] = tp_grid
-                rules["SaidaPro"]["sl_pct"] = sl_grid
+                rules["SaidasPro"]["tp_pct"] = tp_grid
+                rules["SaidasPro"]["sl_pct"] = sl_grid
                 
                 # Adiciona variação a SinaisPro se for cruzamento básico para diversidade
                 base_sma_fast = int(rules["SinaisPro"].get("sma_fast", 9))
@@ -264,9 +274,9 @@ class EvolutionWorker:
                 rules["SinaisPro"]["sma_fast"] = max(2, base_sma_fast + (v_idx - 5))
                 rules["SinaisPro"]["sma_slow"] = max(5, base_sma_slow + (v_idx - 5))
                 
-                rules["RiscoPro"]["reinvestment_ceiling"] = 150000.0
-                if "leverage" not in rules["RiscoPro"]:
-                    rules["RiscoPro"]["leverage"] = 2.0
+                rules["PoliticaRiscoPro"]["reinvestment_ceiling"] = 150000.0
+                if "leverage" not in rules["PoliticaRiscoPro"]:
+                    rules["PoliticaRiscoPro"]["leverage"] = 2.0
                     
                 rules["justificativa"] = justificativa
                 
