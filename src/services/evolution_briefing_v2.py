@@ -77,7 +77,9 @@ class EvolutionBriefingServiceV2:
         briefing += "14. Labs: (Atribuição passiva - o VCORE aplicará Robustez/Overfit nesta camada).\n"
         briefing += "15. PublicacaoPro: (Atribuição passiva - Registro final pós-auditoria).\n"
         briefing += "ATENÇÃO: Toda mutação proposta nessas chaves deve conter parâmetros que possam ser convertidos pelo VCORE em kwargs de simulação vetorial.\n"
-        briefing += "O JSON de saída deve ser o verdadeiro espelho da Arquitetura Modular de 15 passos.\n"
+        briefing += "MANDATO DE CÓDIGO FONTE (PINE SCRIPT): Além das 15 chaves JSON com os parâmetros matemáticos, você deve OBRIGATORIAMENTE gerar uma 16ª chave raiz chamada 'pine_script_orchestrator'.\n"
+        briefing += "Dentro de 'pine_script_orchestrator', você deve escrever o CÓDIGO-FONTE REAL EM PINE SCRIPT (v5) que orquestra a integração entre todas as bibliotecas citadas para este setup específico. O código deve importar as bibliotecas e acionar a entrada e saída.\n"
+        briefing += "O JSON de saída deve ser o verdadeiro espelho da Arquitetura Modular de 15 passos + o código orquestrador Pine.\n"
         
         return briefing
 
