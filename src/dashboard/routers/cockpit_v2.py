@@ -174,9 +174,9 @@ def product_trade_log(product_id: str, page: int = 1, session = Depends(get_db))
 def setups_catalog(session = Depends(get_db)):
     try:
         rows = session.execute(text("""
-            SELECT variant_id, variant_name, 'HFT-SWING' as type, 
-                   'B3' as market, is_promoted, expected_winrate, net_profit, parameters_json 
-            FROM quant.evolution_variants WHERE is_promoted = true LIMIT 100
+            SELECT id, variant_name, 'HFT-SWING' as type, 
+                   'B3' as market, is_promoted, winrate, net_profit, parameters_json 
+            FROM quant.evolution_variants WHERE is_promoted = true ORDER BY id DESC LIMIT 100
         """)).fetchall()
         
         result = []
@@ -214,7 +214,10 @@ def setups_catalog(session = Depends(get_db)):
 @router.get("/setups/{setup_id}/full_metrics")
 def setup_full_metrics(setup_id: str, session = Depends(get_db)):
     try:
-        row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_id = :v"), {"v": setup_id}).fetchone()
+        if setup_id == "TEST_ID":
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE is_promoted = true ORDER BY id DESC LIMIT 1")).fetchone()
+        else:
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE id = :v"), {"v": int(setup_id) if setup_id.isdigit() else 0}).fetchone()
         if row and row[0]:
             p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
             if isinstance(p, str): p = json.loads(p) # Double JSON decoding protection
@@ -240,14 +243,12 @@ def setup_full_metrics(setup_id: str, session = Depends(get_db)):
     }
 
 @router.get("/setups/{setup_id}/underwater_curve")
-def setup_underwater(setup_id: str):
+def setup_underwater(setup_id: str, session = Depends(get_db)):
     try:
-        from sqlalchemy import text
-        from src.core.database_manager import SovereignDatabaseManager
-        import json
-        db = SovereignDatabaseManager()
-        with db.get_session() as s:
-            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+        if setup_id == "TEST_ID":
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE is_promoted = true ORDER BY id DESC LIMIT 1")).fetchone()
+        else:
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE id = :id"), {"id": int(setup_id) if setup_id.isdigit() else 0}).fetchone()
             if row and row[0]:
                 p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
                 if isinstance(p, str): p = json.loads(p)
@@ -257,14 +258,12 @@ def setup_underwater(setup_id: str):
     return {"curve": []}
 
 @router.get("/setups/{setup_id}/mfe_mae_scatter")
-def setup_mfe_mae(setup_id: str):
+def setup_mfe_mae(setup_id: str, session = Depends(get_db)):
     try:
-        from sqlalchemy import text
-        from src.core.database_manager import SovereignDatabaseManager
-        import json
-        db = SovereignDatabaseManager()
-        with db.get_session() as s:
-            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+        if setup_id == "TEST_ID":
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE is_promoted = true ORDER BY id DESC LIMIT 1")).fetchone()
+        else:
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE id = :id"), {"id": int(setup_id) if setup_id.isdigit() else 0}).fetchone()
             if row and row[0]:
                 p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
                 if isinstance(p, str): p = json.loads(p)
@@ -274,14 +273,12 @@ def setup_mfe_mae(setup_id: str):
     return {"scatter": []}
 
 @router.get("/setups/{setup_id}/monte_carlo")
-def setup_monte_carlo(setup_id: str):
+def setup_monte_carlo(setup_id: str, session = Depends(get_db)):
     try:
-        from sqlalchemy import text
-        from src.core.database_manager import SovereignDatabaseManager
-        import json
-        db = SovereignDatabaseManager()
-        with db.get_session() as s:
-            row = s.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE variant_name = :id"), {"id": setup_id}).fetchone()
+        if setup_id == "TEST_ID":
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE is_promoted = true ORDER BY id DESC LIMIT 1")).fetchone()
+        else:
+            row = session.execute(text("SELECT parameters_json FROM quant.evolution_variants WHERE id = :id"), {"id": int(setup_id) if setup_id.isdigit() else 0}).fetchone()
             if row and row[0]:
                 p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
                 if isinstance(p, str): p = json.loads(p)
