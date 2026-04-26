@@ -5,6 +5,11 @@ import json
 import random
 import time
 from datetime import datetime
+
+# GUARANTEE: Headless execution to prevent GUI popups
+import matplotlib
+matplotlib.use('Agg')
+
 import pandas as pd
 from sqlalchemy import text
 
@@ -359,7 +364,7 @@ class EvolutionWorker:
                         writer.writerow(["ativo", "fase", "variante", "metricas", "decisao", "justificativa"])
                     writer.writerow([
                         asset, phase, f"V{v_idx}", 
-                        f"Sharpe:{sharpe:.2f}, WR:{win_rate:.1f}%, PnL:{pnl_anual:.0f}", 
+                        f"Sharpe:{sharpe:.2f}, WR:{win_rate:.1f}%, PnL:{profit:.0f}", 
                         "PROMOTED" if is_safe else "REJECTED", 
                         "PASS" if is_safe else fail_reason_str
                     ])
@@ -450,18 +455,27 @@ def run_continuous_queue():
     print("="*60)
     print(f"  IGTR V-CORE EVOLUTION WORKER")
     print(f"  Hardware Detect: {cores} Threads | Auditory Node: ACTIVE")
+    print("  Mode: HEADLESS | Auto-Healing: ENABLED")
     print("="*60)
     
     worker = EvolutionWorker()
+    from src.core.watchdog import IGTRWatchdog
+    watchdog = IGTRWatchdog(db_manager=worker.db_manager)
+    
     while True:
         try:
+            # Self-Healing Routine: clear zombie locks
+            killed = watchdog.hunt_stale_locks(max_minutes_allowed=60)
+            if killed > 0:
+                print(f"[{datetime.now()}] [WATCHDOG] Healed {killed} zombie locks before processing.")
+                
             job_node = worker.poll_for_next_asset()
             if job_node:
                 worker.process_asset(job_node)
             else:
-                time.sleep(30)
+                time.sleep(10)
         except Exception as e:
-            print(f"[{datetime.now()}] [CRITICAL] Loop Crash: {e}. Acionando TradingCouncil para Interceptação (Auto-healing)...")
+            print(f"[{datetime.now()}] [FATAL QUEUE ERROR] Worker survived crash: {e}")
             try:
                 from src.core.trading_council_engine import TradingCouncilEngine
                 action = TradingCouncilEngine.intercept_error(str(e), {"worker_state": "CRASHED"})

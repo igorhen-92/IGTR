@@ -64,15 +64,16 @@ def trigger_raw_job():
         
     print(f"[OK] SQL BRUTO EXECUTADO E PERSISTIDO.")
     print(f"| Scope: {len(ativos)} Ativos, 10 Variacoes, 4 Fases")
+    import subprocess
     print("\n>>> Disparando o Node de Processamento Pesado Local Antigravity em Background...\n")
     
-    # Job de slave desabilitado temporariamente até finalização do blueprint unificado
-    # subprocess.Popen(
-    #     [sys.executable, "src/workers/evolution_slave.py"],
-    #     env=dict(os.environ, PYTHONPATH="."),
-    #     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-    # )
-    print("[INFO] Trabalhador assíncrono (slave) desabilitado no momento. Nenhuma pop-up ou background job será criado.")
+    # Processo invisível, resiliente e blindado contra pop-ups.
+    subprocess.Popen(
+        [sys.executable, "src/workers/evolution_worker.py"],
+        env=dict(os.environ, PYTHONPATH="."),
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+    )
+    print("[INFO] Trabalhador assíncrono habilitado (Headless/No-Window). O progresso será espelhado no Dashboard V7.")
     
 if __name__ == "__main__":
     trigger_raw_job()
