@@ -579,8 +579,8 @@ async function loadMutations() {
 async function loadDossier() {
     const data = await safeFetch('/api/v2/evolution/jobs/MOCK/ai_dossier');
     if(!data) return;
-    // Server returns HTML directly because we rendered Markdown on the backend!
-    document.getElementById('ai-dossier-content').innerHTML = data;
+    // Server returns HTML wrapped in JSON
+    document.getElementById('ai-dossier-content').innerHTML = data.html || data;
 }
 
 
