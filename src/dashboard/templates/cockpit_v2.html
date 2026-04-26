@@ -356,38 +356,84 @@
                                     <th class="px-4 py-3 text-right">Ações</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr class="border-b border-gray-800 hover:bg-gray-800/50">
-                                    <td class="px-4 py-3 font-medium text-blue-300">Swing Trade B3 15K</td>
-                                    <td class="px-4 py-3 text-gray-400 font-mono">R$ 15.000,00</td>
-                                    <td class="px-4 py-3 text-right">
-                                        <button class="text-xs text-blue-400 hover:text-blue-300 mr-2">Editar</button>
-                                        <button class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
-                                    </td>
-                                </tr>
+                            <tbody id="products-table-body">
+                                <!-- Populated via JS -->
+                                <tr><td colspan="4" class="text-center p-4 text-gray-500 text-sm">Carregando produtos institucionais...</td></tr>
                             </tbody>
                         </table>
                     </div>
                     
-                    <h3 class="text-lg text-emerald-400 font-bold mt-8 mb-4 border-b border-gray-700 pb-2">Cadastrar Novo Produto</h3>
-                    <form class="space-y-4" onsubmit="event.preventDefault(); alert('Produto Salvo com Sucesso.');">
-                        <div>
-                            <label class="block text-sm text-gray-400 mb-1">Nome do Produto</label>
-                            <input type="text" placeholder="Ex: Mini Índice HFT" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-gray-200">
-                        </div>
-                        <div class="grid grid-cols-2 gap-4">
+                    <h3 class="text-lg text-emerald-400 font-bold mt-8 mb-4 border-b border-gray-700 pb-2">Cadastrar Novo Produto (Blueprint)</h3>
+                    <form id="product-registration-form" class="space-y-6">
+                        
+                        <!-- 1. Identidade e Escopo -->
+                        <div class="bg-gray-800/30 p-4 rounded border border-gray-700/50 space-y-4">
+                            <h4 class="text-xs text-emerald-500 font-bold uppercase tracking-wider mb-2">1. Identidade e Escopo</h4>
                             <div>
-                                <label class="block text-sm text-gray-400 mb-1">Capital Inicial (R$)</label>
-                                <input type="number" placeholder="25000" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-gray-200">
+                                <label class="block text-xs text-gray-400 mb-1">Nome Institucional do Produto</label>
+                                <input id="prod-name" type="text" placeholder="Ex: Macro FX HFT" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Mercado (Bolsa)</label>
+                                    <select id="prod-market" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200"><option value="B3">B3 (Brasil)</option><option value="Cripto">Crypto (Binance)</option><option value="Forex">Forex</option></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Tipo Sanguíneo (Trade Type)</label>
+                                    <select id="prod-type" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200"><option value="Swing">Swing Trade</option><option value="DayTrade">Day Trade</option><option value="HFT">HFT / Market Making</option></select>
+                                </div>
                             </div>
                             <div>
-                                <label class="block text-sm text-gray-400 mb-1">Mercado</label>
-                                <select class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-gray-200"><option>B3</option><option>Cripto</option></select>
+                                <label class="block text-xs text-gray-400 mb-1">Cesta Genética (Ativos Permitidos separados por vírgula)</label>
+                                <input id="prod-assets" type="text" placeholder="Ex: WIN, WDO, PETR4, VALE3, ITUB4" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
                             </div>
                         </div>
-                        <div class="pt-4">
-                            <button type="submit" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded transition-colors">
-                                Salvar Produto
+
+                        <!-- 2. Matemática e Política de Margem -->
+                        <div class="bg-gray-800/30 p-4 rounded border border-gray-700/50 space-y-4">
+                            <h4 class="text-xs text-emerald-500 font-bold uppercase tracking-wider mb-2">2. Política de Risco e Margem</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Capital Inicial (Base)</label>
+                                    <input id="prod-capital" type="number" min="100" value="15000" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Teto de Posições (Simultâneas)</label>
+                                    <input id="prod-positions" type="number" min="1" value="5" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Alavancagem Máxima permitida</label>
+                                    <select id="prod-leverage" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono"><option value="1">1x (Apenas Saldo)</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x (Agressivo)</option></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Política de Reinvestimento</label>
+                                    <select id="prod-reinvestment" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200"><option value="Fixa">Lote Fixo (Sem Compostos)</option><option value="Composta">Juros Compostos</option><option value="Soros">Ciclo de Soros (Alto Risco)</option></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Hard Reality Gate -->
+                        <div class="bg-gray-800/30 p-4 rounded border border-gray-700/50 space-y-4">
+                            <h4 class="text-xs text-rose-500 font-bold uppercase tracking-wider mb-2">3. Travas do Hard Reality Gate (HPC)</h4>
+                            <div class="grid grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Target Sharpe (Min)</label>
+                                    <input id="prod-target-sharpe" type="number" step="0.1" value="1.5" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Target Winrate (%)</label>
+                                    <input id="prod-target-winrate" type="number" step="1" value="60" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Max Drawdown (%)</label>
+                                    <input id="prod-target-dd" type="number" step="1" value="15" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded transition-colors shadow-lg shadow-emerald-900/20">
+                                Gravar Parâmetros e Criar Produto
                             </button>
                         </div>
                     </form>
@@ -483,6 +529,7 @@
             if(pilar === 'pilar3') initPilar3();
             if(pilar === 'pilar4') initPilar4();
             if(pilar === 'pilar5') initPilar5();
+            if(pilar === 'pilar6') initPilar6();
         }
     </script>
 </body>

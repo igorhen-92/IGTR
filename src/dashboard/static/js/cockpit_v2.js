@@ -616,3 +616,103 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// =====================================
+// PILAR 6: HUB DE PRODUTOS
+// =====================================
+
+async function initPilar6() {
+    loadProducts();
+}
+
+async function loadProducts() {
+    const data = await safeFetch('/api/v4/products');
+    const tbody = document.getElementById('products-table-body');
+    if(!tbody) return;
+    
+    if(!data || !data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-gray-500 text-sm">Nenhum produto cadastrado.</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = '';
+    data.data.forEach(p => {
+        // Tenta extrair a cesta de ativos e a politica dos sub_parametros
+        const sp = p.sub_parameters || {};
+        const assetsCount = (sp.basket || []).length;
+        const targetSharpe = sp.target_sharpe || 1.5;
+        
+        tbody.innerHTML += `
+            <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                <td class="px-4 py-3">
+                    <div class="font-medium text-blue-300">${p.type_name}</div>
+                    <div class="text-[10px] text-gray-500">${p.trade_type} | ${p.exchange} | Teto: ${sp.max_positions || 5} | Sharpe: ${targetSharpe}</div>
+                </td>
+                <td class="px-4 py-3 text-gray-400 font-mono">${fm.format(p.initial_capital)}</td>
+                <td class="px-4 py-3 text-emerald-400 font-mono text-xs">${assetsCount} Ativos</td>
+                <td class="px-4 py-3 text-right">
+                    <button class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const pForm = document.getElementById('product-registration-form');
+    if(pForm) {
+        pForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Raw Assets string to Array
+            const rawAssets = document.getElementById('prod-assets').value;
+            const assetList = rawAssets.split(',').map(a => a.trim().toUpperCase()).filter(a => a.length > 0);
+            
+            const payload = {
+                type_name: document.getElementById('prod-name').value,
+                product: document.getElementById('prod-name').value.replace(/[^A-Z0-9]/ig, "_").toUpperCase(),
+                trade_type: document.getElementById('prod-type').value,
+                exchange: document.getElementById('prod-market').value,
+                initial_capital: parseFloat(document.getElementById('prod-capital').value),
+                sub_parameters: {
+                    max_positions: parseInt(document.getElementById('prod-positions').value),
+                    leverage: parseInt(document.getElementById('prod-leverage').value),
+                    reinvestment_policy: document.getElementById('prod-reinvestment').value,
+                    target_sharpe: parseFloat(document.getElementById('prod-target-sharpe').value),
+                    target_winrate: parseFloat(document.getElementById('prod-target-winrate').value),
+                    target_dd: parseFloat(document.getElementById('prod-target-dd').value),
+                    basket: assetList
+                }
+            };
+            
+            try {
+                const r = await fetch('/api/v4/products', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                
+                if(r.ok) {
+                    alert("✅ Produto Institucional criado com sucesso!");
+                    pForm.reset();
+                    loadProducts();
+                    
+                    // Refresh selectors on other pages if they exist
+                    const evoReqProduct = document.getElementById('evo-req-product');
+                    if(evoReqProduct) {
+                        const opt = document.createElement('option');
+                        opt.value = payload.product;
+                        opt.innerText = payload.type_name;
+                        evoReqProduct.appendChild(opt);
+                    }
+                } else {
+                    const err = await r.json();
+                    alert("❌ Falha: " + (err.message || 'Erro no servidor'));
+                }
+            } catch(e) {
+                console.error(e);
+                alert("❌ Erro de conexão.");
+            }
+        });
+    }
+});
