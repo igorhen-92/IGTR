@@ -400,12 +400,21 @@ def evolution_status(session = Depends(get_db)):
         """)).fetchone()
         
         if row:
+            generated_val = row[3] or 0
+            
+            if generated_val == 0:
+                assets_val = 0
+            elif generated_val % 680 == 0:
+                assets_val = 68
+            else:
+                assets_val = (generated_val % 680) // 10
+                
             return {
                 "status": row[0],
                 "progress": row[1],
                 "phase": row[2],
-                "generated": row[3],
-                "assets": min(68, int(row[3] / 40)) if row[3] else 0,
+                "generated": generated_val,
+                "assets": assets_val,
                 "promoted": row[4],
                 "log": row[5] or "Aguardando worker local..."
             }
