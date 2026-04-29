@@ -257,12 +257,16 @@ class ReserveFunds(Base):
     total_reserve_post = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=get_now_brt)
 
+_global_engine = None
+_global_sessionmaker = None
+
 class SovereignDatabaseManager:
     """
     Gerenciador de Banco de Dados Institucional pronto para Cloud.
     PostgreSQL obrigatorio em producao. SQLite apenas para dev local.
     """
     def __init__(self):
+        global _global_engine, _global_sessionmaker
         raw_url = os.getenv("DATABASE_URL")
         
         # QA BYPASS FOR LOCAL SPILLOVER AUDITING
@@ -272,9 +276,9 @@ class SovereignDatabaseManager:
         # BLOQUEIO HARD REALITY GATE: SQLite NAO é permitido, nem em dev local. 
         if not raw_url:
             msg = (
-                "[FATAL] DATABASE_URL NAO CONFIGURADA.\n"
-                "  SQLite NAO e permitido.\n"
-                "  Configure DATABASE_URL no .env com postgresql://...\n"
+                "[FATAL] DATABASE_URL NAO CONFIGURADA.\\n"
+                "  SQLite NAO e permitido.\\n"
+                "  Configure DATABASE_URL no .env com postgresql://...\\n"
                 "  Status atual do Hard Reality Gate: NO-GO"
             )
             print(msg)
@@ -287,12 +291,16 @@ class SovereignDatabaseManager:
         if raw_url.startswith("postgres://"):
             raw_url = raw_url.replace("postgres://", "postgresql://", 1)
         self.db_url = raw_url
-        self.engine = create_engine(self.db_url)
-        self.Session = sessionmaker(bind=self.engine)
         
-        # Log de qual engine esta sendo usado
-        print("[DB] Engine: POSTGRES (persistente) [HARD REALITY GATE COMPLIANT]")
+        if _global_engine is None:
+            _global_engine = create_engine(self.db_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+            _global_sessionmaker = sessionmaker(bind=_global_engine)
+            print("[DB] Engine Singleton Initialized: POSTGRES (persistente)")
+            
+        self.engine = _global_engine
+        self.Session = _global_sessionmaker
         
+
         # Garantir criacao de TODAS as tabelas (incluindo novas)
         # Removido auto create_all no init para Blueprint 3.0. DDL via scripts diretos.
         # Base.metadata.create_all(self.engine)
