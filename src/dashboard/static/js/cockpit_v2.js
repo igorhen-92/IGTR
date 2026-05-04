@@ -661,12 +661,40 @@ async function loadProducts() {
 document.addEventListener('DOMContentLoaded', () => {
     const pForm = document.getElementById('product-registration-form');
     if(pForm) {
+        const basketSelect = document.getElementById('prod-basket');
+        const customInput = document.getElementById('prod-custom-assets');
+        if (basketSelect && customInput) {
+            basketSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'CUSTOM') {
+                    customInput.classList.remove('hidden');
+                    customInput.setAttribute('required', 'true');
+                } else {
+                    customInput.classList.add('hidden');
+                    customInput.removeAttribute('required');
+                }
+            });
+        }
+
         pForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            // Raw Assets string to Array
-            const rawAssets = document.getElementById('prod-assets').value;
-            const assetList = rawAssets.split(',').map(a => a.trim().toUpperCase()).filter(a => a.length > 0);
+            const BASKETS = {
+                "B3_68": ["VALE3.SA", "PETR4.SA", "ITUB4.SA", "BBDC4.SA", "B3SA3.SA", "ABEV3.SA", "WEGE3.SA", "RENT3.SA", "ELET3.SA", "BBAS3.SA", "RADL3.SA", "SUZB3.SA", "BPAC11.SA", "EQTL3.SA", "CSNA3.SA", "PRIO3.SA", "JBSS3.SA", "GGBR4.SA", "LREN3.SA", "RDOR3.SA", "HAPV3.SA", "RAIL3.SA", "VIVT3.SA", "SBSP3.SA", "CPLE6.SA", "CMIG4.SA", "TOTS3.SA", "KLBN11.SA", "ENEV3.SA", "EGIE3.SA", "CCRO3.SA", "VAMO3.SA", "ASAI3.SA", "CSAN3.SA", "BRFS3.SA", "ARZZ3.SA", "CYRE3.SA", "MULT3.SA", "TAEE11.SA", "CPFE3.SA", "CRFB3.SA", "SMTO3.SA", "EMBR3.SA", "YDUQ3.SA", "ALPA4.SA", "NTCO3.SA", "CVCB3.SA", "TIMS3.SA", "GOAU4.SA", "UGPA3.SA", "MGLU3.SA", "MRVE3.SA", "MRFG3.SA", "BEEF3.SA", "PCAR3.SA", "QUAL3.SA", "USIM5.SA", "BRAP4.SA", "SOMA3.SA", "DXCO3.SA", "AZUL4.SA", "GOLL4.SA", "PETZ3.SA", "CASH3.SA", "LWSA3.SA", "VIIA3.SA", "AMER3.SA", "CIEL3.SA"],
+                "B3_TOP_15": ["VALE3.SA", "PETR4.SA", "ITUB4.SA", "BBDC4.SA", "B3SA3.SA", "ABEV3.SA", "WEGE3.SA", "RENT3.SA", "ELET3.SA", "BBAS3.SA", "SUZB3.SA", "BPAC11.SA", "EQTL3.SA", "CSNA3.SA", "PRIO3.SA"],
+                "CRYPTO_TOP_10": ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT", "AVAXUSDT", "DOGEUSDT", "DOTUSDT", "MATICUSDT"],
+                "CRYPTO_NEW_100": ["PEPEUSDT", "SUIUSDT", "APTUSDT", "ARBUSDT", "OPUSDT", "SEIUSDT", "TIAUSDT", "MANTAUSDT", "ALTUSDT", "JUPUSDT"],
+                "NASDAQ_TOP_20": ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA", "AVGO", "PEP", "COST", "CSCO", "TMUS", "ADBE", "TXN", "CMCSA", "AMD", "NFLX", "INTC", "AMGN", "HON"]
+            };
+
+            const basketType = document.getElementById('prod-basket').value;
+            let assetList = [];
+            
+            if (basketType === 'CUSTOM') {
+                const rawAssets = document.getElementById('prod-custom-assets').value;
+                assetList = rawAssets.split(',').map(a => a.trim().toUpperCase()).filter(a => a.length > 0);
+            } else {
+                assetList = BASKETS[basketType] || [];
+            }
             
             const payload = {
                 type_name: document.getElementById('prod-name').value,

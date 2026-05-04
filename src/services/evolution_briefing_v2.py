@@ -10,7 +10,7 @@ class EvolutionBriefingServiceV2:
     def __init__(self):
         self.version = "v2.0"
 
-    def compile_briefing(self, setup_id: str, asset: str, metrics: Dict[str, Any], historical_metadata: Dict[str, Any]) -> str:
+    def compile_briefing(self, setup_id: str, asset: str, metrics: Dict[str, Any], historical_metadata: Dict[str, Any], baseline_json: Dict[str, Any] = None) -> str:
         """
         Gera o documento de Briefing para envio à LLM.
         """
@@ -80,6 +80,11 @@ class EvolutionBriefingServiceV2:
         briefing += "MANDATO DE CÓDIGO FONTE (PINE SCRIPT): Além das 15 chaves JSON com os parâmetros matemáticos, você deve OBRIGATORIAMENTE gerar uma 16ª chave raiz chamada 'pine_script_orchestrator'.\n"
         briefing += "Dentro de 'pine_script_orchestrator', você deve escrever o CÓDIGO-FONTE REAL EM PINE SCRIPT (v5) que orquestra a integração entre todas as bibliotecas citadas para este setup específico. O código deve importar as bibliotecas e acionar a entrada e saída.\n"
         briefing += "O JSON de saída deve ser o verdadeiro espelho da Arquitetura Modular de 15 passos + o código orquestrador Pine.\n"
+        
+        if baseline_json:
+            briefing += "\n## ESTRUTURA ATUAL / BASELINE JSON\n"
+            briefing += "Abaixo está a arquitetura atual exata que gerou as métricas informadas. Você DEVE retornar esta mesma estrutura, modificando apenas 1 ou 2 valores numéricos nos nós pertinentes para corrigir as fraquezas.\n"
+            briefing += f"```json\n{json.dumps(baseline_json, indent=2)}\n```\n"
         
         return briefing
 

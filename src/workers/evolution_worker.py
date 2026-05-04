@@ -186,10 +186,50 @@ class EvolutionWorker:
                 if res: fails = [r[0] for r in res]
             except: pass
 
+        INSTITUTIONAL_BASELINE = {
+            "AdaptadorMercadoPro": { "asset_class": "STOCK", "exchange": "B3" },
+            "PerfilEstrategiaPro": { "horizon": "SWING", "bias": "TREND_FOLLOWING" },
+            "SinaisPro": { "sma_fast": 9, "sma_slow": 21, "rsi_period": 14 },
+            "MacroContextoPro": { "global_trend_filter": "IBOV_SMA_200" },
+            "ContextoGrupoPro": { "sector_relative_strength_period": 20 },
+            "ContextoPro": { "bollinger": True },
+            "QualidadePro": { "min_volume_mult": 1.5 },
+            "AvaliacaoPro": { "minimum_score_to_enter": 75 },
+            "PoliticaRiscoPro": { "initial_capital": 15000.0, "leverage": 1.0 },
+            "PoliticaParametrosPro": { "allow_overnight": True },
+            "ExecucaoPro": { "slippage_bps": 0.0003 },
+            "SaidasPro": { "tp_pct": 0.05, "sl_pct": 0.03 },
+            "RegistrosPro": { "audit_level": "FULL" },
+            "Labs": { "monte_carlo_iterations": 10000 },
+            "PublicacaoPro": { "target_platform": "TELEGRAM_V4" }
+        }
+
+        print(f"[{datetime.now()}] [WORKER] Executando Backtest Zero (Baseline) para {asset}...")
+        base_trades = backtest._execute_backtest_pipeline(df, INSTITUTIONAL_BASELINE)
+        baseline_metrics = {}
+        if base_trades:
+            m120 = Metrics120Engine.compute_all(base_trades)
+            baseline_metrics = {
+                "sharpe": m120.get("risk", {}).get("sharpe_ratio", 0),
+                "profit_factor": m120.get("performance", {}).get("profit_factor", 0),
+                "win_rate": m120.get("performance", {}).get("win_rate_pct", 0) / 100.0,
+                "dsr": m120.get("risk", {}).get("dsr", 0),
+                "risk_of_ruin": m120.get("risk", {}).get("risk_of_ruin_pct", 0),
+                "cpcv_stability": m120.get("overfitting_governance", {}).get("cpcv_stability_score", 0.9),
+                "entry_eff": m120.get("performance", {}).get("entry_efficiency", 0.6),
+                "exit_eff": m120.get("performance", {}).get("exit_efficiency", 0.6),
+                "deg_isoos": m120.get("overfitting_governance", {}).get("is_oos_degradation_pct", 0) / 100.0,
+                "max_drawdown": m120.get("risk", {}).get("max_drawdown_pct", 0) / 100.0
+            }
+            print(f"[{datetime.now()}] [WORKER] Baseline Metrics {asset}: Sharpe {baseline_metrics.get('sharpe', 0):.2f}, WR {baseline_metrics.get('win_rate', 0)*100:.1f}%")
+        else:
+            print(f"[{datetime.now()}] [WORKER] Baseline gerou 0 trades. IA tera que resgatar a arquitetura do zero.")
+
         phase_learnings = {
-            "best_sharpe": -999,
-            "best_variant_metrics": {},
-            "best_variant_params": {}
+            "best_sharpe": baseline_metrics.get('sharpe', -999),
+            "best_variant_metrics": baseline_metrics,
+            "best_variant_params": INSTITUTIONAL_BASELINE,
+            "last_council": "NONE"
         }
 
         phases_to_run = job_dict.get("phases_to_run", 4)
@@ -216,7 +256,11 @@ class EvolutionWorker:
                 "council_feedback_fase_anterior": phase_learnings.get("last_council", "NONE"),
                 "regras_produto": {"capital": 15000, "limites": "max_drawdown_20pct", "reinvestimento": True}
             }
-            briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, {}, contextual_data)
+            
+            current_baseline_params = phase_learnings.get("best_variant_params", INSTITUTIONAL_BASELINE)
+            current_baseline_metrics = phase_learnings.get("best_variant_metrics", baseline_metrics)
+            
+            briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, current_baseline_metrics, contextual_data, baseline_json=current_baseline_params)
             
             try:
                 # [DASHBOARD HPC] Status Update

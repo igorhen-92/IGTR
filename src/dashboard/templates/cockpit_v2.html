@@ -384,8 +384,17 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs text-gray-400 mb-1">Cesta Genética (Ativos Permitidos separados por vírgula)</label>
-                                <input id="prod-assets" type="text" placeholder="Ex: WIN, WDO, PETR4, VALE3, ITUB4" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
+                                <label class="block text-xs text-gray-400 mb-1">Cesta Genética (Pacote Institucional)</label>
+                                <select id="prod-basket" required class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 mb-2">
+                                    <option value="" disabled selected>Selecione um pacote...</option>
+                                    <option value="B3_68">B3 68 Ativos (Contrato VCORE)</option>
+                                    <option value="B3_TOP_15">B3 Top 15 (Swing Trade)</option>
+                                    <option value="CRYPTO_TOP_10">Crypto Top 10 (Binance)</option>
+                                    <option value="CRYPTO_NEW_100">Crypto Novas 100</option>
+                                    <option value="NASDAQ_TOP_20">Nasdaq Top 20</option>
+                                    <option value="CUSTOM">Customizado (Digitar Manualmente)</option>
+                                </select>
+                                <input id="prod-custom-assets" type="text" placeholder="Ex: WIN, WDO, PETR4, VALE3, ITUB4" class="hidden w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 font-mono">
                             </div>
                         </div>
 
