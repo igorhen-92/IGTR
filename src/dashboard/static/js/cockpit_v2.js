@@ -651,7 +651,7 @@ async function loadProducts() {
                 <td class="px-4 py-3 text-gray-400 font-mono">${fm.format(p.initial_capital)}</td>
                 <td class="px-4 py-3 text-emerald-400 font-mono text-xs">${assetsCount} Ativos</td>
                 <td class="px-4 py-3 text-right">
-                    <button class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
+                    <button onclick="deleteProduct(${p.id})" class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
                 </td>
             </tr>
         `;
@@ -667,6 +667,22 @@ async function loadProducts() {
             opt.innerText = `${p.type_name} (${p.market || 'B3'})`;
             evoReqProduct.appendChild(opt);
         });
+    }
+}
+
+async function deleteProduct(id) {
+    if(!confirm("Tem certeza que deseja excluir este produto institucional?")) return;
+    try {
+        const r = await fetch(`/api/v4/products/${id}`, { method: 'DELETE' });
+        if(r.ok) {
+            alert("Produto excluído com sucesso.");
+            loadProducts();
+        } else {
+            alert("Erro ao excluir produto.");
+        }
+    } catch(e) {
+        console.error(e);
+        alert("Erro de conexão.");
     }
 }
 

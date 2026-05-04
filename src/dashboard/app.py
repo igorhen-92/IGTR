@@ -645,6 +645,24 @@ async def api_create_product(request: Request):
     except Exception as e:
         return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
 
+@app.delete("/api/v4/products/{product_id}")
+async def api_delete_product(product_id: int):
+    """Exclui um produto quantitativo."""
+    try:
+        from src.core.database_manager import SovereignDatabaseManager
+        from src.models.setups import SetupTypeRegistry
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            prod = session.query(SetupTypeRegistry).filter_by(id=product_id).first()
+            if prod:
+                session.delete(prod)
+                session.commit()
+                return JSONResponse(content={"status": "OK", "message": "Produto excluído"})
+            return JSONResponse(content={"status": "ERROR", "message": "Produto não encontrado"}, status_code=404)
+    except Exception as e:
+        print(f"[API ERROR] DELETE /api/v4/products: {e}")
+        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+
 @app.get("/api/v4/setup/{setup_id}")
 async def api_get_setup_governance(setup_id: str):
     """Retorna os metadados complexos de Governança e Métricas para Drill-Down de um Setup."""
