@@ -394,34 +394,38 @@ import json
 def evolution_status(session = Depends(get_db)):
     try:
         row = session.execute(text("""
-            SELECT status, progress_pct, current_phase, completed_variants, promoted_variants, log_message
+            SELECT status, progress_pct, current_phase, completed_variants, promoted_variants, log_message, total_variants
             FROM quant.evolution_jobs 
             ORDER BY id DESC LIMIT 1
         """)).fetchone()
         
         if row:
             generated_val = row[3] or 0
+            total_variants = row[6] or 2720
             
             if generated_val == 0:
                 assets_val = 0
-            elif generated_val % 680 == 0:
-                assets_val = 68
             else:
-                assets_val = (generated_val % 680) // 10
+                # Se cada ativo consome 4 fases * 10 = 40 variantes, calculamos quantos já completaram
+                assets_val = generated_val // 40
+                
+            total_assets = total_variants // 40
                 
             return {
                 "status": row[0],
                 "progress": row[1],
                 "phase": row[2],
                 "generated": generated_val,
+                "total_generated": total_variants,
                 "assets": assets_val,
+                "total_assets": total_assets,
                 "promoted": row[4],
                 "log": row[5] or "Aguardando worker local..."
             }
     except Exception as e:
         print(f"Erro no status HPC: {e}")
         
-    return {"status": "idle", "progress": 0, "generated": 0, "promoted": 0, "log": "Aguardando nova ordem HPC na Nuvem..."}
+    return {"status": "idle", "progress": 0, "generated": 0, "total_generated": 2720, "assets": 0, "total_assets": 68, "promoted": 0, "log": "Aguardando nova ordem HPC na Nuvem..."}
 
 from pydantic import BaseModel
 
@@ -438,7 +442,8 @@ def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
     assets_list = []
     if row and row[0]:
         sub_p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-        assets_list = sub_p.get("assets", [])
+        # The key saved in the product creation is 'basket', not 'assets'
+        assets_list = sub_p.get("basket", [])
         
     if not assets_list:
         assets_list = ["VALE3.SA"] # Default fallback

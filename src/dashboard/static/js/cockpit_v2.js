@@ -504,9 +504,9 @@ async function pollEvolutionStatus() {
     const ephase = document.getElementById('evo-phase');
     if(ephase) ephase.innerText = (data.phase || 0) + '/4';
     const eas = document.getElementById('evo-assets');
-    if(eas) eas.innerText = (data.assets || 0) + '/68';
+    if(eas) eas.innerText = (data.assets || 0) + '/' + (data.total_assets || 68);
     const eg = document.getElementById('evo-generated');
-    if(eg) eg.innerText = data.generated + '/2720';
+    if(eg) eg.innerText = (data.generated || 0) + '/' + (data.total_generated || 2720);
     const ep = document.getElementById('evo-promoted');
     if(ep) ep.innerText = data.promoted;
     const al = document.getElementById('evo-ai-log');
@@ -514,10 +514,11 @@ async function pollEvolutionStatus() {
     
     const badge = document.getElementById('evo-status-badge');
     if(badge) {
-        if(data.status === 'running') {
+        const s = (data.status || '').toUpperCase();
+        if(s === 'RUNNING' || s === 'PROCESSING' || s === 'PENDING') {
             badge.className = 'px-2 py-1 text-xs rounded bg-blue-900/50 text-blue-400 border border-blue-800 animate-pulse';
-            badge.innerText = 'RUNNING';
-        } else if(data.status === 'completed') {
+            badge.innerText = 'PROCESSING';
+        } else if(s === 'COMPLETED') {
             badge.className = 'px-2 py-1 text-xs rounded bg-emerald-900/50 text-emerald-400 border border-emerald-800';
             badge.innerText = 'COMPLETED';
         } else {
