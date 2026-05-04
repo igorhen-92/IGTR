@@ -437,7 +437,8 @@ class EvolutionRequest(BaseModel):
 @router.post("/evolution/start")
 def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
     # 1. Fetch assets for the selected product
-    row = session.execute(text("SELECT sub_parameters FROM quant.setup_types_registry WHERE type_name = :t"), {"t": req.product}).fetchone()
+    clean_name = req.product.replace(" (B3)", "").replace(" (Cripto)", "").replace(" (Forex)", "").strip()
+    row = session.execute(text("SELECT sub_parameters FROM quant.setup_types_registry WHERE type_name = :t OR type_name = :c LIMIT 1"), {"t": req.product, "c": clean_name}).fetchone()
     
     assets_list = []
     if row and row[0]:
