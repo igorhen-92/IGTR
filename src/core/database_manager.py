@@ -293,7 +293,7 @@ class SovereignDatabaseManager:
         self.db_url = raw_url
         
         if _global_engine is None:
-            _global_engine = create_engine(self.db_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+            _global_engine = create_engine(self.db_url, pool_pre_ping=True, pool_recycle=1800, pool_size=10, max_overflow=20)
             _global_sessionmaker = sessionmaker(bind=_global_engine)
             print("[DB] Engine Singleton Initialized: POSTGRES (persistente)")
             

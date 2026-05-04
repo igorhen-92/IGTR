@@ -106,7 +106,7 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
         
     return compressed_dd, scatter, mc_curves, final_pnl, sharpe, wr, total_trades
 
-def get_ai_mutations(phase, previous_metrics_json=None):
+def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory=""):
     try:
         client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
         
@@ -127,6 +127,11 @@ def get_ai_mutations(phase, previous_metrics_json=None):
         if phase > 1 and previous_metrics_json:
             prompt += f"Aqui está o consolidado de métricas das 10 variantes da fase anterior rodadas sobre 68 ativos:\\n{previous_metrics_json}\\n"
             prompt += "Analise criticamente o que funcionou e o que falhou em relação aos objetivos (parecer_phd). Crie um plano de evolução detalhado para a próxima geração (plano_evolucao). Em seguida, baseando-se nesse plano, gere as 10 novas variantes direcionadas.\\n"
+            
+        if institutional_memory:
+            prompt += f"\\n=== MEMÓRIA INSTITUCIONAL (APRENDIZADOS DE RODADAS ANTERIORES) ===\\n"
+            prompt += f"Abaixo está o histórico consolidado de análises do que já foi testado e falhou no passado:\\n{institutional_memory}\\n"
+            prompt += "USE ESTA MEMÓRIA PARA NÃO REPETIR ERROS MATEMÁTICOS E AVANÇAR A PARTIR DE ONDE PARAMOS!\\n"
             
         prompt += """
         Retorne EXATAMENTE UM JSON contendo as chaves "parecer_phd", "plano_evolucao" e "variantes".
@@ -182,11 +187,22 @@ def execute_evolution_job(db, job_id):
         
         previous_phase_results = None
         
+        # Extracao de Memoria Institucional (Cross-Job Continuous Learning)
+        institutional_memory = ""
+        try:
+            with db.get_session() as s:
+                past_logs = s.execute(text("SELECT log_message FROM quant.evolution_jobs WHERE log_message LIKE '%[PARECER PHD]%' OR log_message LIKE '%[PLANO EVOLUÇÃO]%' ORDER BY id DESC LIMIT 10")).fetchall()
+                if past_logs:
+                    memory_lines = [row[0] for row in past_logs if row[0]]
+                    institutional_memory = "\\n".join(memory_lines)
+        except Exception as e:
+            print(f"[DB MEMORY WARNING] Não foi possível extrair memória passada: {e}")
+            
         for phase in range(1, 5):
             update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando Análise PHD e Plano de Evolução à IA (GPT-4o-mini)...")
             
             # Chamada Real de IA por Fase
-            ai_response = get_ai_mutations(phase, previous_phase_results)
+            ai_response = get_ai_mutations(phase, previous_phase_results, institutional_memory)
             ai_variants = ai_response.get("variantes", [])
             parecer = ai_response.get("parecer_phd", "Gerando geração inicial...")
             plano = ai_response.get("plano_evolucao", "N/A")

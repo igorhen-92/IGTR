@@ -1,0 +1,36 @@
+def test_allocation_limit_correlation_cross():
+        """
+        Testes provando limite duro matemático de Correlação de Pearson (>0.8).
+        Dois ativos com a mesma série histórica devem vetar o segundo ingresso.
+        """
+        import pandas as pd
+        import numpy as np
+    
+        engine = AllocationEngine(min_capital_per_asset=6500.0, max_assets=3, max_total_capital=45000.0) # High limit
+    
+        signals = [
+            {"asset": "PETR4", "allocation_status": "CANDIDATO", "entry_price": 70.0, "quality_score": 100},
+            {"asset": "VALE3", "allocation_status": "CANDIDATO", "entry_price": 75.0, "quality_score": 90}
+        ]
+    
+        # Criar DataFrame fictício com 40 elementos altamente correlacionados (iguais)
+        dates = pd.date_range("2026-01-01", periods=40)
+        prices = np.linspace(10, 50, 40)
+        df_petr4 = pd.DataFrame({"close": prices}, index=dates)
+        df_vale3 = pd.DataFrame({"close": prices * 1.05}, index=dates) # Variação percentual identica
+    
+        dfs = {
+            "PETR4": df_petr4,
+            "VALE3": df_vale3
+        }
+    
+        allocated = engine.allocate_capital(signals, market_data_dfs=dfs)
+    
+        assert signals[0]["allocation_status"] == "SELECIONADO"
+>       assert signals[1]["allocation_status"] == "REJECTED_CORRELATION_LIMIT"
+E       AssertionError: assert 'SELECIONADO' == 'REJECTED_CORRELATION_LIMIT'
+E         
+E         - REJECTED_CORRELATION_LIMIT
+E         + SELECIONADO
+
+tests\test_asset_allocation.py:107: AssertionError

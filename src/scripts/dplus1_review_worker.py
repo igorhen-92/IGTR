@@ -22,29 +22,60 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 from src.core.database_manager import SovereignDatabaseManager
 
 
-def fetch_real_price(ticker: str) -> dict:
-    """Busca preco real do ativo via yfinance."""
+import time
+import warnings
+
+def fetch_real_price(ticker: str, retries: int = 3) -> dict:
+    """Busca preco real do ativo via yfinance com politica de retry."""
+    warnings.filterwarnings("ignore", category=FutureWarning)
+    
     try:
         import yfinance as yf
-        # Adiciona .SA para B3
         symbol = f"{ticker}.SA" if not ticker.endswith(".SA") else ticker
-        data = yf.download(symbol, period="2d", interval="1d", progress=False)
         
-        if data.empty or len(data) < 1:
-            print(f"  [AVISO] Sem dados para {ticker}")
-            return None
-        
-        # Pega o ultimo dia disponivel
-        last_row = data.iloc[-1]
-        return {
-            "close": float(last_row["Close"]),
-            "high": float(last_row["High"]),
-            "low": float(last_row["Low"]),
-            "open": float(last_row["Open"]),
-            "date": str(data.index[-1].date())
-        }
+        for attempt in range(retries):
+            try:
+                # Ocultar stderr temporariamente se quiser evitar delisted spam
+                import sys, os
+                with open(os.devnull, 'w') as devnull:
+                    old_err = sys.stderr
+                    sys.stderr = devnull
+                    try:
+                        data = yf.download(symbol, period="2d", interval="1d", progress=False)
+                    finally:
+                        sys.stderr = old_err
+                
+                if data.empty or len(data) < 1:
+                    if attempt < retries - 1:
+                        time.sleep(2)
+                        continue
+                    print(f"  [AVISO] Sem dados para {ticker} (Tentativas esgotadas)")
+                    return None
+                
+                # Pega o ultimo dia disponivel
+                last_row = data.iloc[-1]
+                
+                # Tratar caso yfinance retorne Series/MultiIndex
+                c = last_row["Close"]
+                h = last_row["High"]
+                l = last_row["Low"]
+                o = last_row["Open"]
+                
+                return {
+                    "close": float(c.iloc[0] if isinstance(c, pd.Series) else c),
+                    "high": float(h.iloc[0] if isinstance(h, pd.Series) else h),
+                    "low": float(l.iloc[0] if isinstance(l, pd.Series) else l),
+                    "open": float(o.iloc[0] if isinstance(o, pd.Series) else o),
+                    "date": str(data.index[-1].date())
+                }
+            except Exception as e:
+                if attempt < retries - 1:
+                    time.sleep(2)
+                else:
+                    print(f"  [ERRO] yfinance falhou para {ticker}: {e}")
+                    return None
     except Exception as e:
-        print(f"  [ERRO] yfinance falhou para {ticker}: {e}")
+        print(f"  [ERRO] Falha fatal no módulo yfinance: {e}")
         return None
 
 

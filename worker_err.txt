@@ -358,3 +358,449 @@ INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1
 INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
 INFO:httpx:HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
 INFO:ArchitectureEvolutionService:Evolution Canditiate Audited | Score: 90.0 | Pure: True
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 26, 21, 8, 59, 206693)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 26, 21, 33, 56, 42726)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 26, 21, 53, 3, 75772)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 26, 21, 57, 34, 444444)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 27, 2, 55, 29, 374033)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 27, 22, 47, 6, 138813)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 27, 22, 48, 2, 582960)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 27, 23, 7, 39, 887402)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                SELECT id, assets_json, setup_types_json, contract_used, phases 
+                FROM evolution_jobs 
+                WHERE status IN ('PENDING', 'PROCESSING') 
+                LIMIT 1 FOR UPDATE SKIP LOCKED
+            ]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 28, 1, 56, 17, 98842)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 28, 3, 46, 3, 468445)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 28, 23, 20, 44, 212341)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 29, 0, 35, 16, 591427)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 29, 0, 39, 25, 679611)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 29, 3, 20, 54, 500049)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 30, 11, 31, 43, 85)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 4, 30, 11, 31, 59, 433547)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+WARNING:TradingCouncil:[COUNCIL] Interceptando Erro Sistêmico: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 5, 1, 4, 43, 42, 487224)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+ERROR:IGTRWatchdog:Erro no Watchdog (hunt_stale_locks): (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                    SELECT id, lock_hash, created_at 
+                    FROM ops.pipeline_execution_locks 
+                    WHERE finish_time IS NULL AND created_at < %(thresh)s
+                ]
+[parameters: {'thresh': datetime.datetime(2026, 5, 1, 5, 7, 42, 598722)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)

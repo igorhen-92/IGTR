@@ -17,7 +17,7 @@ import pandas as pd
 from sqlalchemy import text
 
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv('infra/Config/.env')
 
 from src.core.database_manager import SovereignDatabaseManager
 from src.core.universal_orchestrator import UniversalBlueprintOrchestrator
@@ -35,9 +35,13 @@ class EvolutionWorker:
     def __init__(self):
         self._enforce_render_master_topology()
         self.db_manager = SovereignDatabaseManager()
+        print("[INIT] Loading Orchestrator")
         self.orchestrator = UniversalBlueprintOrchestrator()
+        print("[INIT] Loading Auditor")
         self.auditor = ArchitectureEvolutionService()
+        print("[INIT] Loading RobustezPro")
         self.robustness_lab = RobustezPro()
+        print("[INIT] Worker Fully Loaded!")
         
     def _enforce_render_master_topology(self):
         """
@@ -54,22 +58,24 @@ class EvolutionWorker:
         with self.db_manager.get_session() as session:
             result = session.execute(text("""
                 SELECT id, assets_json, setup_types_json, contract_used, phases 
-                FROM evolution_jobs 
+                FROM quant.evolution_jobs 
                 WHERE status IN ('PENDING', 'PROCESSING') 
                 LIMIT 1 FOR UPDATE SKIP LOCKED
             """)).fetchone()
             
             if not result: return None
                 
-            job_id, assets_json, setup_types_json, contract_used, phases = result
+            job_id, assets_json, setup_types_json, contract_used, phases_db = result
             if isinstance(assets_json, str): assets_json = json.loads(assets_json)
             if isinstance(setup_types_json, str): setup_types_json = json.loads(setup_types_json)
             
             assets_list = assets_json.get("assets", []) if assets_json else []
             setup_types = setup_types_json.get("types", []) if setup_types_json else []
+            variants_per_phase = assets_json.get("variants_per_phase", 10) if assets_json else 10
+            phases_to_run = phases_db if phases_db else 4
             
             if not assets_list:
-                session.execute(text("UPDATE evolution_jobs SET status = 'COMPLETED' WHERE id = :jid"), {"jid": job_id})
+                session.execute(text("UPDATE quant.evolution_jobs SET status = 'COMPLETED' WHERE id = :jid"), {"jid": job_id})
                 wave = session.query(EvolutionWave).filter(EvolutionWave.goal == f"EVOLUTION_RUN_{job_id}").first()
                 if wave:
                     wave.status = "COMPLETED"
@@ -80,13 +86,13 @@ class EvolutionWorker:
             
             asset = assets_list[0]
             remaining = assets_list[1:]
-            new_assets_json = json.dumps({"assets": remaining})
+            new_assets_json = json.dumps({"assets": remaining, "variants_per_phase": variants_per_phase})
             
             # Inicializamos total_variants caso seja o comeco do processamento
-            total_vars_calc = len(assets_list) * 4 * 5 # assets * phases * variants
+            total_vars_calc = len(assets_list) * phases_to_run * variants_per_phase
             
             session.execute(text("""
-                UPDATE evolution_jobs 
+                UPDATE quant.evolution_jobs 
                 SET status = 'PROCESSING', 
                     assets_json = :n_json, 
                     current_asset = :cur_asset,
@@ -97,7 +103,14 @@ class EvolutionWorker:
 
             session.commit()
             
-            return {"id": job_id, "asset": asset, "remaining_count": len(remaining), "setup_types": setup_types}
+            return {
+                "id": job_id, 
+                "asset": asset, 
+                "remaining_count": len(remaining), 
+                "setup_types": setup_types,
+                "phases_to_run": phases_to_run,
+                "variants_per_phase": variants_per_phase
+            }
 
     def process_asset(self, job_dict: dict):
         job_id = job_dict["id"]
@@ -147,7 +160,7 @@ class EvolutionWorker:
                 with self.db_manager.get_session() as ds:
                     instr = ds.query(Instrument).filter_by(ticker=asset).first()
                     if not instr:
-                        instr = Instrument(ticker=asset, name=asset, type="STOCK")
+                        instr = Instrument(ticker=asset, name=asset, asset_class="STOCK")
                         ds.add(instr)
                         ds.commit()
                 
@@ -179,7 +192,19 @@ class EvolutionWorker:
             "best_variant_params": {}
         }
 
-        for phase in range(1, 5): # 4 Fases do Contrato (HARD ENFORCEMENT V3)
+        phases_to_run = job_dict.get("phases_to_run", 4)
+        variants_per_phase = job_dict.get("variants_per_phase", 10)
+        
+        evidence_bundle_lines = [
+            f"# EVIDENCE BUNDLE: EVOLUTION_RUN_{job_id}",
+            f"**Ativo:** {asset}",
+            f"**Data/Hora:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"**Escopo:** {phases_to_run} Fases | {variants_per_phase} Variantes por Fase",
+            "---",
+            "## Registro de Variantes"
+        ]
+
+        for phase in range(1, phases_to_run + 1):
             phase_id_str = f"EVOL_{job_id}_{asset}_P{phase}"
             
             # CONTRATO ITEM 5: IA deve receber obrigatoriamente 120 métricas, council, etc.
@@ -194,24 +219,30 @@ class EvolutionWorker:
             briefing_txt = briefing_svc.compile_briefing(phase_id_str, asset, {}, contextual_data)
             
             try:
+                # [DASHBOARD HPC] Status Update
+                with self.db_manager.get_session() as ds:
+                    ds.execute(text("UPDATE quant.evolution_jobs SET current_phase = :p, log_message = :log WHERE id = :jid"), 
+                               {"p": phase, "log": f"Iniciando IA PHD Fase {phase} para {asset}...", "jid": job_id})
+                    ds.commit()
+                
                 prompt_expert = (
-                    "Você é o MELHOR AGENTE DO MUNDO em economia, trading institucional, "
-                    "ciência de dados e estatística quântica. Você é ESPECIALISTA ABSOLUTO em Python e Pine Script v5, "
-                    "e sabe desenvolver código-fonte impecável para ambos. "
-                    "Sua missão é gerar a mutação genética de um setup de trading, baseando-se estritamente na análise quantitativa avançada e "
-                    "nas 120 métricas institucionais do Evolution Contract.\n\n"
-                    "DIRETRIZES OBRIGATÓRIAS:\n"
-                    "1. INTEGRAÇÃO ROBUSTA: Você deve integrar com as bibliotecas obrigatórias do setup "
-                    "e respeitar rigorosamente a ordem da arquitetura. Você deve utilizar as bibliotecas da melhor forma possível, "
-                    "ou propor melhorias estruturais a elas caso encontre ineficiências.\n"
-                    "2. VARIANTES PROFUNDAS: As variantes devem alterar não apenas números absolutos, mas a FORMA como a lógica se relaciona "
-                    "com as funções e os parâmetros de cada export (ex: alterar length do RSI, desvio padrão do Bollinger, alavancagem institucional 'leverage').\n"
-                    "3. EMBASAMENTO CIENTÍFICO: Toda mutação ('mutacao') e justificativa ('justificativa') DEVE ter forte embasamento científico "
-                    "inspirado nos modelos quantitativos mais avançados do mundo (RenTec, Two Sigma, etc).\n\n"
-                    f"JSON Exclusivo Blueprint:\n{briefing_txt}\n\nCOUNCIL ANTERIOR:\n{contextual_data['council_feedback_fase_anterior']}"
+                    "VOCÊ É O AGENTE PHD DO IGTR.\n"
+                    "KARPATHY SKILLS ATIVADAS:\n"
+                    "1. Surgical Edits: Mude apenas 1 ou 2 parametros (ex: tp_pct, sl_pct, sma_fast) do JSON original no nó 'mutacao'. Não invente chaves e não reescreva a arquitetura.\n"
+                    "2. Goal-Driven: Seu objetivo é aumentar o DSR (Deflated Sharpe Ratio) e o Win Rate. Não crie mutações inúteis que elevem o Drawdown.\n"
+                    "3. Explicit Assumptions: Forneça um 'ai_request_log' claro justificando o trade-off numérico.\n"
+                    "4. Gestão de Confusão: Se o baseline já estiver quebrado além de recuperação, responda com 'decisao': 'ABORTAR'.\n"
+                    f"JSON Baseline:\n{briefing_txt}\n\nCOUNCIL ANTERIOR:\n{contextual_data['council_feedback_fase_anterior']}"
                 )
                 ai_resp = ai_provider.consult(prompt_expert, {})
                 parsed_ai = json.loads(ai_resp) if isinstance(ai_resp, str) else ai_resp
+                
+                # [DASHBOARD HPC] Status Update
+                log_ia = parsed_ai.get('ai_request_log', 'Mutação gerada com sucesso.')
+                with self.db_manager.get_session() as ds:
+                    ds.execute(text("UPDATE quant.evolution_jobs SET log_message = :log WHERE id = :jid"), 
+                               {"log": f"[{asset} P{phase}] IA: {log_ia[:100]}...", "jid": job_id})
+                    ds.commit()
             except Exception as e:
                 print(f"[{datetime.now()}] AI Timeout Phase {phase}.")
                 continue
@@ -223,12 +254,13 @@ class EvolutionWorker:
                 continue # Aborta esta fase e não infla o banco de lixo.
 
             # Teste das mutações (Espalhamento)
-            for v_idx in range(1, 11): # 10 Variantes por Fase (HARD ENFORCEMENT V3: 4×10=40 por ativo)
+            for v_idx in range(1, variants_per_phase + 1):
                 is_safe = True
                 fail_reasons = []
 
-                portfolio = {"capital": 15000, "current_drawdown": 0}
-                limits = {"max_drawdown_pct": 25, "max_capital": 15000}
+                # Injection of SWING_TRADE_B3_CURTO_15K rules
+                portfolio = {"capital": 15000, "current_drawdown": 0, "allow_short": False, "overnight": True}
+                limits = {"max_drawdown_pct": 25, "max_capital": 150000}
                 
                 # Executa Teste Unificado na nova arquitetura
                 cycle_result = self.orchestrator.run_full_blueprint_cycle(asset, f"{phase_id_str}_V{v_idx}", df, portfolio, limits, setup_parameters=parsed_ai)
@@ -258,29 +290,11 @@ class EvolutionWorker:
                     "PublicacaoPro": mutacao.get("PublicacaoPro", {})
                 }
                 
-                base_tp = float(rules["SaidasPro"].get("tp_pct", 0.05))
-                base_sl = float(rules["SaidasPro"].get("sl_pct", 0.03))
-                justificativa = parsed_ai.get("justificativa", "Evolução Real VCORE")
-                
-                # Step de grade para gerar diversidade real algorítmica:
-                tp_grid = base_tp * (0.8 + (v_idx * 0.04))
-                sl_grid = base_sl * (0.8 + (v_idx * 0.04))
-                
-                # Injeção de Grid e Governança nos nós específicos do Blueprint
-                rules["SaidasPro"]["tp_pct"] = tp_grid
-                rules["SaidasPro"]["sl_pct"] = sl_grid
-                
-                # Adiciona variação a SinaisPro se for cruzamento básico para diversidade
-                base_sma_fast = int(rules["SinaisPro"].get("sma_fast", 9))
-                base_sma_slow = int(rules["SinaisPro"].get("sma_slow", 21))
-                rules["SinaisPro"]["sma_fast"] = max(2, base_sma_fast + (v_idx - 5))
-                rules["SinaisPro"]["sma_slow"] = max(5, base_sma_slow + (v_idx - 5))
-                
-                rules["PoliticaRiscoPro"]["reinvestment_ceiling"] = 150000.0
-                if "leverage" not in rules["PoliticaRiscoPro"]:
-                    rules["PoliticaRiscoPro"]["leverage"] = 2.0
-                    
+                justificativa = parsed_ai.get("ai_request_log", parsed_ai.get("justificativa", "Evolução Real VCORE via Karpathy Skills"))
                 rules["justificativa"] = justificativa
+                
+                if "leverage" not in rules["PoliticaRiscoPro"]:
+                    rules["PoliticaRiscoPro"]["leverage"] = 1.0 # Sem alavancagem por padrão (B3 Curto)
                 
                 # Executa o backtest algorítmico 100% aderente ao Blueprint
                 var_real_trades = backtest._execute_backtest_pipeline(df, rules)
@@ -397,10 +411,12 @@ class EvolutionWorker:
                     
                 fail_reason_str = " | ".join(fail_reasons)
                 
-                # EVIDENCIA OBRIGATÓRIA (ITEM 1)
+                # EVIDENCIA OBRIGATÓRIA (ITEM 1) - DECISIONS CSV
                 import os, csv
                 evidence_dir = os.path.join("C:\\Projetos\\IGTR", "evidence")
                 os.makedirs(evidence_dir, exist_ok=True)
+                
+                # 1. Atualizar Decisions CSV Global
                 csv_path = os.path.join(evidence_dir, "evolution_decisions.csv")
                 file_exists = os.path.isfile(csv_path)
                 with open(csv_path, "a", newline="", encoding="utf-8") as f:
@@ -413,9 +429,34 @@ class EvolutionWorker:
                         "PROMOTED" if is_safe else "REJECTED", 
                         "PASS" if is_safe else fail_reason_str
                     ])
+                    
+                # 2. Exportar TradeList CSV individual (Transparência Item 8)
+                tradelist_dir = os.path.join(evidence_dir, "tradelists")
+                os.makedirs(tradelist_dir, exist_ok=True)
+                tradelist_path = os.path.join(tradelist_dir, f"TL_{asset}_P{phase}_V{v_idx}.csv")
+                if var_real_trades:
+                    keys = var_real_trades[0].keys() if isinstance(var_real_trades[0], dict) else ["trade_id", "entry_time", "exit_time", "pnl_brl"]
+                    with open(tradelist_path, "w", newline="", encoding="utf-8") as tf:
+                        dict_writer = csv.DictWriter(tf, fieldnames=keys, extrasaction='ignore')
+                        dict_writer.writeheader()
+                        dict_writer.writerows(var_real_trades)
+                        
+                # 3. Anexar ao Evidence Bundle MD
+                status_icon = "🟢 PROMOTED" if is_safe else "🔴 REJECTED"
+                evidence_bundle_lines.append(f"### Variante {v_idx} (Fase {phase}) - {status_icon}")
+                evidence_bundle_lines.append(f"- **Sharpe:** {sharpe:.2f}")
+                evidence_bundle_lines.append(f"- **Win Rate:** {win_rate:.1f}%")
+                evidence_bundle_lines.append(f"- **Net Profit:** R$ {profit:.2f}")
+                if not is_safe:
+                    evidence_bundle_lines.append(f"- **Motivo Rejeição:** {fail_reason_str}")
+                evidence_bundle_lines.append(f"- **TradeList:** [Visualizar CSV](tradelists/TL_{asset}_P{phase}_V{v_idx}.csv)")
+                evidence_bundle_lines.append("")
                 
                 if is_safe:
                     promoted_count += 1
+                    with self.db_manager.get_session() as ds:
+                        ds.execute(text("UPDATE quant.evolution_jobs SET promoted_variants = promoted_variants + 1 WHERE id = :jid"), {"jid": job_id})
+                        ds.commit()
 
                 # UPDATE PHASE LEARNINGS SE APROVADO
                 if is_safe and sharpe > phase_learnings["best_sharpe"]:
@@ -487,14 +528,20 @@ class EvolutionWorker:
             # Morte do Mock: Liveness Real a cada fase conclúida no Asset
             with self.db_manager.get_session() as ping_session:
                 ping_session.execute(text("""
-                    UPDATE evolution_jobs 
-                    SET completed_variants = completed_variants + 10,
+                    UPDATE quant.evolution_jobs 
+                    SET completed_variants = completed_variants + :vars,
+                        progress_pct = LEAST(100, CAST(((completed_variants + :vars) * 100.0) / NULLIF(total_variants, 0) AS INTEGER)),
                         last_heartbeat = :now
                     WHERE id = :jid
-                """), {"jid": job_id, "now": datetime.now()})
+                """), {"jid": job_id, "vars": variants_per_phase, "now": datetime.now()})
                 ping_session.commit()
 
-        print(f"[{datetime.now()}] [WORKER] Asset {asset} Concluído VCORE.")
+        # Salvar Evidence Bundle Consolidado do Ativo
+        bundle_path = os.path.join(evidence_dir, f"EVOLUTION_SMOKE_RUN_{job_id}_{asset}.md")
+        with open(bundle_path, "w", encoding="utf-8") as bf:
+            bf.write("\n".join(evidence_bundle_lines))
+            
+        print(f"[{datetime.now()}] [WORKER] Asset {asset} Concluído VCORE. Bundle Gerado: {bundle_path}")
         
         # [NEW] DETECÇÃO DE FALHA SISTÊMICA (Blueprint Item 9)
         if promoted_count == 0:

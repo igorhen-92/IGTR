@@ -8765,3 +8765,166 @@ LINE 1: ....47058823529411764, 1.2871, 10.68, 2.2238, 70.73, np.float64...
 [2026-04-26 05:25:35.610911] DQS VALIDATOR REJECT: Dados insuficientes para VULC3 (Barras: 0). Disparando Ingestão Forçada D-730...
 [2026-04-26 05:25:36.101708] Falha na ingestão forçada de VULC3: 'type' is an invalid keyword argument for Instrument
 [2026-04-26 05:25:37.843995] [WORKER] Job JOB-EVOL-202604260425-2BBC26D9 atingiu Escopo Global. Finalizado.
+[2026-04-26 19:33:56.074775] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 19:33:56.096701] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 19:53:03.115413] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 19:53:03.117162] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 19:57:34.460916] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 19:57:34.460916] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 20:00:24.746237] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 20:00:24.746237] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 20:00:34.756008] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 20:00:34.759474] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 20:00:44.770051] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 20:00:44.773072] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-26 20:00:54.779953] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-26 20:00:54.779953] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 00:55:29.829173] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 00:55:29.831061] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 08:12:28.191528] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 08:12:28.191528] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:47:06.158371] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:47:06.160378] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:48:24.578541] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:48:24.580822] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:48:34.591600] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:48:34.595321] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:48:44.605443] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:48:44.607581] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:48:54.618241] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:48:54.621460] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:04.630588] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:04.632141] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:14.645321] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:14.648400] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:24.656174] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:24.656174] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:34.666125] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:34.670494] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:44.680873] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:44.682678] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:49:54.691113] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:49:54.695004] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:50:04.701287] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:50:04.701287] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:50:14.713026] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:50:14.716147] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:50:24.725949] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:50:24.728984] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 20:50:34.738533] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 20:50:34.740884] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 21:01:35.752884] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 21:01:35.752884] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 21:07:39.999037] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 21:07:39.999037] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 21:08:22.705123] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 21:08:22.707156] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 22:41:17.493576] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: 
+                SELECT id, assets_json, setup_types_json, contract_used, phases 
+                FROM evolution_jobs 
+                WHERE status IN ('PENDING', 'PROCESSING') 
+                LIMIT 1 FOR UPDATE SKIP LOCKED
+            ]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 22:41:17.511767] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-27 23:56:39.206873] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-27 23:56:39.206873] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 01:46:04.853043] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 01:46:04.861416] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 07:29:15.910623] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 07:29:15.911644] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 21:09:02.732647] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 21:09:02.733215] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 21:20:44.240270] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 21:20:44.242276] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 22:35:16.732269] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 22:35:16.734797] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-28 22:39:25.773114] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-28 22:39:25.774228] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-29 01:20:54.556147] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-29 01:20:54.559549] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-29 07:10:41.705959] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-29 07:10:41.707314] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline
+[2026-04-30 09:31:59.480200] [FATAL QUEUE ERROR] Worker survived crash: (psycopg2.OperationalError) could not translate host name "dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com" to address: Name or service not known
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-04-30 09:31:59.490657] [COUNCIL HEALING] Ação Sugerida: AUTO_HEAL_ATTEMPT -> Ignorar barra corrompida e continuar pipeline

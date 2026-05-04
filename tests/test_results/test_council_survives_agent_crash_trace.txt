@@ -1,0 +1,13 @@
+self = <test_failure_injection.TestCouncilFailureInjection object at 0x000001709118B740>
+
+    def test_council_survives_agent_crash(self):
+        """Simula crash de um agente — conselho deve continuar."""
+        metrics = Metrics120Engine.compute_all([{"pnl_brl": 100, "pnl_pct": 0.67}])
+        # Even if an agent throws, the council should catch it
+        verdict = TradingCouncilEngine.convene_council(metrics, [{"pnl_brl": 100}])
+>       assert len(verdict.agent_opinions) == 10
+E       AssertionError: assert 30 == 10
+E        +  where 30 = len([{'agent_name': 'Quant Research Agent', 'approval': False, 'hypotheses': [], 'parameter_adjustments': {}, ...}, {'agen....}, {'agent_name': 'Execution Specialist', 'approval': False, 'hypotheses': [], 'parameter_adjustments': {}, ...}, ...])
+E        +    where [{'agent_name': 'Quant Research Agent', 'approval': False, 'hypotheses': [], 'parameter_adjustments': {}, ...}, {'agen....}, {'agent_name': 'Execution Specialist', 'approval': False, 'hypotheses': [], 'parameter_adjustments': {}, ...}, ...] = CouncilVerdict(timestamp='2026-05-03T22:45:34.043721', total_agents=30, approvals=26, rejections=4, avg_score=59.5, co..., 'risks': [], 'suggestions': [], 'hypotheses': [], 'parameter_adjustments': {}, 'reasoning': 'Passed TailRiskAgent'}]).agent_opinions
+
+tests\test_failure_injection.py:52: AssertionError

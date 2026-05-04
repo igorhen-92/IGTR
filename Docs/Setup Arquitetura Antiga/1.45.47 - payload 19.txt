@@ -7,7 +7,11 @@
 import igorhen92/ContextoPro/1 as Ctx
 
 //== STRATEGY META ==//
-strategy("GPTrader vNext v1.45.0", overlay=true, max_labels_count=500, max_lines_count=500, initial_capital=50000, commission_type=strategy.commission.percent, commission_value=0.03, slippage=0, process_orders_on_close=false, calc_on_every_tick=true, calc_on_order_fills=true, pyramiding=3)
+strategy("GPTrader vNext v1.45.47 payload", overlay=true, max_labels_count=500, max_lines_count=500, initial_capital=50000, commission_type=strategy.commission.percent, commission_value=0.03, slippage=0, process_orders_on_close=false, calc_on_every_tick=true, calc_on_order_fills=true, pyramiding=3)
+// =====================================================================
+// CONSTANTE GLOBAL DE VERSIONAMENTO
+// =====================================================================
+string STRAT_VERSION = "1.45.45"
 
 //== INPUT GROUPS ==//
 string G00 = "00 Modo", G01 = "01 Exec/Alert", G02 = "02 Risco/Qty", G03 = "03 Saídas", G04 = "04 EntradaPro", G04S = "04 Sessões", G04R = "04 Regimes", G05 = "05 Booster", G06 = "06 Tele/Dash", G99 = "99 Gates", tz = input.string("America/Sao_Paulo", "Timezone", group=G00), execMode = input.string("backtest", "Modo", options=["backtest","alerts"], group=G00), dashMode = input.string("RESUMO", "Painel", options=["RESUMO","SAIDAS","REG_ENT","REG_SAI","SES_ENT","SES_SAI","FUNIL","INSIGHTS","SANITY","DEBUG"], group=G00)
@@ -91,7 +95,7 @@ if autoStepB3
     if isFrac
         qtyStep := 1.0
 int atrLen = input.int(14, "ATR len", minval=1, group=G03)
-float atrStopMult = input.float(1.8, "Stop base = ATR x", minval=0.1, group=G03), tp1_R = input.float(1.8, "TP1 (R) parcial", minval=1.8, group=G03), tp2_R = input.float(2.2, "TP2 (R) alvo final", minval=2.2, group=G03), tp1_pct = input.float(60.0, "Parcial TP1 (%)", minval=0.0, maxval=100.0, group=G03)
+float atrStopMult = input.float(1.8, "Stop base = ATR x", minval=0.1, group=G03), tp1_R = input.float(1.8, "TP1 (R) parcial", minval=0.1, group=G03), tp2_R = input.float(2.2, "TP2 (R) alvo final", minval=0.1, group=G03), tp1_pct = input.float(60.0, "Parcial TP1 (%)", minval=0.0, maxval=100.0, group=G03)
 bool beAfterTP1 = input.bool(true, "BE após TP1", group=G03)
 float beBufferTicks = input.float(1.0, "BE buffer (ticks)", minval=0.0, group=G03), trailAtrMult = input.float(0.5, "Trail ATR x (base)", minval=0.0, group=G03), trailMinMfeR = input.float(0.6, "Trail: MFE mínimo (R) o…", minval=0.0, group=G03)
 bool lockProfitOn = input.bool(false, "LockProfit ON", group=G03)
@@ -135,7 +139,7 @@ float en_15_pullLong = input.float(35.0, "15 RSI pullLong", minval=0.0, maxval=1
 import igorhen92/GatesPro/1 as G
 import igorhen92/FiltrosPro/1 as F
 import igorhen92/AvaliadorPro/1 as Aval
-import igorhen92/ExecManagerPro/5 as Exec
+import igorhen92/ExecManagerPro/11 as Exec
 import igorhen92/TelemetriaPro/10 as Tele
 bool filtrosProOn = input.bool(true, "FiltrosPro ON (penalida…", group=G99), filtrosProBlockOn = input.bool(false, "FiltrosPro: bloquear se…", group=G99)
 float filtrosProMinScore = input.float(35.0, "FiltrosPro: score mínimo", minval=0.0, maxval=100.0, group=G99)
@@ -207,7 +211,7 @@ bool avalExplReduce = input.bool(true, "Explor reduz size", group=G06)
 float avalExplSizeMult = input.float(0.6, "Explor size mult", group=G06), avalRiskMaxBase = input.float(300.0, "RiskMax base (BRL)", group=G06)
 bool avalHardBlockRisk = input.bool(false, "HardBlock RiskMax", group=G06), avalReduceSizeRisk = input.bool(true, "Reduzir size no RiskMax", group=G06)
 float avalFatorRiskCons = input.float(0.9, "Fator RiskMax cons", group=G06), avalFatorRiskAgr = input.float(1.1, "Fator RiskMax agr", group=G06), avalExpoSize = input.float(1.6, "Expo size vs score", group=G06), avalCapSizeCons = input.float(0.9, "Cap size cons", group=G06), avalCapSizeAgr = input.float(1.0, "Cap size agr", group=G06)
-var Aval.AvalCfg avalCfg = Aval.mkCfg(avalOn, "1.39.4", avalModo, avalScoreMin, avalBufCons, avalBufAgr, 1.0, 1.0, 45.0, 35.0, 1.0, 1.0, false, false, false, false, 1.0, 1.0, 1.0, 1.0, 0.5, 1.5, 2.0, 1.0, 2.0, 0.8, avalExplOn, avalExplBuffer, avalExplReduce, avalExplSizeMult, avalRiskMaxBase, avalHardBlockRisk, avalReduceSizeRisk, avalFatorRiskCons, avalFatorRiskAgr, avalExpoSize, avalCapSizeCons, avalCapSizeAgr, avalPremiumOn, avalPremiumMargin, false, false)
+var Aval.AvalCfg avalCfg = Aval.mkCfg(avalOn,STRAT_VERSION, avalModo, avalScoreMin, avalBufCons, avalBufAgr, 1.0, 1.0, 45.0, 35.0, 1.0, 1.0, false, false, false, false, 1.0, 1.0, 1.0, 1.0, 0.5, 1.5, 2.0, 1.0, 2.0, 0.8, avalExplOn, avalExplBuffer, avalExplReduce, avalExplSizeMult, avalRiskMaxBase, avalHardBlockRisk, avalReduceSizeRisk, avalFatorRiskCons, avalFatorRiskAgr, avalExpoSize, avalCapSizeCons, avalCapSizeAgr, avalPremiumOn, avalPremiumMargin, false, false)
 bool teleOn = input.bool(true, "Telemetria ON", group=G06), teleDashOn = input.bool(true, "Dashboard (TABLE) ON", group=G06)
 int teleDashPos = input.int(2, "Pos (0 TR,1 TL,2 BR,3 B…", minval=0, maxval=3, group=G06)
 bool teleModExitAgg = input.bool(true, "Tele modExitAgg", group=G03), teleJsonSnapshotPro = input.bool(false, "Tele jsonSnapshotPro", group=G03)
@@ -499,49 +503,7 @@ var int opSeqDay = 0
 var Exec.ExecState execSt = Exec.mkState()
 var bool teleReady = false
 var int teleFirstRenderBar = na
-f_execIntent(intentType, tradeIdIn, baseTradeIdIn, dirIn, qtyIn, pxIn, stopIn, tp1In, tp2In, bucketIn, reasonIn, refIn, freqModeIn, opSeqDayIn, execStIn) =>
-    opSeqDayOut = opSeqDayIn + 1
-    opIdOut = str.tostring(opSeqDayOut)
-    tradeIdUse = (tradeIdIn == "" or tradeIdIn == "ALL") ? Exec.getTradeId(execStIn) : tradeIdIn
-    tradeIdUse := tradeIdUse == "" ? "T0" : tradeIdUse
-    posSide   = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
-    codigoUse = tradeIdUse
-    ativoUse  = syminfo.ticker
-    tipoUse   = syminfo.type
-    metodoUse = refIn
-    qtdtp1Use = qtyIn * tp1_pct / 100.0
-    qtdtp2Use = qtyIn - qtdtp1Use
-    meta = Exec.mkMeta(false, syminfo.prefix, "", "", timeframe.period, posSide, refIn, 0, bucketIn, "")
-    string _execRegKey = f_normRegKey(regimeIdPro)
-    float _execMpr = exitProfileOn ? f_regMult(_execRegKey, exPrM_SHOCK, exPrM_HIGHVOL, exPrM_LOWVOL, exPrM_CHOP, exPrM_TREND, exPrM_RANGE, exPrM_OUTR) : 1.0
-    int _execMinHold = math.max(0, int(math.round(minHoldBarsBeforeReverse / math.max(0.25, _execMpr))))
-    int _execMaxRev = math.max(0, int(math.round(execMaxReversalsDay * _execMpr)))
-    cfg  = Exec.mkCfg(true, "1.39.4", tz, execJsonOn, freqModeIn, _execMinHold, _execMaxRev,
-                      true, true, true, true, true, true, true, true, 0, 0, 0)
-    Exec.ExecState resultState = execStIn
-    string resultPayload = ""
-    switch intentType
-        "ENTRY" =>
-            [stEntry, plEntry] = Exec.abrir(cfg, execStIn, meta, tradeIdUse, codigoUse, ativoUse, tipoUse, metodoUse, dirIn, pxIn, stopIn, tp1In, tp2In, qtyIn, qtdtp1Use, qtdtp2Use, reasonIn)
-            resultState := stEntry
-            resultPayload := plEntry
-        "PARTIAL_TP1" =>
-            [stTp1, plTp1] = Exec.parcial(cfg, execStIn, meta, qtyIn, reasonIn)
-            resultState := stTp1
-            resultPayload := plTp1
-        "MOVE_STOP" =>
-            [stMove, plMove] = Exec.ajustarStop(cfg, execStIn, meta, stopIn, true, reasonIn)
-            resultState := stMove
-            resultPayload := plMove
-        "CLOSE" =>
-            [stClose, plClose] = Exec.fechar(cfg, execStIn, meta, reasonIn, reasonIn)
-            resultState := stClose
-            resultPayload := plClose
-        "FORCE_CLOSE" =>
-            [stForce, plForce] = Exec.fechar(cfg, execStIn, meta, reasonIn, "saida_forcada")
-            resultState := stForce
-            resultPayload := plForce
-    [opSeqDayOut, opIdOut, resultPayload, resultState]
+
 var int best_sig = 0, best_elig = 0, best_dataok = 0, best_stopok = 0, best_filt = 0, best_filtok = 0, best_gateok = 0, best_eval = 0, best_allow = 0, best_sizeok = 0, best_opok = 0, best_order = 0, best_fill = 0, best_exit = 0
 var string best_block_stage = "NONE"
 var string[] all_cutKeys = array.new_string()
@@ -837,7 +799,140 @@ sessaoPro := ctxPack.PSessao.sessaoPro
 tendenciaPrincipal := ctxPack.A.tendenciaPrincipal
 microTendencia := ctxPack.A.microTendencia
 liquidez := ctxPack.C.liquidez
-int sessStart = 10 * 60 + 0
+
+// =====================================================================
+// MOTOR DE MENSAGERIA SOBERANO: Layout 100% Original + Correções Elite
+// =====================================================================
+f_execIntent(string intentType, string tradeIdIn, string baseTradeIdIn, int dirIn, float qtyIn, float pxIn, float stopIn, float tp1In, float tp2In, string bucketIn, string reasonIn, string refIn, int freqModeIn, int opSeqDayIn, Exec.ExecState execStIn) =>
+    opSeqDayOut = opSeqDayIn + 1
+    
+    // 1. PhD Fix: Estado Anterior
+    posSide = execStIn.inTrade ? (execStIn.dir > 0 ? "LONG" : "SHORT") : "FLAT"
+    
+    // 2. Posição Acumulada Real (Previsão de Preenchimento)
+    float posAssinada = strategy.position_size
+    if intentType == "ENTRY"
+        posAssinada += (dirIn * qtyIn)
+    else if intentType == "PARTIAL_TP1"
+        posAssinada -= (execStIn.dir * qtyIn)
+    else if intentType == "CLOSE" or intentType == "FORCE_CLOSE"
+        posAssinada := 0.0
+    float posAcumulada = math.abs(posAssinada)
+
+    // 3. Matemática e Formatação de IDs (Fidelidade ao gabarito do Comandante)
+    float q1 = math.floor(qtyIn * (tp1_pct / 100.0))
+    float q2 = qtyIn - q1
+    float rr = math.max(0.0, math.abs(tp2In - pxIn) / math.max(0.0001, math.abs(pxIn - stopIn)))
+    int dKey = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+    string dStr = str.tostring(year(time, tz)) + str.tostring(month(time, tz), "00") + str.tostring(dayofmonth(time, tz), "00")
+    string horaBrStr = str.tostring(hour(time, tz), "00") + "-" + str.tostring(minute(time, tz), "00") + "-00"
+    
+    string codTrade = syminfo.ticker + "|" + dStr + "|t=" + str.tostring(opSeqDayOut) + "|leg=1"
+    string tradeIdStr = syminfo.ticker + "|" + dStr + "|t=" + str.tostring(opSeqDayOut)
+    string opIdStr = codTrade + "-" + str.tostring(opSeqDayOut)
+    
+    string evtStr = intentType == "ENTRY" ? "entrada" : intentType == "PARTIAL_TP1" ? "parcial" : (intentType == "CLOSE" or intentType == "FORCE_CLOSE") ? "saida" : "manutencao"
+    string acaoStr = intentType == "ENTRY" ? "ABRIR" : intentType == "PARTIAL_TP1" ? "PARCIAL" : (intentType == "CLOSE" or intentType == "FORCE_CLOSE") ? "FECHAR" : "MANTER"
+    string strLado = dirIn == 1 ? "COMPRA" : dirIn == -1 ? "VENDA" : "NEUTRO"
+
+    // 4. Limpeza de Contexto (Elimina o BUG \r que quebrava o Render)
+    string cleanTrend = str.replace_all(tendenciaPrincipal, '\r', '')
+    string cleanRegime = str.replace_all(regimeIdPro, '\r', '')
+    string cleanVol = str.replace_all(ctx_ancVol, '\r', '')
+    string cleanLiq = str.replace_all(liquidez, '\r', '')
+
+    // 5. Execução Técnica Interna (v11) - Alerta desativado na biblioteca
+    meta = Exec.mkMeta(false, syminfo.prefix, cleanTrend, cleanVol, timeframe.period, posSide, refIn, contextScorePro, cleanRegime, cleanLiq, posAcumulada)
+    cfg  = Exec.mkCfg(true, STRAT_VERSION, tz, false, freqModeIn, 0, 0, true, true, true, true, true, true, true, true, 0, 0, 0)
+    
+    Exec.ExecState resultState = execStIn
+    switch intentType
+        "ENTRY" => 
+            [stE, plE] = Exec.abrir(cfg, execStIn, meta, tradeIdIn, baseTradeIdIn, syminfo.ticker, syminfo.type, refIn, dirIn, pxIn, stopIn, tp1In, tp2In, qtyIn, q1, q2, reasonIn)
+            resultState := stE
+        "PARTIAL_TP1" => 
+            [stT, plT] = Exec.parcial(cfg, execStIn, meta, qtyIn, reasonIn)
+            resultState := stT
+        "CLOSE" => 
+            [stC, plC] = Exec.fechar(cfg, execStIn, meta, reasonIn, reasonIn)
+            resultState := stC
+        "FORCE_CLOSE" => 
+            [stF, plF] = Exec.fechar(cfg, execStIn, meta, reasonIn, "SAIDA_FORCADA")
+            resultState := stF
+        "MOVE_STOP" => 
+            [stMS, plMS] = Exec.ajustarStop(cfg, execStIn, meta, stopIn, true, reasonIn)
+            resultState := stMS
+        "MANTER" => 
+            [stM, plM] = Exec.manter(cfg, execStIn, meta, reasonIn)
+            resultState := stM
+
+    // 6. CONSTRUÇÃO DO PAYLOAD EXACTO (Gabarito do Comandante)
+    string finalPayload = '{\n'
+    finalPayload += '  "evento": "' + evtStr + '",\n'
+    finalPayload += '  "acao": "' + acaoStr + '",\n'
+    finalPayload += '  "tipo": "' + syminfo.type + '",\n'
+    finalPayload += '  "metodo": "' + refIn + '",\n'
+    finalPayload += '  "continuacao": false,\n'
+    finalPayload += '  "ativo": "' + syminfo.ticker + '",\n'
+    finalPayload += '  "exchange": "' + syminfo.prefix + '",\n'
+    finalPayload += '  "tf": "' + timeframe.period + '",\n'
+    finalPayload += '  "preco": ' + str.tostring(pxIn, "#.####") + ',\n'
+    finalPayload += '  "tp1": ' + str.tostring(tp1In, "#.####") + ',\n'
+    finalPayload += '  "tp2": ' + str.tostring(tp2In, "#.####") + ',\n'
+    finalPayload += '  "qtdtp1": ' + str.tostring(q1, "#") + ',\n'
+    finalPayload += '  "qtdtp2": ' + str.tostring(q2, "#") + ',\n'
+    finalPayload += '  "stop": ' + str.tostring(stopIn, "#.####") + ',\n'
+    finalPayload += '  "quantidade": ' + str.tostring(qtyIn, "#") + ',\n'
+    finalPayload += '  "hora_envio_br": "' + horaBrStr + '",\n'
+    finalPayload += '  "rr": ' + str.tostring(rr, "#.##") + ',\n'
+    finalPayload += '  "status": "OK",\n'
+    finalPayload += '  "versao": "' + STRAT_VERSION + '",\n\n'
+    
+    finalPayload += '  "codigo": "' + codTrade + '",\n'
+    finalPayload += '  "tradeId": "' + tradeIdStr + '",\n'
+    finalPayload += '  "legId": "' + codTrade + '",\n'
+    finalPayload += '  "legSeq": 1,\n\n'
+    
+    finalPayload += '  "dayKey": ' + str.tostring(dKey) + ',\n'
+    finalPayload += '  "opSeq": ' + str.tostring(opSeqDayOut) + ',\n'
+    finalPayload += '  "opId": "' + opIdStr + '",\n'
+    finalPayload += '  "motivoExec": "' + reasonIn + '",\n\n'
+    
+    finalPayload += '  "trendState": "' + cleanTrend + '",\n'
+    finalPayload += '  "atrRegime": "' + cleanVol + '",\n'
+    finalPayload += '  "marketRegime": "' + cleanRegime + '",\n'
+    finalPayload += '  "contextMult": "' + cleanLiq + '",\n'
+    finalPayload += '  "posSideBefore": "' + posSide + '",\n'
+    finalPayload += '  "score": ' + str.tostring(math.round(contextScorePro), "#") + ',\n\n'
+    
+    finalPayload += '  "lado": "' + strLado + '",\n'
+    finalPayload += '  "direcao": ' + str.tostring(dirIn) + ',\n'
+    finalPayload += '  "volatilidade": "' + cleanVol + '",\n'
+    finalPayload += '  "liquidez": "' + cleanLiq + '",\n'
+    finalPayload += '  "pos_acumulada": ' + str.tostring(posAcumulada, "#") + '\n'
+    finalPayload += '}'
+
+    // 7. Disparo Soberano Controlado (Evita Spam)
+    if execJsonOn
+        if freqModeIn == 0
+            alert(finalPayload, alert.freq_once_per_bar_close)
+        else if freqModeIn == 1
+            alert(finalPayload, alert.freq_once_per_bar)
+        else
+            alert(finalPayload, alert.freq_all)
+            
+    [opSeqDayOut, opIdStr, finalPayload, resultState]
+    
+// Helper para ler os minutos das strings de sessão
+f_parseSessTime(string s, bool getStart) =>
+    int startIdx = getStart ? 0 : 5
+    int h = int(str.tonumber(str.substring(s, startIdx, startIdx + 2)))
+    int m = int(str.tonumber(str.substring(s, startIdx + 2, startIdx + 4)))
+    h * 60 + m
+
+// Definição dinâmica baseada nos inputs da UI
+int sessStart = f_parseSessTime(session1, true)
+int sessEnd4  = f_parseSessTime(session4, false)
 bool inOR = sessMin >= sessStart and sessMin < (sessStart + or_minutes)
 var float orHigh = na
 var float orLow = na
@@ -1336,13 +1431,12 @@ if doEntry
         bucket := "EXPL"
     if dir > 0
         strategy.entry(tradeId, strategy.long, qty=qty, comment=metodoId)
+
     if dir < 0
         strategy.entry(tradeId, strategy.short, qty=qty, comment=metodoId)
     float tp1R0 = tp1_R, tp2R0 = tp2_R
-    // v1.45.0: floors para não degradar targets estáveis
-    tp1R0 := math.max(tp1R0, 1.8)
-    tp2R0 := math.max(tp2R0, 2.2)
-    if adaptOn and premium and (scoreComposto >= adaptMinScore) and (contextScorePro >= adaptMinCtx)
+    // (Removido o limite fixo interno para permitir a edição livre no painel visual)
+    if adaptOn and premium and (scoreComposto >= adaptMinScore) and (contextScorePro >= adaptMinCtx)        
         if not adaptOnlyTen or (adx14 >= 12)
             tp1R0 := tp1R0 + adaptTp1AddR
             if not adaptAfterTP1Only
@@ -1370,7 +1464,7 @@ if doEntry
     Tele.markOPOK(teleSt, teleBestSig)
     best_order += 1
     Tele.markORDER(teleSt, teleBestSig)
-    if execMode == "alerts" and execJsonOn
+    if execJsonOn
         float tp1p = f_calcTP(entryT, stopPx, dir, tp1R0), tp2p = f_calcTP(entryT, stopPx, dir, tp2R0)
         [seqN, opIdN, js, execSt_seqN] = f_execIntent("ENTRY", tradeId, baseTradeId, dir, qty, f_slipPrice(entryT, dir > 0, slippagePct), stopPx, tp1p, tp2p, bucket, "ALLOW", metodoId, 1, opSeqDay, execSt)
         opSeqDay := seqN
@@ -1480,17 +1574,25 @@ if revAllow
     rev_triggered += 1
     lastRevBar := bar_index
     if gateMgmtNow
-        if execMode == "backtest"
-            strategy.close_all(comment="X_REV|rsn=REVERSAL")
-        if execMode == "alerts" and execJsonOn
+        strategy.close_all(comment="X_REV|rsn=REVERSAL")
+        // CORREÇÃO 2A: Disparo de fechamento na reversão
+        if execJsonOn
             [seqR, opIdR, jsR, execSt_seqR] = f_execIntent("FORCE_CLOSE", "ALL", "ALL", netDirNow, 0.0, close, 0.0, 0.0, 0.0, "NA", "REVERSAL", "rev", teleJsonFreq, opSeqDay, execSt)
             opSeqDay := seqR
             execSt := execSt_seqR
-    if gateEntryNow
-        if oppDir > 0
-            strategy.entry("REV|" + str.tostring(dayKey) + "|" + str.tostring(bar_index), strategy.long, qty=qtyMin, comment="REV")
-        if oppDir < 0
-            strategy.entry("REV|" + str.tostring(dayKey) + "|" + str.tostring(bar_index), strategy.short, qty=qtyMin, comment="REV")
+        if gateEntryNow
+            // CORREÇÃO 2B: Disparo de entrada da nova posição invertida (JSON)
+            string revTradeId = "REV|" + str.tostring(dayKey) + "|" + str.tostring(bar_index)
+            if execJsonOn
+                float tp1pR = f_calcTP(oppEntryPlan, oppStopPlan, oppDir, tp1_R)
+                float tp2pR = f_calcTP(oppEntryPlan, oppStopPlan, oppDir, tp2_R)
+                [seqN, opIdN, js, execSt_seqN] = f_execIntent("ENTRY", revTradeId, revTradeId, oppDir, qtyMin, f_slipPrice(oppEntryPlan, oppDir > 0, slippagePct), oppStopPlan, tp1pR, tp2pR, "REV", "ALLOW", oppMet, teleJsonFreq, opSeqDay, execSt)
+                opSeqDay := seqN
+                execSt := execSt_seqN
+            if oppDir > 0
+                strategy.entry(revTradeId, strategy.long, qty=qtyMin, comment="REV")
+            if oppDir < 0
+                strategy.entry(revTradeId, strategy.short, qty=qtyMin, comment="REV")
 int mb = array.size(miss_bar), md = array.size(miss_dir), me = array.size(miss_entry), ms = array.size(miss_stop), mh = array.size(miss_hi), ml = array.size(miss_lo), msc = array.size(miss_score), mct = array.size(miss_cut)
 bool missArraysOk = (mb == md) and (mb == me) and (mb == ms) and (mb == mh) and (mb == ml) and (mb == msc) and (mb == mct)
 if not missArraysOk
@@ -1658,7 +1760,7 @@ if trSz > 0 and f_trArraysOk()
                         tp1ExecT := true
                         tp1JustExec := true
                         soldQtyTP1 := soldQty
-                        if execMode == "alerts" and execJsonOn
+                        if execJsonOn
                             [sQ, oQ, jQ, execSt_sQ] = f_execIntent("PARTIAL_TP1", eidT, array.get(tr_bid, p), dT, soldQty, close, 0.0, 0.0, 0.0, bucketT, "TP1_EXEC", eidT, teleJsonFreq, opSeqDay, execSt)
                             opSeqDay := sQ
                             execSt := execSt_sQ
@@ -1705,7 +1807,9 @@ if trSz > 0 and f_trArraysOk()
                 act_close += 1
             array.set(tr_stopMon, p, stopUse)
             bool placeTP2 = true, doPartial = tp1_pct > 0.0 and (not tp1ExecT)
-            float posQ = math.abs(strategy.position_size), step = math.max(qtyStep, 1.0), qTp1Raw = posQ * tp1_pct / 100.0, qTp1 = math.floor(qTp1Raw / step) * step
+            // CORREÇÃO INSTITUCIONAL: Usa 'posSz' (tamanho da perna) para liquidar frações exatas do Pyramiding
+            // EDGE PROTECTION: Liquidação baseada na perna individual (fix para Pyramiding)
+            float posQ = posSz, step = math.max(qtyStep, 1.0), qTp1Raw = posQ * tp1_pct / 100.0, qTp1 = math.floor(qTp1Raw / step) * step            
             qTp1 := qTp1 >= step ? qTp1 : 0.0
             doPartial := doPartial and (qTp1 >= step)
             if qTp1 > 0.0
@@ -1730,7 +1834,7 @@ if trSz > 0 and f_trArraysOk()
                         strategy.exit(idTP2P, from_entry=eidT, limit=tp2Px, qty_percent=100, comment="TP2")
                     if not na(stopUse)
                         strategy.exit(idSTPP, from_entry=eidT, stop=stopUse, qty_percent=100, comment=stopTag)
-                if execMode == "alerts" and execJsonOn
+                if execJsonOn
                     float epsStop = execStopEpsTicks > 0 ? (execStopEpsTicks * syminfo.mintick) : 0.0, lastSent = array.get(tr_lastSentStop, p)
                     bool stopChanged = na(lastSent) or (not na(stopUse) and not na(lastSent) and f_abs(stopUse - lastSent) > epsStop)
                     if stopChanged
@@ -1773,28 +1877,59 @@ if trSz > 0 and f_trArraysOk()
             int sessIdx = f_teleSessIdx(sessK), regEIdx = f_teleRegIdx(regK), regUIdx = f_teleRegIdx(regUK), evtIdx = f_teleCloseIdx(xcod2)
             float mfeR = array.get(tr_mfePeak, p), maeR = array.get(tr_mae, p)
             float missR = (not na(R) and not na(mfeR)) ? math.max(0.0, mfeR - R) : na, avdR = (not na(R) and R < 0.0 and not na(maeR)) ? math.max(0.0, R - maeR) : na
+
             int teleTradeIdC = f_keyIdx(tele_tradeKeys, eidT)
             string metodoUse2 = array.get(tr_met, p)
             int teleMethIdC = f_keyIdx(tele_methKeys, metodoUse2)
             bool teleBestC = array.get(tr_scoreEntry, p) >= teleScoreMinBest
             Tele.onExitEventPRD(teleSt, teleTradeIdC, time, evtIdx, close, 0.0, pnlAcc, R, true, regUIdx, sessIdx, 0, teleBestC)
             Tele.onClosePRD(teleSt, teleTradeIdC, time, evtIdx, pnlAcc, R, mfeR, maeR, missR, avdR, regUIdx, sessIdx, teleMethIdC, 0, teleBestC)
-            if execMode == "alerts" and execJsonOn
+            if execJsonOn
                 string bucketUse2 = array.get(tr_bucket, p)
                 int netDir2 = strategy.position_size > 0 ? 1 : strategy.position_size < 0 ? -1 : 0
-                [sC, oC, jC, execSt_sC] = f_execIntent("CLOSE", "ALL", "ALL", netDir2, 0.0, close, 0.0, 0.0, 0.0, bucketUse2, "S4_END", metodoUse2, teleJsonFreq, opSeqDay, execSt)
+                
+                // CORREÇÃO 3: Mapeamento BLINDADO do motivo de saída lendo a Ordem ID
+                // CORREÇÃO MENSAGERIA B: Mapeamento blindado e envio da Qtd Fechada
+                // =================================================================
+                // PATCH 3 REVISADO: QTD REAL E MENSAGERIA EXPLÍCITA (FINAL)
+                // =================================================================
+                string exitIdStr = ""
+                float legClosedQty = 0.0
+                if not na(kFound)
+                    exitIdStr := strategy.closedtrades.exit_id(kFound)
+                    // Captura exatamente o volume que foi fechado no último respiro do trade
+                    legClosedQty := math.abs(strategy.closedtrades.size(kFound))
+                
+                string motivoExitReal = "SAIDA_FORCADA"
+                string cmtU = str.upper(exitCmt)
+                string idU = str.upper(exitIdStr)
+                
+                if str.contains(idU, "TP2") or str.contains(cmtU, "TP2")
+                    motivoExitReal := "SAIDA_ALVO_FINAL" // Backend lê: Último alvo atingido
+                else if cmtU == "SL" or cmtU == "STOP" or str.contains(idU, "STP")
+                    motivoExitReal := "SAIDA_STOP_FINAL" // Backend lê: Stop alcançado
+                else if str.contains(cmtU, "S4_END") or str.contains(cmtU, "TIME") or str.contains(cmtU, "EOD")
+                    motivoExitReal := "FIM_PREGAO"
+                else if cmtU == "REV"
+                    motivoExitReal := "REVERSAO"
+                else 
+                    motivoExitReal := "SAIDA_STOP_FINAL" // Fallback de proteção
+
+                // O comando "CLOSE" na v11 informa o Render que a PosNova agora é ZERO.
+                [sC, oC, jC, execSt_sC] = f_execIntent("CLOSE", "ALL", "ALL", netDir2, legClosedQty, close, 0.0, 0.0, 0.0, bucketUse2, motivoExitReal, metodoUse2, teleJsonFreq, opSeqDay, execSt)
                 opSeqDay := sC
                 execSt := execSt_sC
             f_removeTrade(p)
         p -= 1
+
 if sess4JustEnded
     if gateMgmtNow
-        if execMode == "backtest"
-            if strategy.position_size != 0
-                strategy.close_all(comment="X_FRC|rsn=S4_END")
-        if execMode == "alerts"
-            if strategy.position_size != 0 and execJsonOn
-                string bucketUse2 = "STD", metodoUse2 = "NA"
+        if strategy.position_size != 0
+            strategy.close_all(comment="X_FRC|rsn=S4_END")
+            // CORREÇÃO 4: Fechamento final forçado do dia sem bloqueio de execMode
+            if execJsonOn
+                string bucketUse2 = "STD"
+                string metodoUse2 = "NA"
                 [sF, oF, jF, execSt_sF] = f_execIntent("FORCE_CLOSE", "ALL", "ALL", netDirNow, 0.0, close, 0.0, 0.0, 0.0, bucketUse2, "S4_END", metodoUse2, teleJsonFreq, opSeqDay, execSt)
                 opSeqDay := sF
                 execSt := execSt_sF
@@ -2142,3 +2277,41 @@ if teleDashOn and teleOn and barstate.islast and (bar_index % teleEveryBars == 0
         f_dashRow(3, "FBST", Tele.fmtFunnelBest15(teleSt))
         f_dashRow(4, "PEND", Tele.fmtPend(teleSt))
         f_dashRow(5, "REL", prD.relFlags)
+
+// =====================================================================
+// PATCH 4 REVISADO: SMART RADAR (LATE ENTRY RIGOROSO) E EOD DINÂMICO
+// =====================================================================
+var int lastHeartbeat = 0
+int currentMin = hour(time, tz) * 60 + minute(time, tz)
+
+// 1. SMART RADAR: Condições estritas para enviar Oportunidade
+bool isFlat = (netDirNow == 0) // Só avalia se estiver sem posições abertas
+float distAtr = (not na(entryPlan) and atrE > 0.0) ? (math.abs(close - entryPlan) / atrE) : 999.0
+bool precoPerto = distAtr <= 0.25 // Garante que a entrada não fugiu do preço original
+
+// Oportunidade só é válida se a estratégia aprova (allow) + preço bom + conta zerada
+bool oportunidadeRigida = isFlat and allow and precoPerto
+bool inSessHB = currentMin >= sessStart and currentMin <= sessEnd4
+
+// Dispara se a oportunidade existir E já passaram 15 minutos do último aviso
+if inSessHB and oportunidadeRigida and (time - lastHeartbeat) >= (15 * 60 * 1000)
+    lastHeartbeat := time
+    [sH, oH, jH, stH] = f_execIntent("MANTER", "ALL", "ALL", 0, 0.0, close, 0.0, 0.0, 0.0, "NA", "OPORTUNIDADE_ATIVA|" + metodoId, "HB", 1, opSeqDay, execSt)
+    opSeqDay := sH
+    execSt := stH
+
+// 2. EOD DINÂMICO (Tempo Real - Tick a Tick)
+var bool hbEnd2_sent = false
+var bool hbEnd5_sent = false
+
+if dayKey != dayKey[1]
+    hbEnd2_sent := false
+    hbEnd5_sent := false
+
+if barstate.isrealtime and execJsonOn
+    int rtMin = hour(timenow, tz) * 60 + minute(timenow, tz)
+    if rtMin == (sessEnd4 + 2) and not hbEnd2_sent
+        hbEnd2_sent := true
+        [sF, oF, jF, stF] = f_execIntent("FORCE_CLOSE", "ALL", "ALL", netDirNow, 0.0, close, 0.0, 0.0, 0.0, "STD", "FIM_PREGAO", "NA", 2, opSeqDay, execSt)
+        opSeqDay := sF
+        execSt := stF

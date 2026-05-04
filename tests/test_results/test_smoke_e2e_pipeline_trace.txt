@@ -9,15 +9,18 @@ def test_smoke_e2e_pipeline():
         asset, tf = orc.select_next_target()
     
         val = InstitutionalValidationLayer()
-        engine_res = val.evaluate(asset, tf, {"dynamic_sizing": True})
-    
-        assert engine_res is not None, "Smoke E2E: Engine failed to produce output"
-    
-        directorate = DirectorateBoard()
-        dir_res = directorate.evaluate_setup(f"{asset}_{tf}_SMOKE", engine_res, {})
-    
->       assert "veto" in dir_res["final_verdict"], "Smoke E2E: Directorate failed to attach veto schema"
-E       AssertionError: Smoke E2E: Directorate failed to attach veto schema
-E       assert 'veto' in {'consensus': 'APROVADO POR CONSENSO', 'qualitative_modifier': 0.4, 'vetoed': False}
+>       engine_res = val.evaluate(asset, tf, {"dynamic_sizing": True})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests\test_smoke_e2e.py:27: AssertionError
+tests\test_smoke_e2e.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.core.autonomous_engine_v8.InstitutionalValidationLayer object at 0x00000170EFF92330>
+asset = 'ABEV3', tf = '5m', flags = {'dynamic_sizing': True}
+topology_lineage = 'Targeted Exploitation'
+
+    def evaluate(self, asset, tf, flags, topology_lineage="Targeted Exploitation"):
+>       from src.core.tick_ingestion_manager import TickIngestionManager
+E       ModuleNotFoundError: No module named 'src.core.tick_ingestion_manager'
+
+src\core\autonomous_engine_v8.py:103: ModuleNotFoundError

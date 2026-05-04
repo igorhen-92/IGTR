@@ -1,0 +1,12 @@
+self = <test_trading_council.TestTradingCouncilIntegration object at 0x000001709269DA60>
+good_metrics = {'_meta': {'engine_version': 'V1.0-HARD-REALITY', 'initial_capital': 15000.0, 'total_metrics': 120, 'trades_analyzed':...ask_cost_brl': np.float64(1.25), 'capacity_brl_max': np.float64(25000.0), 'capacity_degradation_curve': 0.0, ...}, ...}
+good_trades = [{'duration_bars': 5, 'entry_price': 25.0, 'exit_time': '2025-01-01T16:00:00', 'exit_type': 'TARGET', ...}, {'duration...T', ...}, {'duration_bars': 5, 'entry_price': 25.0, 'exit_time': '2025-01-06T16:00:00', 'exit_type': 'STOP', ...}, ...]
+
+    def test_council_10_agent_opinions(self, good_metrics, good_trades):
+        verdict = TradingCouncilEngine.convene_council(good_metrics, good_trades)
+>       assert len(verdict.agent_opinions) == 10
+E       AssertionError: assert 30 == 10
+E        +  where 30 = len([{'agent_name': 'Quant Research Agent', 'approval': True, 'hypotheses': [], 'parameter_adjustments': {}, ...}, {'agent.....}, {'agent_name': 'Execution Specialist', 'approval': True, 'hypotheses': [], 'parameter_adjustments': {}, ...}, ...])
+E        +    where [{'agent_name': 'Quant Research Agent', 'approval': True, 'hypotheses': [], 'parameter_adjustments': {}, ...}, {'agent.....}, {'agent_name': 'Execution Specialist', 'approval': True, 'hypotheses': [], 'parameter_adjustments': {}, ...}, ...] = CouncilVerdict(timestamp='2026-05-03T22:46:02.024798', total_agents=30, approvals=30, rejections=0, avg_score=63.67, c..., 'risks': [], 'suggestions': [], 'hypotheses': [], 'parameter_adjustments': {}, 'reasoning': 'Passed TailRiskAgent'}]).agent_opinions
+
+tests\test_trading_council.py:102: AssertionError

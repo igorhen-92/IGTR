@@ -1,0 +1,11 @@
+self = <test_oos_validation.TestDriftDetection object at 0x0000017091506870>
+
+    def test_parameter_sensitivity(self):
+        trades = [{"pnl_brl": np.random.randn() * 200, "pnl_pct": 1.0,
+                   "exit_time": f"2025-01-{(i%28)+1:02d}T16:00:00"} for i in range(50)]
+        metrics = Metrics120Engine.compute_all(trades)
+>       sens = metrics["overfitting_governance"]["parameter_sensitivity_pct"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'parameter_sensitivity_pct'
+
+tests\test_oos_validation.py:70: KeyError

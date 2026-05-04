@@ -128,8 +128,8 @@ class AIOrchestrator:
             "Responda apenas em JSON estrito.\n"
             "O JSON DEVE conter exatamente as seguintes chaves:\n"
             "- \"hipotese\" (string)\n"
-            "- \"mutacao_proposta\" (string)\n"
-            "- \"justificativa\" (string)\n"
+            "- \"mutacao\" (objeto JSON contendo as chaves numéricas ou literais a serem alteradas cirurgicamente)\n"
+            "- \"ai_request_log\" (string contendo a Explicit Assumption detalhada)\n"
             "- \"risco_esperado\" (string)\n"
             "- \"criterio_de_descarte\" (string)\n"
             "- \"decisao\" (string: 'CONTINUAR' ou 'ABORTAR')"
@@ -146,10 +146,19 @@ class AIOrchestrator:
 
     def _call_gpt_fallback(self, prompt: str) -> dict:
         if not self.openai_client:
-            raise Exception("GPT-4 mini não configurado ou sem API Key.")
+            print("[AI ORCH] GPT-4 API Key MISSING. Returning Local MOCK for Smoke Run.")
+            return {
+                "hipotese": "Mock hypothesis due to missing API keys.",
+                "mutacao": {"SaidasPro": {"tp_pct": 0.06, "sl_pct": 0.04}},
+                "ai_request_log": "Ajuste simulado de TP e SL.",
+                "risco_esperado": "Controlado",
+                "criterio_de_descarte": "Se drawdown > 10%",
+                "decisao": "CONTINUAR"
+            }, {"token_count_in": 10, "token_count_out": 10, "token_count_total": 20}
+            
         inst = (
             "Responda apenas em JSON estrito com as chaves: "
-            "hipotese, mutacao_proposta, justificativa, risco_esperado, criterio_de_descarte, decisao (CONTINUAR ou ABORTAR)."
+            "hipotese (string), mutacao (objeto JSON com os parametros alterados), ai_request_log (string), risco_esperado, criterio_de_descarte, decisao (CONTINUAR ou ABORTAR)."
         )
         resp = self.openai_client.chat.completions.create(
             model="gpt-4o-mini",

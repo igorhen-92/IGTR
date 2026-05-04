@@ -1,9 +1,15 @@
 import sys
+import unittest.mock
 from src.core.daily_operational_flow import DailyOperationalOrchestrator
 from dotenv import load_dotenv
 load_dotenv()
 
-def test_telegram_layout():
+@unittest.mock.patch("src.core.daily_operational_flow.requests.post")
+def test_telegram_layout(mock_post):
+    # Configura o mock para simular sucesso (HTTP 200)
+    mock_post.return_value.status_code = 200
+    mock_post.return_value.text = "OK"
+
     print("Iniciando Teste Local de Transmissao de Mensageria (Redesign Institucional V4)...")
     
     orch = DailyOperationalOrchestrator()
@@ -27,7 +33,7 @@ def test_telegram_layout():
         
         # We manually build the message and send
         msg = orch._build_trade_msg(simulated_payload[0])
-        print("MENSAGEM MONTADA:")
+        print("MENSAGEM MONTADA (MOCKADA):")
         print("--------------------")
         print(msg)
         print("--------------------")
@@ -35,9 +41,12 @@ def test_telegram_layout():
         delivery_log = []
         success = orch._send_telegram(msg, delivery_log, "B3SA3")
         
-        print("\nResultado do Webhook:")
+        print("\nResultado do Webhook (MOCKADO):")
         print(f"Sucesso: {success}")
         print(f"Log de Delivery: {delivery_log}")
+        
+        # Opcional: validar que a chamada externa realmente tentou ser feita pelo orquestrador
+        assert mock_post.called, "requests.post não foi chamado, a arquitetura do delivery falhou!"
         
     except Exception as e:
         print(f"Erro no envio: {e}")

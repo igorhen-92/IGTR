@@ -1,7 +1,7 @@
 import pytest
 import pandas as pd
 import numpy as np
-from src.services.universal.entrada_pro_v2 import EntradaProV2
+from src.core.vcore.sinais_pro import SinaisPro, SignalFamily
 
 def create_mock_df(size=100):
     """Creates a basic mock dataframe for testing."""
@@ -15,43 +15,47 @@ def create_mock_df(size=100):
     }, index=dates)
     return df
 
-def test_indicators_initialization():
-    df = create_mock_df()
-    ep = EntradaProV2(df)
-    assert 'ema_9' in ep.df.columns
-    assert 'rsi_14' in ep.df.columns
-    assert 'donch_high_20' in ep.df.columns
+def test_sinais_pro_initialization():
+    sp = SinaisPro()
+    assert sp.doctrine is None
 
-def test_ibreak_signal():
-    df = create_mock_df(10)
-    # Force an Inside Bar at index 2 (prev=2, pre2=1)
-    df.loc[df.index[1], ['high', 'low']] = [105, 95]
-    df.loc[df.index[2], ['high', 'low']] = [102, 98]
-    # Breakout at index 3
-    df.loc[df.index[3], ['high', 'low', 'open', 'close']] = [106, 100, 101, 104]
+def test_ibreak_signal_vectorized():
+    df = create_mock_df(100)
+    # Prev candle index = -2. Its previous is -3.
+    # Make index -2 an inside bar of -3
+    h3 = df.iloc[-3]['high']
+    l3 = df.iloc[-3]['low']
+    df.loc[df.index[-2], ['high', 'low']] = [h3 - 0.1, l3 + 0.1]
     
-    ep = EntradaProV2(df)
-    sig = ep.cand_ibreak(3)
-    assert sig is not None
-    assert sig['metodo'] == "IBREAK"
-    assert sig['direction'] == 1
-
-def test_eengulf_signal():
-    df = create_mock_df(10)
-    # Prev Bear (index 1)
-    df.loc[df.index[1], ['open', 'close', 'high', 'low']] = [102, 98, 103, 97]
-    # Curr Bull Engulf (index 2)
-    df.loc[df.index[2], ['open', 'close', 'high', 'low']] = [97, 103, 104, 96]
+    # Breakout at index -1
+    h2 = df.iloc[-2]['high']
+    l2 = df.iloc[-2]['low']
+    df.loc[df.index[-1], ['high', 'low', 'open', 'close']] = [h2 + 0.5, l2, 10.0, 11.0]
     
-    ep = EntradaProV2(df)
-    sig = ep.cand_eengulf(2)
-    assert sig is not None
-    assert sig['metodo'] == "EENGULF"
-    assert sig['direction'] == 1
+    sp = SinaisPro()
+    opps = sp.scan_opportunities_vectorized(df)
+    ibreak_opps = [o for o in opps if o.method_name == "IBREAK"]
+    
+    assert len(ibreak_opps) > 0
+    assert ibreak_opps[0].family == SignalFamily.BREAKOUT
 
-def test_detect_all_smoke():
-    df = create_mock_df(50)
-    ep = EntradaProV2(df)
-    for i in range(20, 50):
-        sigs = ep.detect_all(i)
-        assert isinstance(sigs, list)
+def test_eengulf_signal_vectorized():
+    df = create_mock_df(100)
+    # Prev Bear (index -2)
+    df.loc[df.index[-2], ['open', 'close', 'high', 'low']] = [10.2, 9.8, 10.3, 9.7]
+    # Curr Bull Engulf (index -1)
+    df.loc[df.index[-1], ['open', 'close', 'high', 'low']] = [9.7, 10.3, 10.4, 9.6]
+    
+    sp = SinaisPro()
+    opps = sp.scan_opportunities_vectorized(df)
+    
+    engulf_opps = [o for o in opps if o.method_name == "EENGULF"]
+    assert len(engulf_opps) > 0
+    assert engulf_opps[0].family == SignalFamily.STRUCTURAL_REVERSAL
+    assert engulf_opps[0].price_plan.is_long is True
+
+def test_empty_dataframe():
+    df = pd.DataFrame()
+    sp = SinaisPro()
+    opps = sp.scan_opportunities_vectorized(df)
+    assert len(opps) == 0

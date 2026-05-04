@@ -196,12 +196,13 @@ export type ExecMeta
     float score
     string marketRegime
     string contextMult
+    float posAtual
 
-export mkMeta(bool continuacao, string exchange, string trendState, string atrRegime, string janela, string posSideBefore, string metodo_tag, float score, string marketRegime, string contextMult) =>
-    ExecMeta.new(continuacao, exchange, trendState, atrRegime, janela, posSideBefore, metodo_tag, score, marketRegime, contextMult)
+export mkMeta(bool continuacao, string exchange, string trendState, string atrRegime, string janela, string posSideBefore, string metodo_tag, float score, string marketRegime, string contextMult, float posAtual) =>
+    ExecMeta.new(continuacao, exchange, trendState, atrRegime, janela, posSideBefore, metodo_tag, score, marketRegime, contextMult, posAtual)
 
 // =========================================================
-// STATE (com Legs)
+// STATE (com Legs) 
 // =========================================================
 export type ExecState
     bool inTrade
@@ -366,10 +367,42 @@ f_bumpReverseCounters(ExecCfg cfg, ExecState sIn) =>
 // =========================================================
 // PAYLOAD JSON (Make-friendly) — evento normalizado + parcialLeg
 // =========================================================
+
 f_jsonBase(ExecCfg cfg, string rawEvento, string acao, string motivoExec, ExecState s, ExecMeta m, string tradeIdPrev, string legIdPrev, string parcialLeg) =>
     string hb = f_hora(cfg.tz)
     int dk = f_dayKey(cfg.tz)
-    string evento = f_normEvento(rawEvento, acao, parcialLeg)
+    
+    // O evento usa a Tag Exata passada (SAIDA_ALVO, TRAIL_TIGHT, etc.)
+    // Se não for mandado nada e não for ABRIR, assume que é um ping (HEARTBEAT).
+    string evento = rawEvento
+    if evento == "" or evento == "ALLOW"
+        evento := "HEARTBEAT"
+    if acao == "ABRIR" and (motivoExec == "ALLOW" or motivoExec == "REV")
+        evento := "entrada"
+
+    // 💡 CORREÇÃO DA DIRETORIA: Cálculo exato do Lote a enviar no JSON
+    float orderQty = s.qtd
+    if acao == "PARCIAL"
+        orderQty := s.qtdtp1
+    else if acao == "FECHAR"
+        // No fecho, a ordem varre a posição total (Pyramiding) que está ativa na corretora!
+        orderQty := math.abs(m.posAtual)
+
+    // Cálculo da Posição Acumulada Real pós-ordem
+    float posNova = m.posAtual
+    if acao == "ABRIR" or acao == "ADD_QTY"
+        posNova := m.posAtual + (s.dir > 0 ? orderQty : -orderQty)
+    else if acao == "PARCIAL"
+        posNova := m.posAtual - (s.dir > 0 ? orderQty : -orderQty)
+    else if acao == "FECHAR"
+        posNova := 0.0
+
+    // Matemática Financeira Estimada (R$)
+    float riskUnit = math.abs(s.entry - s.stop)
+    float riskTotal = riskUnit * s.qtd
+    float tp1Profit = not na(s.tp1) ? math.abs(s.tp1 - s.entry) * s.qtdtp1 : 0.0
+    float tp2Profit = not na(s.tp2) ? math.abs(s.tp2 - s.entry) * s.qtdtp2 : 0.0
+
     string j = "{"
     j += '"evento":"' + f_jsonEsc(evento) + '"'
     j += ',"acao":"' + f_jsonEsc(acao) + '"'
@@ -379,13 +412,17 @@ f_jsonBase(ExecCfg cfg, string rawEvento, string acao, string motivoExec, ExecSt
     j += ',"ativo":"' + f_jsonEsc(s.ativo) + '"'
     j += ',"exchange":"' + f_jsonEsc(m.exchange) + '"'
     j += ',"tf":"' + f_jsonEsc(timeframe.period) + '"'
-    j += ',"preco":' + f_num(s.entry)
+    float precoRef = s.entry
+    if acao != "ABRIR" and acao != "ADD_QTY"
+        precoRef := close
+
+    j += ',"preco":' + f_num(precoRef)
     j += ',"tp1":' + f_num(s.tp1)
     j += ',"tp2":' + f_num(s.tp2)
     j += ',"qtdtp1":' + f_num(s.qtdtp1)
     j += ',"qtdtp2":' + f_num(s.qtdtp2)
     j += ',"stop":' + f_num(s.stop)
-    j += ',"quantidade":' + f_num(s.qtd)
+    j += ',"quantidade":' + f_num(orderQty) 
     j += ',"codigo":"' + f_jsonEsc(s.codigo) + '"'
     j += ',"tradeId":"' + f_jsonEsc(s.tradeId) + '"'
     j += ',"tradeIdPrev":"' + f_jsonEsc(tradeIdPrev) + '"'
@@ -393,6 +430,10 @@ f_jsonBase(ExecCfg cfg, string rawEvento, string acao, string motivoExec, ExecSt
     j += ',"legSeq":' + f_i(s.activeLegSeq)
     j += ',"legIdPrev":"' + f_jsonEsc(legIdPrev) + '"'
     j += ',"parcialLeg":"' + f_jsonEsc(parcialLeg) + '"'
+    j += ',"pos_acumulada":' + f_num(posNova)
+    j += ',"risco_brl":' + f_num(riskTotal)
+    j += ',"lucro_tp1_brl":' + f_num(tp1Profit)
+    j += ',"lucro_tp2_brl":' + f_num(tp2Profit) 
     j += ',"hora_envio_br":"' + f_jsonEsc(hb) + '"'
     j += ',"rr":' + f_num(f_calcRR(s.entry, s.stop, s.tp1, s.dir))
     j += ',"status":"OK"'
@@ -546,7 +587,8 @@ export ajustarStop(ExecCfg cfg, ExecState st, ExecMeta meta, float novoStop, boo
                     float stp = enforceMonotonic ? f_monoStop(s.dir, s.stop, novoStop) : novoStop
                     s.stop := stp
                     s := f_bumpOp(s)
-                    payload := f_emit(cfg, f_evAjusteStop(), "AJUSTE_STOP", motivoExec, s, meta, tradePrev, legPrev, "")
+                    // Passa 'motivoExec' direto como rawEvento para virar a TAG exata!
+                    payload := f_emit(cfg, motivoExec, "AJUSTE_STOP", motivoExec, s, meta, tradePrev, legPrev, "")
                     [s, payload]
 
 export ativarTrail(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec) =>
@@ -682,6 +724,7 @@ export reverter(ExecCfg cfg, ExecState st, ExecMeta meta, string novoTradeId, st
             payload := f_emit(cfg, "reversao", "ABRIR", motivoExec, sNew, meta, tradePrev, legPrev, "")
             [sNew, payload]
 
+
 export fechar(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec, string motivoEvento) =>
     ExecState s = st
     string payload = ""
@@ -700,11 +743,13 @@ export fechar(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec, strin
                 else
                     string tradePrev = s.tradeId
                     string legPrev = s.activeLegId
-                    string rawEv = motivoEvento == "" ? f_evSaidaForcada() : motivoEvento
+                    // A variável motivoEvento agora é 100% lida e utilizada (fim do unused argument)!
+                    string rawEv = motivoEvento == "" ? "SAIDA_FORCADA" : motivoEvento
                     s := f_bumpOp(s)
                     payload := f_emit(cfg, rawEv, "FECHAR", motivoExec, s, meta, tradePrev, legPrev, "")
                     s := f_mkStateFlat()
                     [s, payload]
+
 
 export stopar(ExecCfg cfg, ExecState st, ExecMeta meta, string motivoExec, bool isTempo) =>
     ExecState s = st

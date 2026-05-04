@@ -1,0 +1,10 @@
+def test_config_default_values():
+        """Verify that default settings are loaded correctly."""
+        settings = Settings()
+        assert settings.ENV == "dev"
+        assert settings.DB_PORT == 5432
+>       assert "postgresql+psycopg://" in settings.DATABASE_URL
+E       AssertionError: assert 'postgresql+psycopg://' in 'postgresql://igtr_postgres_user:fnwCS2owtI7SHEsogV9YC7HtRRIDHVV8@dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com/igtr_postgres'
+E        +  where 'postgresql://igtr_postgres_user:fnwCS2owtI7SHEsogV9YC7HtRRIDHVV8@dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com/igtr_postgres' = Settings(ENV='dev', DB_HOST='localhost', DB_PORT=5432, DB_USER='igtr_user', DB_PASSWORD='igtr_password', DB_NAME='igtr...finance', TELEGRAM_BOT_TOKEN='7477230125:AAEgXGVXBqrtIEkznGdQU6uniGC3se1S5Dk', TELEGRAM_CHAT_ID=None, LOG_LEVEL='INFO').DATABASE_URL
+
+tests\unit\test_config.py:12: AssertionError

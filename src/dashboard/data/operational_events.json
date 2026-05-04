@@ -14,5 +14,13 @@
         "severity": "WARNING",
         "target": "WEGE3-1D",
         "rationale": "Acionado Fallback Sub-OHLCV 1 Minuto. Fric\u00e7\u00e3o tripla acionada."
+    },
+    {
+        "timestamp": 1777859145.1451337,
+        "event_type": "QUARANTINE",
+        "component": "Background Orchestrator",
+        "severity": "WARNING",
+        "target": "CEAB3-15m",
+        "rationale": "Cluster morto (0% SR). For\u00e7ando desvio."
     }
 ]

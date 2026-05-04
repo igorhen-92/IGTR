@@ -1,0 +1,11 @@
+self = <test_data_integrity.TestOHLCVConsistency object at 0x000001709116F440>
+
+    def test_high_is_highest(self):
+        df = generate_mock_ohlcv()
+        violations = df[(df["high"] < df["open"]) | (df["high"] < df["close"])]
+>       assert len(violations) == 0, f"{len(violations)} barras com High < Open/Close"
+E       AssertionError: 5 barras com High < Open/Close
+E       assert 5 == 0
+E        +  where 5 = len(         time       open       high        low      close    volume ticker\n8  2025-01-14  32.005189  31.998921  31.714...02376  24.104550  24.300030  44351876  PETR4\n58 2025-03-25  24.986869  24.951984  24.674051  24.872587  35907127  PETR4)
+
+tests\test_data_integrity.py:34: AssertionError

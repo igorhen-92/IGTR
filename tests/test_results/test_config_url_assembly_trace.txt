@@ -1,0 +1,13 @@
+def test_config_url_assembly():
+        """Verify that URLs are correctly assembled when components are provided."""
+        settings = Settings(
+            DB_USER="custom_user",
+            DB_PASSWORD="custom_password",
+            DB_HOST="remote_host",
+            DB_NAME="custom_db"
+        )
+>       assert "postgresql+psycopg://" in settings.DATABASE_URL
+E       AssertionError: assert 'postgresql+psycopg://' in 'postgresql://igtr_postgres_user:fnwCS2owtI7SHEsogV9YC7HtRRIDHVV8@dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com/igtr_postgres'
+E        +  where 'postgresql://igtr_postgres_user:fnwCS2owtI7SHEsogV9YC7HtRRIDHVV8@dpg-d7fqs6osfn5c73d8fhvg-a.ohio-postgres.render.com/igtr_postgres' = Settings(ENV='dev', DB_HOST='remote_host', DB_PORT=5432, DB_USER='custom_user', DB_PASSWORD='custom_password', DB_NAME...finance', TELEGRAM_BOT_TOKEN='7477230125:AAEgXGVXBqrtIEkznGdQU6uniGC3se1S5Dk', TELEGRAM_CHAT_ID=None, LOG_LEVEL='INFO').DATABASE_URL
+
+tests\unit\test_config.py:32: AssertionError

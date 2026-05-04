@@ -1,0 +1,343 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © igorhen92
+
+//@version=5
+library("ManutencaoPro", overlay=false)
+
+// =========================================================
+// 📚 LIB: ManutencaoPro v1.0.0 — GPTrader v1.31
+// Objetivos:
+// - NÃO quebrar integração com Make (mesmas chaves no JSON; eventos compatíveis).
+// - Evoluir kill-switches (não encerrar trades “andando bem”) com proteções por progresso (R/MFE/TP1).
+// - Centralizar telemetria + helpers de execução (cálculos), mas ordens continuam no Principal.
+// - Sem ternários.
+// =========================================================
+
+// =========================================================
+// HELPERS — JSON / STRING
+// =========================================================
+numToJson(float x) =>
+    string s = "null"
+    if not na(x)
+        s := str.tostring(x, "#.####")
+    s
+
+str2(int x) =>
+    string s = str.tostring(x)
+    if x < 10
+        s := "0" + s
+    s
+
+horaBR() =>
+    int hh = hour(time, "America/Sao_Paulo")
+    int mm = minute(time, "America/Sao_Paulo")
+    int ss = second(time, "America/Sao_Paulo")
+    string h = str2(hh) + "-" + str2(mm) + "-" + str2(ss)
+    h
+
+getPosSideBefore() =>
+    float sz = strategy.position_size
+    string side = "FLAT"
+    if sz > 0
+        side := "LONG"
+    else
+        if sz < 0
+            side := "SHORT"
+    side
+
+geraCodigo(string ativo, string tf, string evento) =>
+    string data = str.format("{0,time,ddMMyyyy-HHmmss}", time)
+    string cod = ativo + "-" + tf + "-" + data + "-" + str.tostring(bar_index) + "-" + evento
+    cod
+
+enviarAlerta(string payload, int freqMode) =>
+    if freqMode == 0
+        alert(payload, alert.freq_once_per_bar_close)
+    else
+        if freqMode == 1
+            alert(payload, alert.freq_once_per_bar)
+        else
+            alert(payload, alert.freq_all)
+
+// =========================================================
+// BUILD PAYLOAD (Make compat)
+// =========================================================
+buildPayload(string evento, string tipo, string metodo, bool continuacao, string ativo, string exchange, string tf, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, string codigo, string hora_envio_br, float rr, string status, string versao, string trendState, string atrRegime, string janela, string posSideBefore, string metodo_tag, float score, string marketRegime, string contextMult) =>
+    string json = '{"evento":"' + evento + '","tipo":"' + tipo + '","metodo":"' + metodo + '","continuacao":' + str.tostring(continuacao) + ',"ativo":"' + ativo + '","exchange":"' + exchange + '","tf":"' + tf + '","preco":' + numToJson(preco) + ',"tp1":' + numToJson(tp1) + ',"tp2":' + numToJson(tp2) + ',"qtdtp1":' + numToJson(qtdtp1) + ',"qtdtp2":' + numToJson(qtdtp2) + ',"stop":' + numToJson(stop) + ',"quantidade":' + numToJson(quantidade) + ',"codigo":"' + codigo + '","hora_envio_br":"' + hora_envio_br + '","rr":' + numToJson(rr) + ',"status":"' + status + '","versao":"' + versao + '","trendState":"' + trendState + '","atrRegime":"' + atrRegime + '","janela":"' + janela + '","posSideBefore":"' + posSideBefore + '","metodo_tag":"' + metodo_tag + '","score":' + numToJson(score) + ',"marketRegime":"' + marketRegime + '","contextMult":"' + contextMult + '"}'
+    json
+
+// =========================================================
+// EVENT SENDER — base (Make compat)
+// freqMode: 0=once_per_bar_close | 1=once_per_bar | 2=all
+// =========================================================
+sendEventoBase(bool enviar, int freqMode, string versao, string evento, string tipo, string metodo, bool continuacao, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    if enviar
+        string ativo = syminfo.ticker
+        string exchange = syminfo.prefix
+        string tf = timeframe.period
+        string codigo = geraCodigo(ativo, tf, evento)
+        string hora_envio_br = horaBR()
+        string posSideBefore = getPosSideBefore()
+        string status = "OK"
+        string payload = buildPayload(evento, tipo, metodo, continuacao, ativo, exchange, tf, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, codigo, hora_envio_br, rr, status, versao, trendState, atrRegime, janela, posSideBefore, metodo_tag, score, marketRegime, contextMult)
+        enviarAlerta(payload, freqMode)
+
+sendEventoStatus(bool enviar, int freqMode, string versao, string evento, string tipo, string metodo, bool continuacao, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    if enviar
+        string ativo = syminfo.ticker
+        string exchange = syminfo.prefix
+        string tf = timeframe.period
+        string codigo = geraCodigo(ativo, tf, evento)
+        string hora_envio_br = horaBR()
+        string posSideBefore = getPosSideBefore()
+        string status = statusCustom
+        string payload = buildPayload(evento, tipo, metodo, continuacao, ativo, exchange, tf, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, codigo, hora_envio_br, rr, status, versao, trendState, atrRegime, janela, posSideBefore, metodo_tag, score, marketRegime, contextMult)
+        enviarAlerta(payload, freqMode)
+
+// =========================================================
+// EXPORTS — EVENTOS “CLÁSSICOS” (compat)
+// =========================================================
+export registrarEntrada(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    sendEventoBase(enviar, freqMode, versao, "entrada", tipo, metodo, false, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag)
+
+export monitorarTP1(bool enviar, int freqMode, string versao, string tipo, string metodo, float precoTP1, float qtdtp1, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    sendEventoBase(enviar, freqMode, versao, "tp1_", tipo, metodo, true, precoTP1, precoTP1, na, qtdtp1, 0.0, na, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag)
+
+export monitorarTP2(bool enviar, int freqMode, string versao, string tipo, string metodo, float precoTP2, float qtdtp2, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    sendEventoBase(enviar, freqMode, versao, "saida_tp2", tipo, metodo, true, precoTP2, na, precoTP2, 0.0, qtdtp2, na, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag)
+
+export monitorarStop(bool enviar, int freqMode, string versao, string tipo, string metodo, float precoStop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    sendEventoBase(enviar, freqMode, versao, "saida_stop", tipo, metodo, true, precoStop, na, na, 0.0, 0.0, precoStop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag)
+
+export monitorarTrailing(bool enviar, int freqMode, string versao, string tipo, string metodo, float precoTrail, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag) =>
+    sendEventoBase(enviar, freqMode, versao, "be_trail", tipo, metodo, true, precoTrail, na, na, 0.0, 0.0, precoTrail, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag)
+
+export registrarStopTempo(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    sendEventoStatus(enviar, freqMode, versao, "stop_tempo", tipo, metodo, true, preco, na, na, 0.0, 0.0, preco, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+export registrarManutencao(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    sendEventoStatus(enviar, freqMode, versao, "manutencao", tipo, metodo, true, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+export registrarSaidaForcada(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    sendEventoStatus(enviar, freqMode, versao, "saida_forcada", tipo, metodo, true, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+// =========================================================
+// EXPORTS — EVENTOS opcionais (Make: ajuste_/protecao_)
+// =========================================================
+export registrarAjusteTP(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    sendEventoStatus(enviar, freqMode, versao, "ajuste_tp", tipo, metodo, true, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+export registrarProtecao(bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, string statusCustom) =>
+    sendEventoStatus(enviar, freqMode, versao, "protecao", tipo, metodo, true, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+// =========================================================
+// TEMPO / MANUTENÇÃO — estado puro (sem globals)
+// Proteções: NÃO manda stop_tempo se trade está “bom” (TP1 ou MFE/R acima de limiar).
+// =========================================================
+export type TempoState
+    int tempoEntradaMs
+    int ultimaManutencaoMs
+    bool stopTempoEnviado
+
+export mkTempoState(int tempoEntradaMs, int ultimaManutencaoMs, bool stopTempoEnviado) =>
+    TempoState.new(tempoEntradaMs, ultimaManutencaoMs, stopTempoEnviado)
+
+export monitorarTempoManutencaoPro(bool habilitar, bool enviar, int freqMode, string versao, bool temPosicao, float intervaloManutMin, float limiteStopTempoMin, float protectR, float protectMfeR, bool tp1Hit, float rAtual, float mfeR, string direcao, float scoreAtual, string perfilAtual, string tendencia, string micro, string volatilidade, string regime, float rvol, string liquidez, string marketRegime, string contextMult, string metodo_tag, TempoState st) =>
+    int tempoEntradaNew = st.tempoEntradaMs
+    int ultimaManutNew = st.ultimaManutencaoMs
+    bool stopTempoNew = st.stopTempoEnviado
+    if habilitar
+        if temPosicao
+            if na(tempoEntradaNew)
+                tempoEntradaNew := time
+            if na(ultimaManutNew)
+                ultimaManutNew := time
+            float tempoMin = (time - tempoEntradaNew) / 60000.0
+            float desdeUlt = (time - ultimaManutNew) / 60000.0
+            bool podeStopTempo = true
+            if tp1Hit
+                podeStopTempo := false
+            if mfeR > protectMfeR
+                podeStopTempo := false
+            if rAtual > protectR
+                podeStopTempo := false
+            if desdeUlt >= intervaloManutMin
+                ultimaManutNew := time
+                string statusCtx = "CTX=" + tendencia + "/" + micro + "/" + volatilidade + ";REG=" + regime + ";RVOL=" + str.tostring(rvol, "#.00") + ";LQ=" + liquidez + ";PERFIL=" + perfilAtual + ";TMIN=" + str.tostring(tempoMin, "#.##") + ";R=" + str.tostring(rAtual, "#.##") + ";MFE=" + str.tostring(mfeR, "#.##")
+                sendEventoStatus(enviar, freqMode, versao, "manutencao_periodica", direcao, "MANUT", true, close, na, na, na, na, na, math.abs(strategy.position_size), na, scoreAtual, tendencia, volatilidade, "JMANUT", marketRegime, contextMult, metodo_tag, statusCtx)
+            if tempoMin >= limiteStopTempoMin and not stopTempoNew and podeStopTempo
+                stopTempoNew := true
+                string statusStop = "STOP_TEMPO;TMIN=" + str.tostring(tempoMin, "#.##") + ";R=" + str.tostring(rAtual, "#.##") + ";MFE=" + str.tostring(mfeR, "#.##") + ";CTX=" + tendencia + "/" + micro + "/" + volatilidade + ";REG=" + regime + ";RVOL=" + str.tostring(rvol, "#.00") + ";LQ=" + liquidez + ";PERFIL=" + perfilAtual
+                registrarStopTempo(enviar, freqMode, versao, direcao, "STOP_TEMPO", close, math.abs(strategy.position_size), na, scoreAtual, tendencia, volatilidade, "JSTOP_TIME", marketRegime, contextMult, metodo_tag, statusStop)
+        else
+            tempoEntradaNew := na
+            ultimaManutNew := na
+            stopTempoNew := false
+    TempoState.new(tempoEntradaNew, ultimaManutNew, stopTempoNew)
+
+// =========================================================
+// FIM DO DIA — (mantém “lei” do fechamento, mas com telemetria rica)
+// =========================================================
+export verificarFinalDeDiaPro(bool habilitar, bool enviar, int freqMode, string versao, string tipo, string metodo, float preco, float tp1, float tp2, float qtdtp1, float qtdtp2, float stop, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, int horaFim, int minutoFim, int minSaidaForcada, string statusCustom) =>
+    if habilitar
+        int minutoAgora = hour(time, "America/Sao_Paulo") * 60 + minute(time, "America/Sao_Paulo")
+        int minutoLimite = horaFim * 60 + minutoFim - minSaidaForcada
+        if minutoAgora >= minutoLimite
+            registrarSaidaForcada(enviar, freqMode, versao, tipo, metodo, preco, tp1, tp2, qtdtp1, qtdtp2, stop, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, statusCustom)
+
+// =========================================================
+// KILL-SWITCHES (evolução): só disparam se trade NÃO está “bom”
+// Convenção recomendada p/ Make: use eventoKill="saida_forcada" para garantir FECHAR.
+// =========================================================
+killOk(bool tp1Hit, float rAtual, float mfeR, float protectR, float protectMfeR, float tempoMin, float minTempoMin) =>
+    bool ok = true
+    if tp1Hit
+        ok := false
+    if rAtual > protectR
+        ok := false
+    if mfeR > protectMfeR
+        ok := false
+    if tempoMin < minTempoMin
+        ok := false
+    ok
+
+export monitorarKillATRPro(bool habilitar, bool enviar, int freqMode, string versao, string eventoKill, float atrEntrada, float atrAtual, float precoAtual, string tipo, string metodoBase, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, bool tp1Hit, float rAtual, float mfeR, float tempoMin, float minTempoMin, float protectR, float protectMfeR, float multAlta, float multMedia, float multBaixa, string statusCustom) =>
+    bool kill = false
+    if habilitar
+        float mult = multBaixa
+        if atrRegime == "alta"
+            mult := multAlta
+        else
+            if atrRegime == "media"
+                mult := multMedia
+        bool ok = killOk(tp1Hit, rAtual, mfeR, protectR, protectMfeR, tempoMin, minTempoMin)
+        bool excedeu = false
+        if atrEntrada > 0.0
+            if atrAtual > atrEntrada * mult
+                excedeu := true
+        if excedeu and ok
+            kill := true
+            string metodoOut = metodoBase
+            if metodoOut == ""
+                metodoOut := "KILL_ATR"
+            string st = statusCustom
+            if st == ""
+                st := "KILL_ATR;BASE=" + metodoBase + ";ATREN=" + str.tostring(atrEntrada, "#.####") + ";ATRAT=" + str.tostring(atrAtual, "#.####") + ";MULT=" + str.tostring(mult, "#.##") + ";R=" + str.tostring(rAtual, "#.##") + ";MFE=" + str.tostring(mfeR, "#.##") + ";TMIN=" + str.tostring(tempoMin, "#.##")
+            sendEventoStatus(enviar, freqMode, versao, eventoKill, tipo, metodoOut, true, precoAtual, na, na, 0.0, 0.0, precoAtual, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, st)
+    kill
+
+export monitorarKillScorePro(bool habilitar, bool enviar, int freqMode, string versao, string eventoKill, float scoreAtual, float scoreMinimo, string perfil, string regime, string tendencia, string micro, float precoAtual, string tipo, float quantidade, float rr, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, bool tp1Hit, float rAtual, float mfeR, float tempoMin, float minTempoMin, float protectR, float protectMfeR, float fatorAgressivo, string statusCustom) =>
+    bool kill = false
+    if habilitar
+        float limite = scoreMinimo
+        if perfil == "agressivo"
+            limite := scoreMinimo * fatorAgressivo
+        bool contextoRuim = false
+        if regime == "compressao"
+            if tendencia != micro
+                contextoRuim := true
+        if regime == "lateral"
+            if tendencia != micro
+                contextoRuim := true
+        bool ok = killOk(tp1Hit, rAtual, mfeR, protectR, protectMfeR, tempoMin, minTempoMin)
+        bool excedeu = false
+        if scoreAtual < limite and contextoRuim
+            excedeu := true
+        if excedeu and ok
+            kill := true
+            string metodoKill = "KILL_SCORE"
+            string st = statusCustom
+            if st == ""
+                st := "KILL_SCORE;S=" + str.tostring(scoreAtual, "#.##") + ";LIM=" + str.tostring(limite, "#.##") + ";REG=" + regime + ";TREND=" + tendencia + ";MICRO=" + micro + ";R=" + str.tostring(rAtual, "#.##") + ";MFE=" + str.tostring(mfeR, "#.##") + ";TMIN=" + str.tostring(tempoMin, "#.##")
+            sendEventoStatus(enviar, freqMode, versao, eventoKill, tipo, metodoKill, true, precoAtual, na, na, 0.0, 0.0, precoAtual, quantidade, rr, scoreAtual, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, st)
+    kill
+
+export monitorarKillTempoPro(bool habilitar, bool enviar, int freqMode, string versao, string eventoKill, int tempoEntradaMs, float tempoMaxMin, float precoAtual, string tipo, float quantidade, float rr, float score, string trendState, string atrRegime, string janela, string marketRegime, string contextMult, string metodo_tag, bool tp1Hit, float rAtual, float mfeR, float tempoMin, float minTempoMin, float protectR, float protectMfeR, string statusCustom) =>
+    bool kill = false
+    if habilitar
+        float tempoAtualMin = (time - tempoEntradaMs) / 60000.0
+        bool excedeu = false
+        if tempoAtualMin >= tempoMaxMin
+            excedeu := true
+        bool ok = killOk(tp1Hit, rAtual, mfeR, protectR, protectMfeR, tempoMin, minTempoMin)
+        if excedeu and ok
+            kill := true
+            string metodoKill = "KILL_TEMPO"
+            string st = statusCustom
+            if st == ""
+                st := "KILL_TEMPO;T=" + str.tostring(tempoAtualMin, "#.##") + ";TMAX=" + str.tostring(tempoMaxMin, "#.##") + ";R=" + str.tostring(rAtual, "#.##") + ";MFE=" + str.tostring(mfeR, "#.##")
+            sendEventoStatus(enviar, freqMode, versao, eventoKill, tipo, metodoKill, true, precoAtual, na, na, 0.0, 0.0, precoAtual, quantidade, rr, score, trendState, atrRegime, janela, marketRegime, contextMult, metodo_tag, st)
+    kill
+
+// =========================================================
+// HELPERS DE “EXECUÇÃO” (cálculos) — para o Principal usar
+// =========================================================
+export calcRR(float entry, float stop, float tp1, int dir) =>
+    float rr = na
+    float risk = na
+    float gain = na
+    if dir == 1
+        risk := entry - stop
+        gain := tp1 - entry
+    else
+        if dir == -1
+            risk := stop - entry
+            gain := entry - tp1
+    if risk != 0.0
+        rr := gain / risk
+    rr
+
+export stopMonotonico(int dir, float stopAtual, float stopNovo) =>
+    float out = stopAtual
+    if na(out)
+        out := stopNovo
+    else
+        if dir == 1
+            if stopNovo > out
+                out := stopNovo
+        if dir == -1
+            if stopNovo < out
+                out := stopNovo
+    out
+
+export calcStopBE(int dir, float entry, float offsetTicks) =>
+    float s = entry
+    if dir == 1
+        s := entry + offsetTicks * syminfo.mintick
+    if dir == -1
+        s := entry - offsetTicks * syminfo.mintick
+    s
+
+export calcStopTrailATR(int dir, float highSince, float lowSince, float atr, float mult) =>
+    float s = na
+    if dir == 1
+        s := highSince - atr * mult
+    if dir == -1
+        s := lowSince + atr * mult
+    s
+
+// =========================================================
+// STOP/TP ADAPTATIVO (mantém lógica original, mas parametrizável)
+// =========================================================
+export getStopAdapt(float precoEntrada, float atr, float score) =>
+    float fatorSL = 1.6
+    float fatorTP = 3.2
+    if score > 80.0
+        fatorSL := 2.8
+        fatorTP := 6.0
+    else
+        if score > 60.0
+            fatorSL := 2.4
+            fatorTP := 5.2
+        else
+            if score > 40.0
+                fatorSL := 2.0
+                fatorTP := 4.4
+    float sl_long = precoEntrada - atr * fatorSL
+    float tp_long = precoEntrada + atr * fatorTP
+    float sl_short = precoEntrada + atr * fatorSL
+    float tp_short = precoEntrada - atr * fatorTP
+    [sl_long, tp_long, sl_short, tp_short]

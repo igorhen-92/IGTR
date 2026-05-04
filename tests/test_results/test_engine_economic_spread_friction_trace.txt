@@ -1,0 +1,23 @@
+def test_engine_economic_spread_friction():
+        """
+        Test Case: Penalização de Fricção Intraday e Spread Dinâmico (Economic Loop).
+        Scenario: Um setup rodando em 5m para CEAB3 (Baixa Liquidez) versus 1D BRAV3.
+        Expected Failure Prevented: Falsos Breakouts em prazos microscópicos de ativos Small Caps.
+        Return: O ValidationLayer deve instanciar e retornar os veredictos sem quebrar o loop.
+        """
+        val = InstitutionalValidationLayer()
+>       res_ceab = val.evaluate("CEAB3", "5m", {"dynamic_sizing": True})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_loop.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.core.autonomous_engine_v8.InstitutionalValidationLayer object at 0x00000170EEF069F0>
+asset = 'CEAB3', tf = '5m', flags = {'dynamic_sizing': True}
+topology_lineage = 'Targeted Exploitation'
+
+    def evaluate(self, asset, tf, flags, topology_lineage="Targeted Exploitation"):
+>       from src.core.tick_ingestion_manager import TickIngestionManager
+E       ModuleNotFoundError: No module named 'src.core.tick_ingestion_manager'
+
+src\core\autonomous_engine_v8.py:103: ModuleNotFoundError

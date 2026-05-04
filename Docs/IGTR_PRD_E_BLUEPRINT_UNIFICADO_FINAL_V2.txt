@@ -176,15 +176,23 @@ Isso significa que:
 - a promocao de setup precisa considerar comportamento sob capital real, nao so qualidade abstrata do sinal.
 
 4.3. Produto inicial
-PRODUTO 1: SWING_TRADE_B3_15K
-- exchange: B3
+PRODUTO 1: SWING_TRADE_B3_CURTO_15K
+- product_id: SWING_TRADE_B3_CURTO_15K
+- nome_oficial: Swing Trade B3 Curto 15K
+- mercado: B3
+- asset_class: acoes brasileiras
+- moeda_base: BRL
 - tipo do trade: swing trade
 - subtipo: swing curto com foco em ganhos em 2 a 5 dias
 - capital inicial: 15.000
-- reinvestimento: permitido
-- teto de capital reinvestivel: configuravel por contrato
-- politicas de risco: especificas do produto
-- objetivo: gerar indicacoes auditaveis e acompanhar seu desempenho real
+- acumulo_de_ganhos: permitido
+- reinvestimento_de_ganhos: permitido, governado por politica
+- overnight: permitido (true)
+- allow_short: false
+- allow_leverage: false
+- D+1: obrigatorio
+- promotion_gate: obrigatorio
+- status_inicial: LAB ou SHADOW (nunca PROD)
 
 4.4. Produtos futuros previstos
 - swing trade B3 progressivo
@@ -477,21 +485,17 @@ Cada fase deve executar, para todos os 68 ativos:
 15. analise de promocao por fase
 16. registro das hipoteses, mutacoes, aprovacoes, rejeicoes e proximo passo
 
-11.5. Regra do LLM
+11.5. Regras Comportamentais do LLM (The Karpathy Skills)
+O Motor Evolucionario operara em regime de autonomia estrita inspirada no protocolo "Claude.md" (Surgical Edits & Goal-Driven):
 - primario: Gemini Flash
 - fallback: GPT-4 mini
 - LLM nunca promove sozinho
 - LLM propoe; o motor testa; a diretoria e o gate aprovam
 - toda chamada deve ser persistida com request, response, tokens, custo, fallback, motivo, setup_id, variant_id, wave_id, job_id
-- o briefing do LLM deve considerar obrigatoriamente:
-  - documentacao do setup
-  - bibliotecas e ordem de execucao
-  - market data real
-  - lista de trades real
-  - 120 metricas completas
-  - politica de capital do produto
-  - historico da fase anterior
-  - hipoteses testadas e descartadas
+- Surgical Edits: A IA e proibida de reescrever a arquitetura. As mutacoes sao restritas aos parametros numericos e thresholds do VariantPolicy.
+- Explicit Assumptions: Toda sugestao de variante DEVE conter um `ai_request_log` informando a logica e o trade-off previsto da mudanca.
+- Goal-Driven: A IA busca apenas otimizar o Deflated Sharpe Ratio (DSR) e minimizar o DOF (Degrees of Freedom). Nao persegue PnL a qualquer custo.
+- Gestao de Confusao: Se um setup nao consegue ultrapassar o gate basico, ele e REJEITADO imediatamente, poupando tokens e ciclos de loop inuteis.
 
 11.6. Requisitos obrigatorios por fase
 Cada fase deve conter:

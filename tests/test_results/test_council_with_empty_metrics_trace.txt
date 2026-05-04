@@ -1,0 +1,9 @@
+self = <test_failure_injection.TestCouncilFailureInjection object at 0x000001709118B380>
+
+    def test_council_with_empty_metrics(self):
+        verdict = TradingCouncilEngine.convene_council({}, [], "SHOCK")
+>       assert verdict.total_agents == 10
+E       AssertionError: assert 30 == 10
+E        +  where 30 = CouncilVerdict(timestamp='2026-05-03T22:45:33.918134', total_agents=30, approvals=23, rejections=7, avg_score=54.5, co..., 'risks': [], 'suggestions': [], 'hypotheses': [], 'parameter_adjustments': {}, 'reasoning': 'Passed TailRiskAgent'}]).total_agents
+
+tests\test_failure_injection.py:44: AssertionError
