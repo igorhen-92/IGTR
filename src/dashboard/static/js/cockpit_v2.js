@@ -656,6 +656,18 @@ async function loadProducts() {
             </tr>
         `;
     });
+    
+    // Auto-populate the Evolution Request dropdown
+    const evoReqProduct = document.getElementById('evo-req-product');
+    if (evoReqProduct) {
+        evoReqProduct.innerHTML = '';
+        data.data.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.type_name;
+            opt.innerText = `${p.type_name} (${p.market || 'B3'})`;
+            evoReqProduct.appendChild(opt);
+        });
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -723,16 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if(r.ok) {
                     alert("✅ Produto Institucional criado com sucesso!");
                     pForm.reset();
-                    loadProducts();
-                    
-                    // Refresh selectors on other pages if they exist
-                    const evoReqProduct = document.getElementById('evo-req-product');
-                    if(evoReqProduct) {
-                        const opt = document.createElement('option');
-                        opt.value = payload.product;
-                        opt.innerText = payload.type_name;
-                        evoReqProduct.appendChild(opt);
-                    }
+                    loadProducts(); // This will now update the table AND the dropdown
                 } else {
                     const err = await r.json();
                     alert("❌ Falha: " + (err.message || 'Erro no servidor'));
