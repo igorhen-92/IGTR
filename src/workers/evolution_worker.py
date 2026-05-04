@@ -75,7 +75,7 @@ class EvolutionWorker:
             phases_to_run = phases_db if phases_db else 4
             
             if not assets_list:
-                session.execute(text("UPDATE quant.evolution_jobs SET status = 'COMPLETED' WHERE id = :jid"), {"jid": job_id})
+                session.execute(text("UPDATE quant.evolution_jobs SET status = 'COMPLETED', log_message = 'Evolution Concluded' WHERE id = :jid"), {"jid": job_id})
                 wave = session.query(EvolutionWave).filter(EvolutionWave.goal == f"EVOLUTION_RUN_{job_id}").first()
                 if wave:
                     wave.status = "COMPLETED"
@@ -96,6 +96,7 @@ class EvolutionWorker:
                 SET status = 'PROCESSING', 
                     assets_json = :n_json, 
                     current_asset = :cur_asset,
+                    log_message = '[WORKER] Processando Ativo: ' || :cur_asset,
                     total_variants = CASE WHEN completed_variants = 0 THEN :tot ELSE total_variants END,
                     last_heartbeat = :now
                 WHERE id = :jid
@@ -157,15 +158,20 @@ class EvolutionWorker:
             try:
                 from src.services.ingestion.ingestion_manager import IngestionManager
                 from src.models.market import Instrument
+                from sqlalchemy import text
+                ing_manager = IngestionManager()
+                
                 with self.db_manager.get_session() as ds:
                     instr = ds.query(Instrument).filter_by(ticker=asset).first()
                     if not instr:
-                        instr = Instrument(ticker=asset, name=asset, asset_class="STOCK")
+                        # Busca o ID da B3 dinamicamente para evitar constraint nula
+                        b3_id = ds.execute(text("SELECT id FROM market.markets WHERE name ILIKE '%B3%' OR code = 'B3' LIMIT 1")).scalar()
+                        if not b3_id: b3_id = 1 # Fallback emergencial
+                        instr = Instrument(ticker=asset, name=asset, asset_class="STOCK", market_id=b3_id)
                         ds.add(instr)
                         ds.commit()
+                        ds.refresh(instr)
                 
-                ing_manager = IngestionManager()
-                with self.db_manager.get_session() as ds:
                     ing_manager.run_institutional_sync([instr], ds)
                 
                 # Fetch again after forced ingestion

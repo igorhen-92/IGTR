@@ -432,7 +432,20 @@ class EvolutionRequest(BaseModel):
 
 @router.post("/evolution/start")
 def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
-    # 1. Ensure table exists
+    # 1. Fetch assets for the selected product
+    row = session.execute(text("SELECT sub_parameters FROM quant.setup_types_registry WHERE type_name = :t"), {"t": req.product}).fetchone()
+    
+    assets_list = []
+    if row and row[0]:
+        sub_p = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+        assets_list = sub_p.get("assets", [])
+        
+    if not assets_list:
+        assets_list = ["VALE3.SA"] # Default fallback
+        
+    assets_json_str = json.dumps({"assets": assets_list, "variants_per_phase": 10})
+
+    # 2. Ensure table exists
     session.execute(text("""
         CREATE TABLE IF NOT EXISTS quant.evolution_jobs (
             id SERIAL PRIMARY KEY,
@@ -444,16 +457,17 @@ def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
             total_variants INTEGER DEFAULT 2720,
             promoted_variants INTEGER DEFAULT 0,
             log_message TEXT,
+            assets_json JSONB,
             last_heartbeat TIMESTAMP DEFAULT NOW(),
             created_at TIMESTAMP DEFAULT NOW()
         )
     """))
     
-    # 2. Insert new job
+    # 3. Insert new job with assets_json
     session.execute(text("""
-        INSERT INTO quant.evolution_jobs (status, log_message) 
-        VALUES ('PENDING', '[NUVEM] Ordem registrada. Aguardando o Local Worker assumir a tarefa...')
-    """))
+        INSERT INTO quant.evolution_jobs (status, log_message, assets_json) 
+        VALUES ('PENDING', '[NUVEM] Ordem registrada. Aguardando o Local Worker assumir a tarefa...', :ajson)
+    """), {"ajson": assets_json_str})
     session.commit()
     
     return {"status": "started", "message": "Ordem enviada para o Banco. O seu Worker Local vai processá-la em breve."}
