@@ -290,9 +290,9 @@ def execute_evolution_job(db, job_id):
             plano = ai_response.get("plano_evolucao", "N/A")
             
             print(f"[IA PHD] Gerou {len(ai_variants)} variantes para a FASE {phase}")
-            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 2, phase, generated, promoted, f"[PARECER PHD] {parecer[:200]}...")
-            time.sleep(2)
-            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 4, phase, generated, promoted, f"[PLANO EVOLUÇÃO] {plano[:200]}...")
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 2, phase, generated, promoted, f"[PARECER PHD] {str(parecer)[:200]}...")
+            time.sleep(1)
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25) + 4, phase, generated, promoted, f"[PLANO EVOLUÇÃO] {str(plano)[:200]}...")
             
             # Estrutura para agrupar as métricas das 10 mutações através dos 68 ativos
             phase_metrics = [{"mut": mut, "total_profit": 0, "avg_winrate": 0, "avg_sharpe": 0} for mut in ai_variants]
