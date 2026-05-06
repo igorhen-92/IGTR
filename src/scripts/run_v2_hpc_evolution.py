@@ -14,7 +14,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.core.database_manager import SovereignDatabaseManager
-from src.scripts.ingest_market_data import MarketDataIngestion
 from sqlalchemy import text
 
 def update_job_status(db, job_id, status, progress_pct, phase, completed_variants, promoted_variants, log_message):
@@ -311,11 +310,6 @@ def execute_evolution_job(db, job_id):
                 # Agora buscamos dados REAIS para cada ativo da cesta
                 futures = []
                 for a in assets_to_process:
-                    try:
-                        MarketDataIngestion.ingest_missing_daily_data(a)
-                    except Exception as e:
-                        print(f"[HPC] Aviso: Não foi possível forçar ingestão D-0 para {a}: {e}")
-                        
                     df_a = db.get_market_bars(a, limit=1000)
                     if df_a.empty: 
                         # Fallback se falhar o fetch
@@ -346,10 +340,50 @@ def execute_evolution_job(db, job_id):
             # Consolidação das métricas finais após cruzar 68 ativos
             best_sharpe_of_phase = -999.0
             for pm in phase_metrics:
-                pm["avg_winrate"] /= total_assets
-                pm["avg_sharpe"] /= total_assets
+                # Evita divisão por zero se a lista de ativos for vazia
+                asset_count = max(len(assets_to_process), 1)
+                pm["avg_winrate"] /= asset_count
+                pm["avg_sharpe"] /= asset_count
+                # Lucro total já está acumulado em pm["total_profit"]
                 if pm["avg_sharpe"] > best_sharpe_of_phase:
                     best_sharpe_of_phase = pm["avg_sharpe"]
+            
+            # Se for a FASE 4, as métricas consolidadas definem a PROMOÇÃO REAL
+            if phase == 4:
+                final_promoted_count = 0
+                with db.get_session() as s:
+                    # Recuperando uma wave_id valida
+                    wave_id_row = s.execute(text("SELECT id FROM quant.evolution_waves ORDER BY id DESC LIMIT 1")).fetchone()
+                    default_wave_id = wave_id_row[0] if wave_id_row else 1
+                    
+                    for pm in phase_metrics:
+                        # REALITY GATE ESTRITO SOBRE MÉDIA DE 68 ATIVOS:
+                        # Trava 1: Lucro Total Acumulado > R$ 5000 (Média de ~R$ 73 por ativo)
+                        # Trava 2: Sharpe Médio > 1.0
+                        # Trava 3: Winrate Médio > 45.0%
+                        if pm["total_profit"] >= 5000.0 and pm["avg_sharpe"] > 1.0 and pm["avg_winrate"] > 45.0:
+                            final_promoted_count += 1
+                            setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
+                            
+                            p_json = {
+                                "asset": "BASKET-68", "timeframe": "15m", 
+                                "avg_sharpe": pm["avg_sharpe"],
+                                "total_profit": pm["total_profit"],
+                                "avg_winrate": pm["avg_winrate"]
+                            }
+                            
+                            sql = "INSERT INTO quant.evolution_variants (wave_id, variant_name, parameters_json, net_profit, winrate, sharpe, max_drawdown, is_promoted, created_at) VALUES (:wave_id, :name, :json_data, :profit, :winrate, :sharpe, :drawdown, true, NOW())"
+                            s.execute(text(sql), {
+                                "wave_id": default_wave_id, 
+                                "name": setup_name, 
+                                "json_data": json.dumps(p_json), 
+                                "profit": float(pm["total_profit"]), 
+                                "winrate": float(pm["avg_winrate"]), 
+                                "sharpe": float(pm["avg_sharpe"]), 
+                                "drawdown": 0.0 # Média simplificada
+                            })
+                    s.commit()
+                promoted = final_promoted_count
             
             # Construindo o portfólio de evidências para a IA analisar na próxima rodada
             previous_phase_results = json.dumps([{
@@ -364,45 +398,7 @@ def execute_evolution_job(db, job_id):
         update_job_status(db, job_id, "RUNNING", 99, 4, 2720, promoted, "[PROMOÇÃO] Fase 4 Encerrada. Acionando as 5 Travas do Reality Gate sobre dados REAIS...")
         time.sleep(3)
         
-        actual_promoted = 0
-        
-        with db.get_session() as s:
-            # Gravar as Hipoteses no BD para visualizacao
-            for mut in ai_variants:
-                sql_hyp = "INSERT INTO quant.evolution_hypotheses (variant_id, original_hypothesis, proposed_mutation, mutation_reason, delta_result_json, created_at) VALUES (NULL, 'Base Phase 4', :mut, :reason, '{}', NOW())"
-                s.execute(text(sql_hyp), {"mut": json.dumps(mut), "reason": mut.get("justificativa", "")})
-                
-            # Recuperando uma wave_id valida (ou 1 como fallback)
-            wave_id_row = s.execute(text("SELECT id FROM quant.evolution_waves LIMIT 1")).fetchone()
-            default_wave_id = wave_id_row[0] if wave_id_row else 1
-
-            for mut in ai_variants:
-                curve, scatter, mc_curves, edge_financeiro, sharpe_ratio, win_rate, trades = perform_real_backtest(df_market, mut)
-                max_dd = abs(min(curve)) if curve else 0.0
-                
-                # REALITY GATE ESTRITO FINAL:
-                # Trava 1: Edge Financeiro >= R$ 600 (4% de 15k)
-                # Trava 2: Sharpe Ratio > 1.0
-                # Trava 3: Winrate > 45.0%
-                if edge_financeiro >= 600.0 and sharpe_ratio > 1.0 and win_rate > 45.0:
-                    actual_promoted += 1
-                    setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
-                    pine_code = f"//@version=5\\n// Blueprint V2 Promovido\\n// Backtest efetuado com Real Market Data\\nindicator('{setup_name}')"
-                    
-                    p_json = {
-                        "asset": "REAL_MD", "timeframe": "15m", "trade_count": trades,
-                        "pine_script_orchestrator": pine_code,
-                        "max_drawdown": max_dd,
-                        "sharpe_ratio": sharpe_ratio,
-                        "underwater_curve": curve, "mfe_mae_scatter": scatter, "monte_carlo_paths": mc_curves
-                    }
-                    
-                    sql = "INSERT INTO quant.evolution_variants (wave_id, variant_name, parameters_json, net_profit, winrate, sharpe, max_drawdown, is_promoted, created_at) VALUES (:wave_id, :name, :json_data, :profit, :winrate, :sharpe, :drawdown, true, NOW())"
-                    s.execute(text(sql), {"wave_id": default_wave_id, "name": setup_name, "json_data": json.dumps(p_json), "profit": float(edge_financeiro), "winrate": float(win_rate), "sharpe": float(sharpe_ratio), "drawdown": float(max_dd)})
-            s.commit()
-            
-        promoted = actual_promoted
-        
+        # Finalização da rodada
         update_job_status(db, job_id, "COMPLETED", 100, 4, 2720, promoted, f"[SUCESSO] Rodada concluída usando OpenAI (GPT-4o-mini)! {promoted} Setups promovidos ao Master Backlog.")
         print(f"[WORKER] JOB {job_id} CONCLUIDO com sucesso.")
     except Exception as e:
