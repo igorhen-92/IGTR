@@ -173,8 +173,9 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
         prompt += "3. Winrate > 60.0%\\n"
         
         if phase > 1 and previous_metrics_json:
-            prompt += f"Aqui está o consolidado de métricas das 10 variantes da fase anterior rodadas sobre 68 ativos:\\n{previous_metrics_json}\\n"
-            prompt += "Analise criticamente o que funcionou e o que falhou em relação aos objetivos (parecer_phd). Crie um plano de evolução detalhado para a próxima geração (plano_evolucao). Em seguida, baseando-se nesse plano, gere as 10 novas variantes direcionadas.\\n"
+            prompt += f"Aqui está o consolidado de métricas das 10 variantes da fase anterior rodadas sobre a cesta de 68 ativos:\\n{previous_metrics_json}\\n"
+            prompt += "REQUISITO ESTRITO PARA 'parecer_phd': VOCÊ DEVE citar explicitamente os valores de PNL (ex: R$ 45000), Sharpe (ex: 1.2) e Winrate (ex: 58%) da melhor e da pior variante da fase anterior. NÃO DEVOLVA UM PARECER GENÉRICO.\\n"
+            prompt += "Crie um plano de evolução detalhado para a próxima geração (plano_evolucao). Em seguida, gere as 10 novas variantes direcionadas.\\n"
             
         if institutional_memory:
             prompt += f"\\n=== MEMÓRIA INSTITUCIONAL (APRENDIZADOS DE RODADAS ANTERIORES) ===\\n"
@@ -182,7 +183,7 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
             prompt += "USE ESTA MEMÓRIA PARA NÃO REPETIR ERROS MATEMÁTICOS E AVANÇAR A PARTIR DE ONDE PARAMOS!\\n"
             
         prompt += """
-        Retorne EXATAMENTE UM JSON contendo as chaves "parecer_phd", "plano_evolucao" e "variantes".
+        Retorne EXATAMENTE UM JSON contendo as chaves "parecer_phd" (String textual, NÃO UM OBJETO), "plano_evolucao" (String textual), e "variantes" (Array de 10 objetos).
         O array "variantes" DEVE conter exatamente 10 objetos com as chaves numéricas:
         - "ema_fast": inteiro (ex: 9)
         - "ema_slow": inteiro (ex: 21)
@@ -196,7 +197,7 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
         - "stop_loss_pct": float (0.5 a 4.0)
         - "take_profit_pct": float (1.0 a 10.0)
         - "justificativa": string curta explicando a mutação.
-        NÃO retorne formatação markdown como ```json. Retorne apenas o objeto JSON cru.
+        NÃO retorne formatação markdown. Retorne apenas o JSON cru.
         """
         response = client.chat.completions.create(
             model="gpt-4o-mini",
@@ -305,13 +306,14 @@ def execute_evolution_job(db, job_id):
             assets_to_process = job_assets if job_assets else ["PETR4.SA", "VALE3.SA", "ITUB4.SA", "BBDC4.SA", "B3SA3.SA", "ABEV3.SA"]
             total_assets = len(assets_to_process)
             
-            print(f"[HPC] Iniciando processamento paralelo de {total_assets} ativos...")
-            # Processamento em paralelo (Multi-Core) - Reduzido para 4 para estabilidade local
-            with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:
+            print(f"[HPC] Iniciando processamento em pool de threads (15000 barras) de {total_assets} ativos...")
+            # Alterado para ThreadPoolExecutor para evitar limite IPC/Pickle do multiprocessing
+            # com os DataFrames de 15.000 barras
+            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
                 # Agora buscamos dados REAIS para cada ativo da cesta
                 futures = []
                 for a in assets_to_process:
-                    df_a = db.get_market_bars(a, limit=1000)
+                    df_a = db.get_market_bars(a, limit=15000)
                     if df_a.empty: 
                         # Fallback se falhar o fetch
                         df_a = df_market.copy()
