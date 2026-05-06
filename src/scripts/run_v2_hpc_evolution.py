@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.core.database_manager import SovereignDatabaseManager
+from src.scripts.ingest_market_data import MarketDataIngestion
 from sqlalchemy import text
 
 def update_job_status(db, job_id, status, progress_pct, phase, completed_variants, promoted_variants, log_message):
@@ -251,11 +252,11 @@ def execute_evolution_job(db, job_id):
         promoted = 0
         
         update_job_status(db, job_id, "RUNNING", 0, 1, 0, 0, "[MOTOR LOCAL] Recebi Ordem da Nuvem. Iniciando Loop de Evolução (Blueprint Rule 11.3).")
-        print(f"\n[WORKER] Iniciando JOB {job_id} com Motor Gemini...")
+        print(f"\n[WORKER] Iniciando JOB {job_id} com Motor PhD (OpenAI)...")
         
-        df_market = db.get_market_bars("WIN", limit=1000)
-        if df_market.empty: df_market = db.get_market_bars("B3SA3", limit=1000)
-        if df_market.empty: df_market = db.get_market_bars("PETR4", limit=1000)
+        df_market = db.get_market_bars("VALE3.SA", limit=1000)
+        if df_market.empty: df_market = db.get_market_bars("PETR4.SA", limit=1000)
+        if df_market.empty: df_market = db.get_market_bars("ITUB4.SA", limit=1000)
             
         if df_market.empty:
             dates = pd.date_range(start="2024-01-01", periods=500, freq='D')
@@ -305,12 +306,12 @@ def execute_evolution_job(db, job_id):
             total_assets = len(assets_to_process)
             
             print(f"[HPC] Iniciando processamento paralelo de {total_assets} ativos...")
-            with concurrent.futures.ProcessPoolExecutor(max_workers=12) as executor:
+            # Processamento em paralelo (Multi-Core) - Reduzido para 4 para estabilidade local
+            with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:
                 # Agora buscamos dados REAIS para cada ativo da cesta
                 futures = []
                 for a in assets_to_process:
                     try:
-                        from src.scripts.ingest_market_data import MarketDataIngestion
                         MarketDataIngestion.ingest_missing_daily_data(a)
                     except Exception as e:
                         print(f"[HPC] Aviso: Não foi possível forçar ingestão D-0 para {a}: {e}")
