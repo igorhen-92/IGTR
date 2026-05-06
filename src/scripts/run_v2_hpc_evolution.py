@@ -7,6 +7,7 @@ import pandas as pd
 import numpy as np
 import openai
 import concurrent.futures
+from datetime import datetime
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from dotenv import load_dotenv
@@ -18,6 +19,12 @@ from sqlalchemy import text
 def update_job_status(db, job_id, status, progress_pct, phase, completed_variants, promoted_variants, log_message):
     try:
         with db.get_session() as s:
+            current_log = s.execute(text("SELECT log_message FROM quant.evolution_jobs WHERE id = :id"), {"id": job_id}).scalar() or ""
+            logs = current_log.split('\n')
+            logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] {log_message}")
+            logs = [l for l in logs if l.strip()]
+            new_log = '\n'.join(logs[-10:])
+
             sql = """
                 UPDATE quant.evolution_jobs 
                 SET status = :status,
@@ -32,7 +39,7 @@ def update_job_status(db, job_id, status, progress_pct, phase, completed_variant
             s.execute(text(sql), {
                 "status": status, "prog": progress_pct, "phase": phase, 
                 "comp": completed_variants, "prom": promoted_variants, 
-                "log": log_message, "id": job_id
+                "log": new_log, "id": job_id
             })
             s.commit()
     except Exception as e:
