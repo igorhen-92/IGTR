@@ -218,6 +218,8 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
         }
 
 def execute_evolution_job(db, job_id):
+    institutional_memory = ""
+    job_assets = []
     try:
         total_phases = 4
         total_assets = 68
@@ -241,8 +243,6 @@ def execute_evolution_job(db, job_id):
         previous_phase_results = None
         
         # Extração de Memória Institucional e Configuração de Ativos
-        job_assets = []
-        institutional_memory = ""
         try:
             with db.get_session() as s:
                 job_row = s.execute(text("SELECT assets_json FROM quant.evolution_jobs WHERE id = :id"), {"id": job_id}).fetchone()
