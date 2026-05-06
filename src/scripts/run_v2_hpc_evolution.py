@@ -358,10 +358,10 @@ def execute_evolution_job(db, job_id):
                     
                     for pm in phase_metrics:
                         # REALITY GATE ESTRITO SOBRE MÉDIA DE 68 ATIVOS:
-                        # Trava 1: Lucro Total Acumulado > R$ 5000 (Média de ~R$ 73 por ativo)
+                        # Trava 1: Lucro Total Acumulado nos 12 meses > R$ 50.000
                         # Trava 2: Sharpe Médio > 1.0
                         # Trava 3: Winrate Médio > 45.0%
-                        if pm["total_profit"] >= 5000.0 and pm["avg_sharpe"] > 1.0 and pm["avg_winrate"] > 45.0:
+                        if pm["total_profit"] > 50000.0 and pm["avg_sharpe"] > 1.0 and pm["avg_winrate"] > 45.0:
                             final_promoted_count += 1
                             setup_name = f"HVAR-HPC-V2-{random.randint(1000,9999)}"
                             
