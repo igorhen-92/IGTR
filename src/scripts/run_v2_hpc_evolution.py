@@ -194,15 +194,16 @@ def perform_real_backtest(df: pd.DataFrame, params: dict, close_eod: bool = Fals
         
         # Gerenciamento de Entradas (Só entra se não estiver posicionado)
         if is_inside_prev[i]:
-            body = abs(c - o)
-            amp = h - l
-            body_ratio = body / amp if amp > 0 else 0
+            prev_body = abs(close[i-1] - open_p[i-1])
+            prev_amp = high[i-1] - low[i-1]
+            body_ratio = prev_body / prev_amp if prev_amp > 0 else 0
+            
             if body_ratio >= min_body_ratio:
-                if c > ema: # Setup de Compra (Alinhado com a macro)
+                if close[i-1] > ema200[i-1]: # Setup de Compra (Alinhado com a macro)
                     if h > high[i-1]:
                         in_position = 1
-                        entry_price = h
-                        risk_unit = max_stop_atr * a
+                        entry_price = max(high[i-1], open_p[i])
+                        risk_unit = max_stop_atr * atr[i-1]
                         stop_loss = entry_price - risk_unit
                         tp1 = entry_price + (tp1_r * risk_unit)
                         tp2 = entry_price + (tp2_r * risk_unit)
@@ -215,8 +216,8 @@ def perform_real_backtest(df: pd.DataFrame, params: dict, close_eod: bool = Fals
                 else: # Setup de Venda
                     if l < low[i-1]:
                         in_position = -1
-                        entry_price = l
-                        risk_unit = max_stop_atr * a
+                        entry_price = min(low[i-1], open_p[i])
+                        risk_unit = max_stop_atr * atr[i-1]
                         stop_loss = entry_price + risk_unit
                         tp1 = entry_price - (tp1_r * risk_unit)
                         tp2 = entry_price - (tp2_r * risk_unit)
