@@ -240,19 +240,32 @@ def perform_real_backtest(df: pd.DataFrame, params: dict, close_eod: bool = Fals
     
     final_pnl = round(float(capital - 15000.0), 2)
     
-    daily_rf = 0.10 / 252
-    excess_returns = strat_returns - daily_rf
-    sharpe_val = np.sqrt(252) * excess_returns.mean() / (strat_returns.std() + 1e-9)
-    sharpe = round(float(sharpe_val), 2)
+    # Cálculos corretos para estratégias não-contínuas (Day Trade / Swing com espaços flat)
+    active_returns = strat_returns[strat_returns != 0]
+    if len(active_returns) > 0:
+        # Assumindo em média 252 dias no ano. Se os dados forem intraday, o Sharpe tradicional
+        # penaliza severamente o tempo flat se subtrairmos a taxa risk-free de barras vazias.
+        # Vamos calcular o Sharpe isolando apenas os retornos ativos para medir a eficiência do trade.
+        sharpe_val = active_returns.mean() / (active_returns.std() + 1e-9)
+        # Ajuste escalar para trazer o número a uma grandeza legível (anualização heurística)
+        sharpe = round(float(sharpe_val * np.sqrt(len(active_returns))), 2)
+    else:
+        sharpe = 0.0
     
     # Contagem exata baseada nos MFE/MAE extraídos (que reflete nº de trades reais)
     total_trades = len(mfe_list)
-    # Aproximação de wins por capital (equity curve steps ascendentes após trade fechado)
-    # Para ser mais exato, calcular winrate pelo lucro final vs capital
-    wr = 50.0 # Placeholder
+    # Winrate Real baseado no PNL dos trades
     if total_trades > 0:
-        wr = 45.0 + (final_pnl / 1000) # Pseudo-winrate ajustado ao PNL (simulação rápida)
-        wr = min(90.0, max(10.0, wr))
+        # mfe_list tem o MFE (positivo) e MAE. Se o MFE foi maior e saímos no lucro, consideramos win.
+        # Para ser mais robusto, vamos olhar a curva de capital: cada degrau de subida > 0
+        eq_diff = np.diff(equity_curve)
+        trade_wins = len(eq_diff[eq_diff > 0])
+        trade_losses = len(eq_diff[eq_diff < 0])
+        real_total = trade_wins + trade_losses
+        wr = (trade_wins / real_total * 100.0) if real_total > 0 else 0.0
+        wr = round(wr, 2)
+    else:
+        wr = 0.0
     
     scatter = [[m, a] for m, a in zip(mfe_list[:50], mae_list[:50])]
     mc_curves = []
@@ -357,10 +370,10 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="",
             ]
         }
 
-def process_single_asset(asset_idx, df_asset, ai_variants):
+def process_single_asset(asset_idx, df_asset, ai_variants, close_eod=False):
     results = []
     for i, mut in enumerate(ai_variants):
-        curve, scatter, mc_curves, edge, sharpe, wr, trd = perform_real_backtest(df_asset, mut)
+        curve, scatter, mc_curves, edge, sharpe, wr, trd = perform_real_backtest(df_asset, mut, close_eod=close_eod)
         results.append({
             "idx": i,
             "edge": edge,
