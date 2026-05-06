@@ -253,9 +253,10 @@ def execute_evolution_job(db, job_id):
         update_job_status(db, job_id, "RUNNING", 0, 1, 0, 0, "[MOTOR LOCAL] Recebi Ordem da Nuvem. Iniciando Loop de Evolução (Blueprint Rule 11.3).")
         print(f"\n[WORKER] Iniciando JOB {job_id} com Motor PhD (OpenAI)...")
         
-        df_market = db.get_market_bars("VALE3.SA", limit=1000)
-        if df_market.empty: df_market = db.get_market_bars("PETR4.SA", limit=1000)
-        if df_market.empty: df_market = db.get_market_bars("ITUB4.SA", limit=1000)
+        # Limit de 15000 barras (~12 meses em 15min)
+        df_market = db.get_market_bars("VALE3.SA", limit=15000)
+        if df_market.empty: df_market = db.get_market_bars("PETR4.SA", limit=15000)
+        if df_market.empty: df_market = db.get_market_bars("ITUB4.SA", limit=15000)
             
         if df_market.empty:
             dates = pd.date_range(start="2024-01-01", periods=500, freq='D')
