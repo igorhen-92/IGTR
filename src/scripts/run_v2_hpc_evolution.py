@@ -6,6 +6,7 @@ import random
 import pandas as pd
 import numpy as np
 import openai
+import concurrent.futures
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from dotenv import load_dotenv
@@ -216,6 +217,18 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
                 } for i in range(10)
             ]
         }
+
+def process_single_asset(asset_idx, df_asset, ai_variants):
+    results = []
+    for i, mut in enumerate(ai_variants):
+        curve, scatter, mc_curves, edge, sharpe, wr, trd = perform_real_backtest(df_asset, mut)
+        results.append({
+            "idx": i,
+            "edge": edge,
+            "wr": wr,
+            "sharpe": sharpe
+        })
+    return results
 
 def execute_evolution_job(db, job_id):
     institutional_memory = ""
