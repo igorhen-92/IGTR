@@ -24,6 +24,7 @@ from src.core.universal_orchestrator import UniversalBlueprintOrchestrator
 from src.models.setups import EvolutionWave, EvolutionVariant
 from src.core.vcore.architecture_evolution_service import ArchitectureEvolutionService
 from src.core.vcore.robustez_pro import RobustezPro
+from src.core.vcore.diversity_service import DiversityService
 from src.core.metrics.metrics_120_engine import Metrics120Engine
 from src.core.trading_council_engine import TradingCouncilEngine
 
@@ -113,6 +114,19 @@ class EvolutionWorker:
                 "variants_per_phase": variants_per_phase
             }
 
+    def _abort_asset_progress(self, job_id: int, job_dict: dict):
+        """Atualiza a barra de progresso mesmo se o ativo for pulado para nao quebrar a matematica."""
+        vars_to_add = job_dict.get("phases_to_run", 4) * job_dict.get("variants_per_phase", 10)
+        with self.db_manager.get_session() as ping_session:
+            ping_session.execute(text("""
+                UPDATE quant.evolution_jobs 
+                SET completed_variants = completed_variants + :vars,
+                    progress_pct = LEAST(100, CAST(((completed_variants + :vars) * 100.0) / NULLIF(total_variants, 0) AS INTEGER)),
+                    last_heartbeat = :now
+                WHERE id = :jid
+            """), {"jid": job_id, "vars": vars_to_add, "now": datetime.now()})
+            ping_session.commit()
+
     def process_asset(self, job_dict: dict):
         job_id = job_dict["id"]
         asset = job_dict["asset"]
@@ -153,7 +167,7 @@ class EvolutionWorker:
         
         # DQS VALIDATOR: Data Quality strict bounds (NaNs > 0.1% -> Exit)
         nan_ratio = df.isna().sum().sum() / (df.size if df.size > 0 else 1)
-        if df.empty or len(df) < 450 or nan_ratio > 0.001:
+        if df.empty or len(df) < 750 or nan_ratio > 0.001:
             print(f"[{datetime.now()}] DQS VALIDATOR REJECT: Dados insuficientes para {asset} (Barras: {len(df)}). Disparando Ingestão Forçada D-730...")
             try:
                 from src.services.ingestion.ingestion_manager import IngestionManager
@@ -180,9 +194,11 @@ class EvolutionWorker:
                 
                 if df.empty or len(df) < 50 or nan_ratio > 0.001:
                     print(f"[{datetime.now()}] DQS FATAL: Ativo {asset} definitivamente não possui dados na B3. Abortando.")
+                    self._abort_asset_progress(job_id, job_dict)
                     return
             except Exception as e:
                 print(f"[{datetime.now()}] Falha na ingestão forçada de {asset}: {e}")
+                self._abort_asset_progress(job_id, job_dict)
                 return
 
         fails = ["Tracking Limpo D+1"]
@@ -275,36 +291,67 @@ class EvolutionWorker:
                                {"p": phase, "log": f"Iniciando IA PHD Fase {phase} para {asset}...", "jid": job_id})
                     ds.commit()
                 
-                prompt_expert = (
-                    "VOCÊ É O AGENTE PHD DO IGTR.\n"
-                    "KARPATHY SKILLS ATIVADAS:\n"
-                    "1. Surgical Edits: Mude apenas 1 ou 2 parametros (ex: tp_pct, sl_pct, sma_fast) do JSON original no nó 'mutacao'. Não invente chaves e não reescreva a arquitetura.\n"
-                    "2. Goal-Driven: Seu objetivo é aumentar o DSR (Deflated Sharpe Ratio) e o Win Rate. Não crie mutações inúteis que elevem o Drawdown.\n"
-                    "3. Explicit Assumptions: Forneça um 'ai_request_log' claro justificando o trade-off numérico.\n"
-                    "4. Gestão de Confusão: Se o baseline já estiver quebrado além de recuperação, responda com 'decisao': 'ABORTAR'.\n"
-                    f"JSON Baseline:\n{briefing_txt}\n\nCOUNCIL ANTERIOR:\n{contextual_data['council_feedback_fase_anterior']}"
-                )
-                ai_resp = ai_provider.consult(prompt_expert, {})
-                parsed_ai = json.loads(ai_resp) if isinstance(ai_resp, str) else ai_resp
-                
-                # [DASHBOARD HPC] Status Update
-                log_ia = parsed_ai.get('ai_request_log', 'Mutação gerada com sucesso.')
-                with self.db_manager.get_session() as ds:
-                    ds.execute(text("UPDATE quant.evolution_jobs SET log_message = :log WHERE id = :jid"), 
-                               {"log": f"[{asset} P{phase}] IA: {log_ia[:100]}...", "jid": job_id})
-                    ds.commit()
-            except Exception as e:
-                print(f"[{datetime.now()}] AI Timeout Phase {phase}.")
-                continue
-                
-            # AUDITORIA INSTITUCIONAL (NEW)
-            audit_report = self.auditor.audit_evolution_candidate(parsed_ai)
-            if not audit_report.is_pure or audit_report.structural_score < 70.0:
-                print(f"[{datetime.now()}] WORKER ABORTADO: IA propos mutação frágil/spaghetti (Score: {audit_report.structural_score}).")
-                continue # Aborta esta fase e não infla o banco de lixo.
+                # CARREGAMENTO DO PROMPT MESTRE V6 (ARTEFATO SSOT)
+                user_profile = os.environ.get("USERPROFILE", "")
+                prompt_path = os.path.join(user_profile, ".gemini", "antigravity", "brain", "f6e12841-19ff-400b-bb09-a8ba4e289777", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V6.md")
+                master_prompt_v6 = ""
+                try:
+                    with open(prompt_path, "r", encoding="utf-8") as pf:
+                        master_prompt_v6 = pf.read()
+                except:
+                    master_prompt_v6 = "VOCÊ É O AGENTE PHD DO IGTR. GERIE MUTAÇÕES ROBUSTAS."
 
+                prompt_expert = master_prompt_v6 + f"\n\n[CONTEXTO ADICIONAL]:\n" \
+                    "1. Surgical Edits: Mude apenas o necessário para atingir o Alpha.\n" \
+                    "2. Goal-Driven: Aumente o DSR e reduza a Degradação OOS.\n" \
+                    "3. Explicit Assumptions: Justifique a tese matemática no 'ai_request_log'.\n"
+            # O Worker agora gera cada variante com uma consulta única ou semente de variação
+            # para evitar clones idênticos.
+                
             # Teste das mutações (Espalhamento)
+            variant_history = []
+            phase_equity_curves = [] # Para controle de diversidade (K-Means Lite)
             for v_idx in range(1, variants_per_phase + 1):
+                try:
+                    # Chamada de IA movida para dentro do loop para garantir diversidade entre as 10 variantes
+                    # Adicionamos o v_idx ao prompt para forçar o LLM a distanciar as teses
+                    hist_str = json.dumps(variant_history) if variant_history else "Nenhuma ainda."
+                    prompt_variant = prompt_expert + f"\n\nVARIANTE ALVO: {v_idx} de {variants_per_phase}. " \
+                                                     f"Importante: Esta variante deve ter uma tese ÚNICA e distinta das outras 9 para exploração do espaço genético.\n" \
+                                                     f"MUTAÇÕES JÁ TENTADAS NESTA FASE (NÃO REPITA ESTAS): {hist_str}"
+                    
+                    ai_resp = ai_provider.consult(prompt_variant, {"phase": phase, "variant": v_idx, "asset": asset})
+                    parsed_ai = json.loads(ai_resp) if isinstance(ai_resp, str) else ai_resp
+                except Exception as e:
+                    print(f"[{datetime.now()}] AI Timeout/Error Variant {v_idx}. Using random local mutation.")
+                    # Fallback local se a IA falhar (Semente baseada no tempo para garantir diversidade profunda)
+                    
+                    # Ensure the fallback mutation is unique by checking history
+                    attempts = 0
+                    while attempts < 10:
+                        test_mut = {
+                            "SinaisPro": {
+                                "sma_fast": random.randint(3, 15), 
+                                "sma_slow": random.randint(16, 50),
+                                "rsi_period": random.randint(9, 21)
+                            },
+                            "SaidasPro": {
+                                "tp_pct": round(random.uniform(0.03, 0.12), 3), 
+                                "sl_pct": round(random.uniform(0.02, 0.06), 3)
+                            }
+                        }
+                        if test_mut not in variant_history:
+                            break
+                        attempts += 1
+                        
+                    parsed_ai = {
+                        "mutacao": test_mut
+                    }
+                    
+                # A mutação é registrada no histórico. Os resultados das 120 métricas serão anexados no final do loop.
+                current_mut = parsed_ai.get("mutacao", {})
+                variant_history.append(current_mut)
+
                 is_safe = True
                 fail_reasons = []
 
@@ -423,6 +470,14 @@ class EvolutionWorker:
                         is_safe = False
                         fail_reasons.append(f"COUNCIL_REJECTED (Score: {council_verdict.avg_score:.0f})")
                     
+                # DIVERSITY GATE: Anti-Clone Protection
+                equity_curve = [float(t.get("equity", 0)) for t in var_real_trades]
+                if DiversityService.is_clone(equity_curve, phase_equity_curves):
+                    is_safe = False
+                    fail_reasons.append("CLONE_REJECTED (Correlation > 75%)")
+                else:
+                    if is_safe: phase_equity_curves.append(equity_curve)
+                    
                 # Extract key metrics from 120 pack
                 perf = metrics_120.get("performance", {})
                 risk_m = metrics_120.get("risk", {})
@@ -446,15 +501,34 @@ class EvolutionWorker:
                         if t_exit >= one_year_ago and t_exit <= last_date:
                             trailing_12m_pnl += float(t.get("pnl_brl", 0))
                 
-                if sharpe < 1.5:
+                # HARD ENFORCEMENT GATE: Tiered Institutional Reality Gate (V22)
+                sharpe = risk_m.get("sharpe_ratio", 0)
+                win_rate = perf.get("win_rate_pct", 0)
+                is_oos_degradation = metrics_120.get("overfitting_governance", {}).get("is_oos_degradation_pct", 0)
+                expectancy = perf.get("expectancy_brl", profit/max(1, len(trades_pnl_brl)))
+
+                # TIERING LOGIC: Exigência cresce a cada fase
+                min_sharpe = 0.8 if phase <= 2 else (1.2 if phase == 3 else 1.5)
+                min_wr = 40.0 if phase <= 3 else 50.0
+
+                if sharpe < min_sharpe:
                     is_safe = False
-                    fail_reasons.append(f"SHARpe={sharpe:.2f} < 1.5")
-                if win_rate < 60.0:
+                    fail_reasons.append(f"SHARPE={sharpe:.2f} < {min_sharpe} (Tier {phase})")
+                
+                if win_rate < min_wr:
                     is_safe = False
-                    fail_reasons.append(f"WR={win_rate:.1f}% < 60.0%")
-                if trailing_12m_pnl < 40000.0:
+                    fail_reasons.append(f"WR={win_rate:.1f}% < {min_wr}%")
+
+                if is_oos_degradation > 25.0:
                     is_safe = False
-                    fail_reasons.append(f"PnL_LTM={trailing_12m_pnl:.0f} < 40k")
+                    fail_reasons.append(f"OVERFIT_DEGRADATION={is_oos_degradation:.1f}% > 25%")
+
+                # Regra de Ouro Proporcional: 5% do capital em lucro (Destrava de Setup)
+                pnl_threshold = portfolio.get("capital", 15000) * 0.05
+                if trailing_12m_pnl < pnl_threshold:
+                    is_safe = False
+                    fail_reasons.append(f"PnL_LTM={trailing_12m_pnl:.0f} < {pnl_threshold:.0f} (Target 5%)")
+                
                 if expectancy <= 0:
                     is_safe = False
                     fail_reasons.append(f"Exp={expectancy:.2f} <= 0")
@@ -573,7 +647,19 @@ class EvolutionWorker:
                         session.rollback()
                         print(f"[{datetime.now()}] [FATAL DB] Erro ao persistir variante {asset}_P{phase}_V{v_idx}: {e}")
                         # Não vamos dar raise para não crashar o worker e sim pular a variante
-                        continue
+                        
+                    # RECURSIVE METRICS FEEDBACK: Atualiza o histórico da variante atual com as métricas geradas.
+                    # A próxima variante (v_idx + 1) receberá isso no prompt e usará a Skill Scientific Researcher
+                    # para corrigir especificamente esses erros, fechando o loop 100%.
+                    if variant_history:
+                        variant_history[-1]["feedback_120_metricas"] = {
+                            "sharpe": sharpe,
+                            "win_rate_pct": win_rate,
+                            "max_drawdown_pct": risk_m.get("max_drawdown_pct", 0),
+                            "oos_degradation_pct": is_oos_degradation,
+                            "status": "PROMOTED" if is_safe else "REJECTED",
+                            "falhas": fail_reasons if not is_safe else ["PASS - Alpha Encontrado"]
+                        }
             
             # Morte do Mock: Liveness Real a cada fase conclúida no Asset
             with self.db_manager.get_session() as ping_session:

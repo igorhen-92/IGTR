@@ -38,7 +38,7 @@ class YFinanceProvider(ProviderAdapter):
         # Rule 2: Institutional Ticker Identity (5 characters)
         # Any .SA suffix is handled strictly internally
         clean_ticker = instrument.ticker.replace(".SA", "").strip().upper()
-        symbol = f"{clean_ticker}.SA" if instrument.asset_class == "STOCKS" else clean_ticker
+        symbol = f"{clean_ticker}.SA" if instrument.asset_class in ["STOCK", "STOCKS"] else clean_ticker
 
         try:
             # Rule 10: Robust Multi-provider Normalization

@@ -653,16 +653,39 @@ async def api_delete_product(product_id: int):
         from src.models.setups import SetupTypeRegistry
         db = SovereignDatabaseManager()
         with db.get_session() as session:
-            prod = session.query(SetupTypeRegistry).filter_by(id=product_id).first()
+            prod = session.query(SetupTypeRegistry).filter(SetupTypeRegistry.id == product_id).first()
             if prod:
                 session.delete(prod)
                 session.commit()
                 return JSONResponse(content={"status": "OK", "message": "Produto excluído"})
-            return JSONResponse(content={"status": "ERROR", "message": "Produto não encontrado"}, status_code=404)
+            return JSONResponse(status_code=404, content={"status": "ERROR", "message": "Produto não encontrado"})
     except Exception as e:
-        print(f"[API ERROR] DELETE /api/v4/products: {e}")
-        return JSONResponse(content={"status": "ERROR", "message": str(e)}, status_code=500)
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
 
+@app.put("/api/v4/products/{product_id}")
+async def api_update_product(product_id: int, request: Request):
+    """Atualiza um produto quantitativo existente."""
+    try:
+        data = await request.json()
+        from src.core.database_manager import SovereignDatabaseManager
+        from src.models.setups import SetupTypeRegistry
+        db = SovereignDatabaseManager()
+        with db.get_session() as session:
+            prod = session.query(SetupTypeRegistry).filter(SetupTypeRegistry.id == product_id).first()
+            if not prod:
+                return JSONResponse(status_code=404, content={"status": "ERROR", "message": "Produto não encontrado"})
+            
+            prod.type_name = data.get('type_name', prod.type_name)
+            prod.product = data.get('product', prod.product)
+            prod.trade_type = data.get('trade_type', prod.trade_type)
+            prod.exchange = data.get('exchange', prod.exchange)
+            prod.initial_capital = float(data.get('initial_capital', prod.initial_capital))
+            prod.sub_parameters = data.get('sub_parameters', prod.sub_parameters)
+            
+            session.commit()
+            return JSONResponse(content={"status": "OK", "message": "Produto atualizado com sucesso"})
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"status": "ERROR", "message": str(e)})
 @app.get("/api/v4/setup/{setup_id}")
 async def api_get_setup_governance(setup_id: str):
     """Retorna os metadados complexos de Governança e Métricas para Drill-Down de um Setup."""

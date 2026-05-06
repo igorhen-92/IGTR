@@ -529,6 +529,7 @@ async function pollEvolutionStatus() {
 }
 
 async function initPilar5() {
+    loadProducts(); // Sincroniza lista de produtos para o dropdown de evolução
     pollEvolutionStatus();
     if(evoInterval) clearInterval(evoInterval);
     evoInterval = setInterval(pollEvolutionStatus, 2000);
@@ -651,7 +652,8 @@ async function loadProducts() {
                 </td>
                 <td class="px-4 py-3 text-gray-400 font-mono">${fm.format(p.initial_capital)}</td>
                 <td class="px-4 py-3 text-emerald-400 font-mono text-xs">${assetsCount} Ativos</td>
-                <td class="px-4 py-3 text-right">
+                <td class="px-4 py-3 text-right space-x-2">
+                    <button onclick="editProduct(${p.id})" class="text-xs text-blue-400 hover:text-blue-300">Editar</button>
                     <button onclick="deleteProduct(${p.id})" class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
                 </td>
             </tr>
@@ -665,7 +667,7 @@ async function loadProducts() {
         data.data.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.type_name;
-            opt.innerText = `${p.type_name} (${p.market || 'B3'})`;
+            opt.innerText = `${p.type_name} (${p.exchange || 'B3'})`;
             evoReqProduct.appendChild(opt);
         });
     }
@@ -685,6 +687,45 @@ async function deleteProduct(id) {
         console.error(e);
         alert("Erro de conexão.");
     }
+}
+
+let editingProductId = null;
+
+async function editProduct(id) {
+    const data = await safeFetch('/api/v4/products');
+    const product = data.data.find(p => p.id === id);
+    if(!product) return;
+
+    editingProductId = id;
+    const sp = product.sub_parameters || {};
+    
+    document.getElementById('prod-name').value = product.type_name;
+    document.getElementById('prod-type').value = product.trade_type;
+    document.getElementById('prod-market').value = product.exchange;
+    document.getElementById('prod-capital').value = product.initial_capital;
+    
+    document.getElementById('prod-positions').value = sp.max_positions || 5;
+    document.getElementById('prod-leverage').value = sp.leverage || 1;
+    document.getElementById('prod-reinvestment').value = sp.reinvestment_policy || 'Fixa';
+    document.getElementById('prod-target-sharpe').value = sp.target_sharpe || 1.5;
+    document.getElementById('prod-target-winrate').value = sp.target_winrate || 60;
+    document.getElementById('prod-target-dd').value = sp.target_dd || 15;
+    
+    // Basket handling
+    const basketSelect = document.getElementById('prod-basket');
+    // We don't know the basket name, so we'll default to CUSTOM and show the assets
+    basketSelect.value = 'CUSTOM';
+    const customInput = document.getElementById('prod-custom-assets');
+    customInput.classList.remove('hidden');
+    customInput.value = (sp.basket || []).join(', ');
+    
+    const submitBtn = document.querySelector('#product-registration-form button[type="submit"]');
+    submitBtn.innerText = "Salvar Alterações (Update)";
+    submitBtn.classList.remove('bg-emerald-600');
+    submitBtn.classList.add('bg-blue-600');
+    
+    // Scroll to form
+    document.getElementById('product-registration-form').scrollIntoView({ behavior: 'smooth' });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -743,16 +784,25 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             
             try {
-                const r = await fetch('/api/v4/products', {
-                    method: 'POST',
+                const url = editingProductId ? `/api/v4/products/${editingProductId}` : '/api/v4/products';
+                const method = editingProductId ? 'PUT' : 'POST';
+                
+                const r = await fetch(url, {
+                    method: method,
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify(payload)
                 });
                 
                 if(r.ok) {
-                    alert("✅ Produto Institucional criado com sucesso!");
+                    alert(editingProductId ? "✅ Produto Atualizado!" : "✅ Produto Institucional criado com sucesso!");
                     pForm.reset();
-                    loadProducts(); // This will now update the table AND the dropdown
+                    editingProductId = null;
+                    const submitBtn = document.querySelector('#product-registration-form button[type="submit"]');
+                    submitBtn.innerText = "Gravar Parâmetros e Criar Produto";
+                    submitBtn.classList.add('bg-emerald-600');
+                    submitBtn.classList.remove('bg-blue-600');
+                    
+                    loadProducts();
                 } else {
                     const err = await r.json();
                     alert("❌ Falha: " + (err.message || 'Erro no servidor'));

@@ -147,10 +147,20 @@ class AIOrchestrator:
     def _call_gpt_fallback(self, prompt: str) -> dict:
         if not self.openai_client:
             print("[AI ORCH] GPT-4 API Key MISSING. Returning Local MOCK for Smoke Run.")
+            import random
             return {
-                "hipotese": "Mock hypothesis due to missing API keys.",
-                "mutacao": {"SaidasPro": {"tp_pct": 0.06, "sl_pct": 0.04}},
-                "ai_request_log": "Ajuste simulado de TP e SL.",
+                "hipotese": "Mock hypothesis due to missing API keys. Explorando Sinais e Saidas.",
+                "mutacao": {
+                    "SinaisPro": {
+                        "sma_fast": random.randint(3, 15),
+                        "sma_slow": random.randint(16, 50)
+                    },
+                    "SaidasPro": {
+                        "tp_pct": round(random.uniform(0.04, 0.12), 3), 
+                        "sl_pct": round(random.uniform(0.02, 0.05), 3)
+                    }
+                },
+                "ai_request_log": "Ajuste simulado de TP, SL e EMAs para manter diversidade genetica no motor local.",
                 "risco_esperado": "Controlado",
                 "criterio_de_descarte": "Se drawdown > 10%",
                 "decisao": "CONTINUAR"

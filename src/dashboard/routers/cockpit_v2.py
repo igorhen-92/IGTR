@@ -469,11 +469,11 @@ def start_evolution(req: EvolutionRequest, session = Depends(get_db)):
         )
     """))
     
-    # 3. Insert new job with assets_json
+    # 3. Insert new job with assets_json (Isolando para o HPC Worker)
     session.execute(text("""
-        INSERT INTO quant.evolution_jobs (status, log_message, assets_json) 
-        VALUES ('PENDING', '[NUVEM] Ordem registrada. Aguardando o Local Worker assumir a tarefa...', :ajson)
-    """), {"ajson": assets_json_str})
+        INSERT INTO quant.evolution_jobs (status, log_message, assets_json, total_variants) 
+        VALUES ('PENDING_HPC', '[NUVEM] Ordem HPC registrada. Aguardando processamento...', :ajson, :tvar)
+    """), {"ajson": assets_json_str, "tvar": len(assets_list) * 40})
     session.commit()
     
     return {"status": "started", "message": "Ordem enviada para o Banco. O seu Worker Local vai processá-la em breve."}
