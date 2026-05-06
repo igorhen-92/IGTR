@@ -403,13 +403,11 @@ def evolution_status(session = Depends(get_db)):
             generated_val = row[3] or 0
             total_variants = row[6] or 2720
             
-            if generated_val == 0:
-                assets_val = 0
-            else:
-                # Se cada ativo consome 4 fases * 10 = 40 variantes, calculamos quantos já completaram
-                assets_val = generated_val // 40
-                
-            total_assets = total_variants // 40
+            # No modelo HPC, processamos todos os 68 ativos em cada uma das 4 fases.
+            # total_variants = 68 ativos * 4 fases * 10 mutações = 2720
+            # assets_val aqui representará o progresso de ativos totais cruzados (independente de fase)
+            assets_val = generated_val // 10
+            total_assets = total_variants // 10
                 
             return {
                 "status": row[0],

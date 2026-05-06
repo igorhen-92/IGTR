@@ -21,7 +21,9 @@ def update_job_status(db, job_id, status, progress_pct, phase, completed_variant
         with db.get_session() as s:
             current_log = s.execute(text("SELECT log_message FROM quant.evolution_jobs WHERE id = :id"), {"id": job_id}).scalar() or ""
             logs = current_log.split('\n')
-            logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] {log_message}")
+            # Limpa novas linhas internas para que cada registro ocupe apenas 1 linha no buffer de 10
+            clean_msg = str(log_message).replace('\n', ' ').strip()
+            logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] {clean_msg}")
             logs = [l for l in logs if l.strip()]
             new_log = '\n'.join(logs[-10:])
 
@@ -202,7 +204,8 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
                 {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7
+            temperature=0.7,
+            timeout=45
         )
         text = response.choices[0].message.content.strip()
         if text.startswith("```json"): text = text[7:]
@@ -333,10 +336,10 @@ def execute_evolution_job(db, job_id):
                             promoted += 1
                             # Registro simplificado de variante promovida durante a fase
                     
-                    assets_done = generated // 10
-                    if assets_done % 5 == 0 or assets_done == total_assets:
+                    assets_done_in_phase = (generated - (phase-1) * total_assets * 10) // 10
+                    if assets_done_in_phase % 5 == 0 or assets_done_in_phase == total_assets:
                         progress = int(((generated / total_variants) * 100))
-                        log_msg = f"[HPC] {assets_done}/{total_assets} Ativos. DNA: {generated}. Promovidos: {promoted}."
+                        log_msg = f"[HPC] {assets_done_in_phase}/{total_assets} Ativos. DNA: {generated}. Promovidos: {promoted}."
                         update_job_status(db, job_id, "RUNNING", progress, phase, generated, promoted, log_msg)
                 
             # Consolidação das métricas finais após cruzar 68 ativos
