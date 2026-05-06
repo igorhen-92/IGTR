@@ -47,8 +47,8 @@ def update_job_status(db, job_id, status, progress_pct, phase, completed_variant
     except Exception as e:
         print(f"[WORKER ERROR] Falha ao atualizar banco de dados: {e}")
 
-def perform_real_backtest(df: pd.DataFrame, params: dict):
-    """Real Backtest with Blueprint V7 Support: BaseParams over IBREAK for Swing Trade."""
+def perform_real_backtest(df: pd.DataFrame, params: dict, close_eod: bool = False):
+    """Real Backtest with Blueprint V7 Support: BaseParams over IBREAK for dynamic Product."""
     close = df['close'].values
     high = df['high'].values
     low = df['low'].values
@@ -99,8 +99,18 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
     mfe_list = []
     mae_list = []
     
+    dates = df.index.date if close_eod else None
+    
     for i in range(2, len(close)):
         c, h, l, o, a, ema = close[i], high[i], low[i], open_p[i], atr[i], ema200[i]
+        
+        # Day Trade Compulsory EOD Close
+        eod_force_close = False
+        if close_eod and in_position != 0 and i < len(close) - 1:
+            if dates[i] != dates[i+1]:
+                eod_force_close = True
+        elif close_eod and in_position != 0 and i == len(close) - 1:
+            eod_force_close = True
         
         # Gerenciamento de Saídas
         if in_position != 0:
@@ -159,6 +169,10 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
                 if not closed and (h - entry_price) >= (loss_brake_mae * risk_unit):
                     exit_price = h
                     closed = True
+                    
+            if eod_force_close and not closed:
+                exit_price = c # Zera no fechamento da barra atual
+                closed = True
             
             if closed:
                 profit = (exit_price - entry_price) * qty_remaining if in_position == 1 else (entry_price - exit_price) * qty_remaining
@@ -252,19 +266,34 @@ def perform_real_backtest(df: pd.DataFrame, params: dict):
         
     return eq_series.tolist()[::step], scatter, mc_curves, final_pnl, sharpe, round(wr, 2), total_trades
 
-def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory=""):
+def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="", product_profile=None):
+    if product_profile is None:
+        product_profile = {
+            "focus": "Swing Trade",
+            "hold_policy": "Pode segurar posições overnight (OVERNIGHT_ALLOWED).",
+            "max_stop_range": "1.0 a 5.0",
+            "tp1_range": "0.5 a 3.0",
+            "tp2_range": "1.5 a 6.0",
+            "close_eod": False
+        }
+        
     try:
         client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
         
         user_profile = os.environ.get("USERPROFILE", "")
-        sys_path = os.path.join(user_profile, ".gemini", "antigravity", "brain", "f6e12841-19ff-400b-bb09-a8ba4e289777", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V7_SWING.md")
+        sys_path = os.path.join(user_profile, ".gemini", "antigravity", "brain", "f6e12841-19ff-400b-bb09-a8ba4e289777", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V7.md")
         sys_prompt = ""
         if os.path.exists(sys_path):
             with open(sys_path, "r", encoding="utf-8") as f:
                 sys_prompt = f.read()
+                sys_prompt = sys_prompt.replace("{{PRODUCT_FOCUS}}", product_profile["focus"])
+                sys_prompt = sys_prompt.replace("{{HOLD_POLICY}}", product_profile["hold_policy"])
+                sys_prompt = sys_prompt.replace("{{MAX_STOP_RANGE}}", product_profile["max_stop_range"])
+                sys_prompt = sys_prompt.replace("{{TP1_RANGE}}", product_profile["tp1_range"])
+                sys_prompt = sys_prompt.replace("{{TP2_RANGE}}", product_profile["tp2_range"])
         else:
-            print(f"[IA WARNING] Prompt V7_SWING não encontrado em {sys_path}. Usando Fallback.")
-            sys_prompt = "Você é o Cientista Chefe de HFT Focado em Swing Trade. Gere matrizes genéticas BaseParams."
+            print(f"[IA WARNING] Prompt V7 não encontrado em {sys_path}. Usando Fallback.")
+            sys_prompt = f"Você é o Cientista Chefe de HFT Focado em {product_profile['focus']}. Gere matrizes genéticas BaseParams."
             
         prompt = f"Você está na FASE {phase} da evolução.\\n"
         prompt += "O SEU OBJETIVO ESTRITO É ATINGIR AS METAS DO CONTRATO (REALITY GATE):\\n"
@@ -286,9 +315,9 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
         Retorne EXATAMENTE UM JSON contendo as chaves "parecer_phd" (String textual, NÃO UM OBJETO), "plano_evolucao" (String textual), e "variantes" (Array de 10 objetos).
         O array "variantes" DEVE conter exatamente 10 objetos com as chaves numéricas (Swing Trade BaseParams):
         - "minBodyRatio": float (0.1 a 0.8)
-        - "maxStopAtr": float (1.0 a 5.0)
-        - "tp1R": float (0.5 a 3.0)
-        - "tp2R": float (1.5 a 6.0)
+        - "maxStopAtr": float ({max_stop})
+        - "tp1R": float ({tp1_r})
+        - "tp2R": float ({tp2_r})
         - "tp1Pct": float (30.0 a 80.0)
         - "beBuffer": float (0.0 a 0.5)
         - "trailMult": float (1.0 a 4.0)
@@ -297,7 +326,7 @@ def get_ai_mutations(phase, previous_metrics_json=None, institutional_memory="")
         - "riskMult": float (0.5 a 2.0)
         - "justificativa": string curta explicando a mutação.
         NÃO retorne formatação markdown. Retorne apenas o JSON cru.
-        """
+        """.format(max_stop=product_profile["max_stop_range"], tp1_r=product_profile["tp1_range"], tp2_r=product_profile["tp2_range"])
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
@@ -373,6 +402,24 @@ def execute_evolution_job(db, job_id):
                 if job_row and job_row[0]:
                     job_data = json.loads(job_row[0]) if isinstance(job_row[0], str) else job_row[0]
                     job_assets = job_data.get("assets", [])
+                    product_profile = job_data.get("product_profile", {
+                        "focus": "Swing Trade",
+                        "hold_policy": "Pode segurar posições overnight (OVERNIGHT_ALLOWED).",
+                        "max_stop_range": "1.0 a 5.0",
+                        "tp1_range": "0.5 a 3.0",
+                        "tp2_range": "1.5 a 6.0",
+                        "close_eod": False
+                    })
+                else:
+                    job_assets = []
+                    product_profile = {
+                        "focus": "Swing Trade",
+                        "hold_policy": "Pode segurar posições overnight (OVERNIGHT_ALLOWED).",
+                        "max_stop_range": "1.0 a 5.0",
+                        "tp1_range": "0.5 a 3.0",
+                        "tp2_range": "1.5 a 6.0",
+                        "close_eod": False
+                    }
                 
                 past_logs = s.execute(text("SELECT log_message FROM quant.evolution_jobs WHERE log_message LIKE '%[PARECER PHD]%' OR log_message LIKE '%[PLANO EVOLUÇÃO]%' ORDER BY id DESC LIMIT 10")).fetchall()
                 if past_logs:
@@ -385,10 +432,10 @@ def execute_evolution_job(db, job_id):
         total_variants = 4 * total_assets * 10
             
         for phase in range(1, 5):
-            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando Análise PHD e Plano de Evolução à IA...")
+            update_job_status(db, job_id, "RUNNING", int((phase-1)*25), phase, generated, promoted, f"[FASE {phase}] Solicitando Análise PHD ({product_profile['focus']})...")
             
-            # Chamada Real de IA por Fase com Prompt V6
-            ai_response = get_ai_mutations(phase, previous_phase_results, institutional_memory)
+            # Chamada Real de IA por Fase com Prompt V7 Multi-Produto
+            ai_response = get_ai_mutations(phase, previous_phase_results, institutional_memory, product_profile)
             ai_variants = ai_response.get("variantes", [])
             parecer = ai_response.get("parecer_phd", "Gerando geração inicial...")
             plano = ai_response.get("plano_evolucao", "N/A")
@@ -417,7 +464,7 @@ def execute_evolution_job(db, job_id):
                         # Fallback se falhar o fetch
                         df_a = df_market.copy()
                         df_a['close'] *= (1 + random.uniform(-0.005, 0.005))
-                    futures.append(executor.submit(process_single_asset, 0, df_a, ai_variants))
+                    futures.append(executor.submit(process_single_asset, 0, df_a, ai_variants, product_profile["close_eod"]))
                 
                 for future in concurrent.futures.as_completed(futures):
                     asset_results = future.result()
