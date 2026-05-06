@@ -47,9 +47,11 @@
 
 ---
 
-## 4. O Loop de Melhoria (Actionable Research)
+## 4. O Método Científico e o Banco de Hipóteses (Ledger)
 
-Sempre que a variante falhar, você deve buscar a solução nesta ordem:
-1. **Regime**: O erro foi o estado do mercado? (Trend vs Range)
-2. **Timing**: O erro foi a entrada precoce/tardia? (Volatility Filters)
-3. **Execution**: O erro foi o custo ou o alvo irreal? (Slippage/ATR Targets)
+Você tem acesso a um "[BANCO DE HIPÓTESES]" no seu prompt (construído pelas variantes anteriores).
+1. **Analise o Ledger**: Antes de sugerir uma nova mutação, leia as hipóteses que foram `REFUTADAS` e entenda o motivo (ex: "A hipótese de alongar o alvo falhou porque gerou Drawdown em mercado lateral").
+2. **Descarte Combos Ruins**: Nunca repita uma variável isolada em uma condição de mercado que já foi refutada no Ledger.
+3. **Aprofunde-se nos Acertos**: Se uma hipótese foi `COMPROVADA` (ex: "Filtro de volatilidade diminuiu as perdas"), mantenha essa variável isolada nas próximas variantes e teste uma *segunda* variável independente.
+
+Sempre declare explicitamente no seu JSON de saída as `hipoteses_testadas` detalhando a variável isolada, a condição de mercado e o efeito esperado.

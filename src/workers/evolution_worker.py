@@ -304,21 +304,25 @@ class EvolutionWorker:
                 prompt_expert = master_prompt_v6 + f"\n\n[CONTEXTO ADICIONAL]:\n" \
                     "1. Surgical Edits: Mude apenas o necessário para atingir o Alpha.\n" \
                     "2. Goal-Driven: Aumente o DSR e reduza a Degradação OOS.\n" \
-                    "3. Explicit Assumptions: Justifique a tese matemática no 'ai_request_log'.\n"
+                    "3. Explicit Assumptions: Justifique a tese matemática no 'ai_request_log'.\n" \
+                    "4. JSON Format: Seu JSON de resposta deve conter OBRIGATORIAMENTE a chave 'hipoteses_testadas' (array de objetos com: variavel_isolada, condicao_mercado_alvo, efeito_esperado).\n"
             # O Worker agora gera cada variante com uma consulta única ou semente de variação
             # para evitar clones idênticos.
                 
             # Teste das mutações (Espalhamento)
             variant_history = []
+            hypotheses_ledger = [] # Banco de Hipóteses (Ciência Quantitativa)
             phase_equity_curves = [] # Para controle de diversidade (K-Means Lite)
             for v_idx in range(1, variants_per_phase + 1):
                 try:
                     # Chamada de IA movida para dentro do loop para garantir diversidade entre as 10 variantes
                     # Adicionamos o v_idx ao prompt para forçar o LLM a distanciar as teses
                     hist_str = json.dumps(variant_history) if variant_history else "Nenhuma ainda."
+                    ledger_str = json.dumps(hypotheses_ledger) if hypotheses_ledger else "Banco de Hipóteses Vazio."
                     prompt_variant = prompt_expert + f"\n\nVARIANTE ALVO: {v_idx} de {variants_per_phase}. " \
                                                      f"Importante: Esta variante deve ter uma tese ÚNICA e distinta das outras 9 para exploração do espaço genético.\n" \
-                                                     f"MUTAÇÕES JÁ TENTADAS NESTA FASE (NÃO REPITA ESTAS): {hist_str}"
+                                                     f"MUTAÇÕES JÁ TENTADAS NESTA FASE (NÃO REPITA ESTAS): {hist_str}\n" \
+                                                     f"[BANCO DE HIPÓTESES]: Avalie os combos abaixo e USE APENAS OS QUE FORAM COMPROVADOS, descartando cenários refutados:\n{ledger_str}"
                     
                     ai_resp = ai_provider.consult(prompt_variant, {"phase": phase, "variant": v_idx, "asset": asset})
                     parsed_ai = json.loads(ai_resp) if isinstance(ai_resp, str) else ai_resp
@@ -649,8 +653,6 @@ class EvolutionWorker:
                         # Não vamos dar raise para não crashar o worker e sim pular a variante
                         
                     # RECURSIVE METRICS FEEDBACK: Atualiza o histórico da variante atual com as métricas geradas.
-                    # A próxima variante (v_idx + 1) receberá isso no prompt e usará a Skill Scientific Researcher
-                    # para corrigir especificamente esses erros, fechando o loop 100%.
                     if variant_history:
                         variant_history[-1]["feedback_120_metricas"] = {
                             "sharpe": sharpe,
@@ -660,6 +662,20 @@ class EvolutionWorker:
                             "status": "PROMOTED" if is_safe else "REJECTED",
                             "falhas": fail_reasons if not is_safe else ["PASS - Alpha Encontrado"]
                         }
+                    
+                    # HIPÓTESES LEDGER: Extrai as hipóteses testadas da IA e as classifica com base no sucesso.
+                    tested_hypotheses = parsed_ai.get("hipoteses_testadas", [])
+                    if isinstance(tested_hypotheses, list):
+                        for hyp in tested_hypotheses:
+                            if isinstance(hyp, dict):
+                                hyp_eval = {
+                                    "variavel_isolada": hyp.get("variavel_isolada", "Unknown"),
+                                    "condicao_mercado_alvo": hyp.get("condicao_mercado_alvo", "Unknown"),
+                                    "efeito_esperado": hyp.get("efeito_esperado", "Unknown"),
+                                    "resultado_cientifico": "COMPROVADO" if is_safe else "REFUTADO",
+                                    "causa_falha_se_refutado": fail_reasons if not is_safe else []
+                                }
+                                hypotheses_ledger.append(hyp_eval)
             
             # Morte do Mock: Liveness Real a cada fase conclúida no Asset
             with self.db_manager.get_session() as ping_session:
