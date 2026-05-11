@@ -21,7 +21,7 @@ from src.models.wave1 import (
     SetupLineage, SetupPolicy, SetupStateTransition, SetupAIAudit,
     SetupEvidenceRegistry, SetupBacktestRun, SetupMetricSnapshot,
     SetupRegimeSnapshot, SetupPromotion, SetupFreezeEvent, SetupRollbackEvent,
-    SetupMutationJob
+    SetupMutationJob, SetupEventLog
 )
 
 __all__ = [
@@ -37,5 +37,5 @@ __all__ = [
     "SetupLineage", "SetupPolicy", "SetupStateTransition", "SetupAIAudit",
     "SetupEvidenceRegistry", "SetupBacktestRun", "SetupMetricSnapshot",
     "SetupRegimeSnapshot", "SetupPromotion", "SetupFreezeEvent", "SetupRollbackEvent",
-    "SetupMutationJob"
+    "SetupMutationJob", "SetupEventLog"
 ]
