@@ -22,11 +22,33 @@ class IGTRRenderRealityAgent:
         return True
 
 class IGTRQuantIntegrityAgent:
-    """Guardia do anti-overfit. Valida métricas e bloqueia se não houver Trade List."""
+    """Guardia do anti-overfit. Valida métricas a partir da Trade List Real."""
     @staticmethod
-    def validate_metrics(session: Session, run_id: str, metrics: dict, owner: str):
-        if "trade_list_len" not in metrics or metrics["trade_list_len"] <= 0:
-            raise RuntimeError("[QUANT INTEGRITY] Bloqueado! Nenhuma Trade List associada às métricas.")
+    def validate_real_trades(session: Session, run_id: str, trades: list[dict], owner: str):
+        if not trades or len(trades) < 5:
+            raise RuntimeError(f"[QUANT INTEGRITY] Bloqueado! Amostra insuficiente: {len(trades)} trades reais.")
+        
+        # Calculates Metrics
+        import numpy as np
+        pnl_array = np.array([t["net_pnl"] for t in trades])
+        wins = len(pnl_array[pnl_array > 0])
+        winrate = wins / len(trades)
+        
+        gross_profit = pnl_array[pnl_array > 0].sum() if wins > 0 else 0
+        gross_loss = abs(pnl_array[pnl_array < 0].sum())
+        profit_factor = gross_profit / gross_loss if gross_loss != 0 else float('inf')
+        
+        mean_pnl = np.mean(pnl_array)
+        std_pnl = np.std(pnl_array)
+        sharpe = (mean_pnl / std_pnl) if std_pnl != 0 else 0
+        
+        metrics = {
+            "trade_list_len": len(trades),
+            "winrate": winrate,
+            "profit_factor": profit_factor,
+            "sharpe": sharpe * np.sqrt(252), # Annualized roughly (if 1D)
+            "mean_pnl": mean_pnl
+        }
         
         # Save metrics to snapshot
         for k, v in metrics.items():
@@ -34,13 +56,11 @@ class IGTRQuantIntegrityAgent:
                 run_id=run_id,
                 metric_name=k,
                 metric_value=float(v),
-                source_of_truth_hash="MOCK_TRADE_LIST_HASH"
+                source_of_truth_hash="REAL_TRADE_LIST_B3"
             )
             session.add(snap)
-        
-        # Return approval if sharpe is somewhat decent
-        sharpe = metrics.get("sharpe", 0.0)
-        return sharpe >= 1.0
+            
+        return metrics
 
 class IGTREvidenceCustodianAgent:
     """Garante que toda ação crítica gere evidência persistida."""
