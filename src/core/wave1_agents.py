@@ -62,6 +62,16 @@ class IGTRQuantIntegrityAgent:
             
         return metrics
 
+    @staticmethod
+    def evaluate_for_promotion(metrics: dict) -> str:
+        """Leaderboard Governance: Define se a variante pode subir no Leaderboard."""
+        # Se Winrate < 40% ou Sharpe < 0.5 -> OVERFIT_RISK
+        if metrics.get("winrate", 0) < 0.40 or metrics.get("sharpe", 0) < 0.5:
+            return "OVERFIT_RISK"
+            
+        # Hard Lock Humano: a máquina NUNCA promove automaticamente.
+        return "CANDIDATE_FOR_PROMOTION"
+
 class IGTREvidenceCustodianAgent:
     """Garante que toda ação crítica gere evidência persistida."""
     @staticmethod
