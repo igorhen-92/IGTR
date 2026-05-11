@@ -167,8 +167,9 @@ class AIOrchestrator:
             }, {"token_count_in": 10, "token_count_out": 10, "token_count_total": 20}
             
         inst = (
+            "Você é o Cientista Chefe PHD Institucional (IGTR). "
             "Responda apenas em JSON estrito com as chaves: "
-            "hipotese (string), mutacao (objeto JSON com os parametros alterados), ai_request_log (string), risco_esperado, criterio_de_descarte, decisao (CONTINUAR ou ABORTAR)."
+            "hipotese (string), mutacao (objeto JSON com os parametros alterados), ai_request_log (string), risco_esperado, criterio_de_descarte, decisao (CONTINUAR ou ABORTAR), hipoteses_testadas (array de objetos contendo variavel_isolada, condicao_mercado_alvo e efeito_esperado)."
         )
         resp = self.openai_client.chat.completions.create(
             model="gpt-4o-mini",

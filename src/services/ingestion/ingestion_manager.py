@@ -136,12 +136,30 @@ class IngestionManager:
                     if DataQualityReconciler.validate_series_consistency(bars_to_persist):
                         self._persist_to_hdf5(f, instrument.ticker, bars_to_persist)
                         print(f"  [OK] {instrument.ticker}: {len(bars_to_persist)} barras capturadas e persistidas.")
-                        # Blueprint Hard Reality: Force Postgres Persistence to show market data isn't empty
                         try:
-                            session.add_all(bars_to_persist)
-                            session.flush() # Force ID generation
+                            # Use PostgreSQL ON CONFLICT DO NOTHING to avoid UniqueViolation
+                            from sqlalchemy.dialects.postgresql import insert
+                            from src.models.market_data import MarketBar
+                            
+                            stmt = insert(MarketBar.__table__).values([{
+                                'instrument_id': b.instrument_id,
+                                'time': b.time,
+                                'timeframe': b.timeframe,
+                                'open': b.open,
+                                'high': b.high,
+                                'low': b.low,
+                                'close': b.close,
+                                'volume': b.volume,
+                                'source': b.source
+                            } for b in bars_to_persist])
+                            
+                            stmt = stmt.on_conflict_do_nothing(
+                                index_elements=['instrument_id', 'time', 'timeframe']
+                            )
+                            session.execute(stmt)
                         except Exception as bp_e:
                             logger.error(f"[IngestionManager] Bulk save error for {instrument.ticker}: {bp_e}")
+                            session.rollback()
                         
                         results["captured"] += 1
                     else:

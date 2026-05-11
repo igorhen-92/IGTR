@@ -304,8 +304,7 @@ class EvolutionWorker:
                 ds.commit()
             
             # CARREGAMENTO DO PROMPT MESTRE V6 (ARTEFATO SSOT)
-            user_profile = os.environ.get("USERPROFILE", "")
-            prompt_path = os.path.join(user_profile, ".gemini", "antigravity", "brain", "f6e12841-19ff-400b-bb09-a8ba4e289777", "SYSTEM_PROMPT_EVOLUTION_AGENT_PHD_MASTER_V6.md")
+            prompt_path = os.path.join(os.getcwd(), "src", "prompts", "master_phd_prompt.md")
             master_prompt_v6 = ""
             try:
                 with open(prompt_path, "r", encoding="utf-8") as pf:

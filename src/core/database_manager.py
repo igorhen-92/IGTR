@@ -188,16 +188,7 @@ class AuditHashChain(Base):
     block_hash = Column(String, nullable=False, unique=True)
     created_at = Column(DateTime, default=get_now_brt)
 
-class ReserveFunds(Base):
-    """V10: Tabela para regra de Spillover (Lucros > 15K da Alocação)"""
-    __tablename__ = 'reserve_funds'
-    __table_args__ = {"schema": "quant", "extend_existing": True}
-    
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    transaction_date = Column(DateTime, default=get_now_brt)
-    decision_id = Column(String)
-    spillover_amount = Column(Float, nullable=False)
-    reason = Column(String)
+
     total_reserve_post = Column(Float)
 
 class DeliveryAudit(Base):
@@ -247,13 +238,7 @@ class SystemHealth(Base):
 # SOVEREIGN DATABASE MANAGER
 # =============================================================================
 
-class ReserveFunds(Base):
-    __tablename__ = 'reserve_funds'
-    __table_args__ = {"schema": "quant", "extend_existing": True}
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    decision_id = Column(String, nullable=False)
-    spillover_amount = Column(Float, nullable=False)
-    reason = Column(String)
+
     total_reserve_post = Column(Float, nullable=False)
     timestamp = Column(DateTime, default=get_now_brt)
 
@@ -293,7 +278,7 @@ class SovereignDatabaseManager:
         self.db_url = raw_url
         
         if _global_engine is None:
-            _global_engine = create_engine(self.db_url, pool_pre_ping=True, pool_recycle=1800, pool_size=10, max_overflow=20)
+            _global_engine = create_engine(self.db_url, pool_pre_ping=True, pool_recycle=300, pool_size=10, max_overflow=20)
             _global_sessionmaker = sessionmaker(bind=_global_engine)
             print("[DB] Engine Singleton Initialized: POSTGRES (persistente)")
             
