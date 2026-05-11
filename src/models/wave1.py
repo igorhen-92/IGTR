@@ -324,6 +324,7 @@ class SetupExperiment(Base, Wave1Mixin):
     
     hypothesis_rationale: Mapped[str] = mapped_column(String(2000))
     parameter_delta: Mapped[dict] = mapped_column(JSON)
+    parameter_hash: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
     
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

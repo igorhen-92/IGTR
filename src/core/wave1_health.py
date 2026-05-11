@@ -51,6 +51,27 @@ class Wave1CircuitBreaker:
                 global_status = "FROZEN"
                 Wave1CircuitBreaker.trip_breaker(session, "AI_HALLUCINATION_BREAKER", "FROZEN", ">90%", f"{fail_rate*100}%")
 
+        # 3. Economic Governance & Search ROI (P9)
+        total_ai_logs = session.query(SetupLLMInferenceLog).all()
+        total_cost = sum(log.estimated_cost for log in total_ai_logs)
+        
+        # Quantas mutações foram "CANDIDATE_FOR_REVIEW"?
+        from src.models.wave1 import SetupExperiment
+        useful_mutations = session.query(SetupExperiment).filter_by(result_status="CANDIDATE_FOR_REVIEW").count()
+        total_mutations = session.query(SetupExperiment).count()
+        
+        useful_rate = (useful_mutations / total_mutations) if total_mutations > 0 else 0
+        
+        # Hard Limit Diário de Custo ($5.00)
+        if total_cost > 5.0:
+            global_status = "FROZEN"
+            Wave1CircuitBreaker.trip_breaker(session, "ECONOMIC_BREAKER", "FROZEN", "$5.00", f"${total_cost:.2f}")
+            
+        # Search Stagnation: Se testamos 20 vezes e o aproveitamento é menor que 5%
+        if total_mutations >= 20 and useful_rate < 0.05:
+            global_status = "FROZEN"
+            Wave1CircuitBreaker.trip_breaker(session, "SEARCH_STAGNATION_BREAKER", "FROZEN", "5%", f"{useful_rate*100:.1f}%")
+
         # Snapshot
         snap = SystemHealthSnapshot(
             global_health_score=global_status,
@@ -61,7 +82,9 @@ class Wave1CircuitBreaker:
             vitals_jsonb={
                 "queued_depth": queued,
                 "dlq_count": dlq_count,
-                "recent_llm_fail_rate": (recent_llm_failed / recent_llm_total) if recent_llm_total > 0 else 0
+                "recent_llm_fail_rate": (recent_llm_failed / recent_llm_total) if recent_llm_total > 0 else 0,
+                "total_ai_cost": total_cost,
+                "useful_mutation_rate": useful_rate
             }
         )
         session.add(snap)

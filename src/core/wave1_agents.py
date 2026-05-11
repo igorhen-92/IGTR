@@ -64,13 +64,26 @@ class IGTRQuantIntegrityAgent:
 
     @staticmethod
     def evaluate_for_promotion(metrics: dict) -> str:
-        """Leaderboard Governance: Define se a variante pode subir no Leaderboard."""
-        # Se Winrate < 40% ou Sharpe < 0.5 -> OVERFIT_RISK
-        if metrics.get("winrate", 0) < 0.40 or metrics.get("sharpe", 0) < 0.5:
+        """
+        [P9 STATISTICAL REALITY FILTERS]
+        Leaderboard Governance: Define se a variante pode subir no Leaderboard.
+        Robustness First: Penaliza estratégias com Sharpe gigante mas DD alto ou baixo Winrate.
+        """
+        wr = metrics.get("winrate", 0)
+        sharpe = metrics.get("sharpe", 0)
+        dd = metrics.get("max_drawdown", 1.0) # Assume 1.0 (100%) if not provided
+        
+        if sharpe > 2.0 and dd > 0.4:
+            return "ROBUSTNESS_REJECTED" # Falso Alpha / Instável
+            
+        if wr < 0.45 or sharpe < 1.0:
+            return "REJECTED"
+            
+        if sharpe > 3.0:
             return "OVERFIT_RISK"
             
         # Hard Lock Humano: a máquina NUNCA promove automaticamente.
-        return "CANDIDATE_FOR_PROMOTION"
+        return "CANDIDATE_FOR_REVIEW"
 
 class IGTRAIAgent:
     """Consome a API da OpenAI (Live LLM) com rígida Token/Prompt Governance."""
