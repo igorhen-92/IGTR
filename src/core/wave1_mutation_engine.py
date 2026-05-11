@@ -40,9 +40,10 @@ class Wave1MutationEngine:
         """
         Consome a hipótese da IA, valida Bounds, consome Budget, e cria o Experimento.
         """
-        # 1. Budget Control
-        experiments_count = session.query(SetupExperiment).filter_by(parent_version_id=parent_version.version_id).count()
-        if experiments_count >= policy.mutation_budget:
+        # 1. Budget Control (Atomic Lock)
+        from src.core.wave1_queue import Wave1QueueManager
+        has_budget = Wave1QueueManager.consume_budget_safely(session, parent_version.version_id, policy)
+        if not has_budget:
             raise RuntimeError(f"[SEARCH GOVERNANCE] Mutation Budget Exhausted ({policy.mutation_budget}). Stopping exploration.")
             
         # 2. Hard Limits Validation

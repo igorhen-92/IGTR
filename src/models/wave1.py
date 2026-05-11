@@ -178,14 +178,28 @@ class SetupMutationJob(Base, Wave1Mixin):
     __table_args__ = {"schema": "igtr", "extend_existing": True}
 
     job_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    experiment_id: Mapped[Optional[str]] = mapped_column(String(36), index=True, nullable=True)
+    setup_version_id: Mapped[Optional[str]] = mapped_column(ForeignKey("igtr.setup_versions.version_id"), index=True, nullable=True)
+    product_id: Mapped[Optional[str]] = mapped_column(String(36), index=True, nullable=True)
+    instrument_id: Mapped[Optional[int]] = mapped_column(Integer, index=True, nullable=True)
+    timeframe: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    priority: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(50), default="QUEUED")
     target_instance_id: Mapped[str] = mapped_column(ForeignKey("igtr.setup_instances.instance_id"), index=True)
+    
     idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     correlation_id: Mapped[str] = mapped_column(String(128), index=True)
+    causation_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+
+    lease_owner: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    lease_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     
-    locked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    locked_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
+    max_retries: Mapped[int] = mapped_column(Integer, default=3)
+    
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    
     last_error: Mapped[Optional[str]] = mapped_column(String(2000), nullable=True)
     dead_letter_reason: Mapped[Optional[str]] = mapped_column(String(2000), nullable=True)
 
