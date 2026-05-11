@@ -72,6 +72,120 @@ class IGTRQuantIntegrityAgent:
         # Hard Lock Humano: a máquina NUNCA promove automaticamente.
         return "CANDIDATE_FOR_PROMOTION"
 
+class IGTRAIAgent:
+    """Consome a API da OpenAI (Live LLM) com rígida Token/Prompt Governance."""
+    
+    @staticmethod
+    def generate_mutation_hypothesis(session, instance_id: str, current_metrics: dict) -> dict:
+        import os
+        import json
+        import hashlib
+        import openai
+        from src.models.wave1 import SetupParameterBound, SetupLLMInferenceLog
+        import time
+
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise ValueError("[LLM FATAL] OPENAI_API_KEY ausente.")
+
+        client = openai.OpenAI(api_key=api_key)
+        model_name = 'gpt-4o-mini'
+
+        # 1. Recuperar Bounds para compor o Prompt Determinístico
+        bounds = session.query(SetupParameterBound).filter_by(instance_id=instance_id, is_active=True).all()
+        bounds_info = {
+            b.parameter_name: {"min": b.min_value, "max": b.max_value, "step": b.step_size}
+            for b in bounds
+        }
+
+        # 2. Prompt Versioning & Hash
+        prompt_version = "v1.0.P7"
+        system_prompt = (
+            "You are an expert Quantitative Trading AI (IGTR Pipeline). "
+            "Your task is to analyze current strategy metrics and propose NEW parameter values. "
+            "You MUST propose values strictly within the given BOUNDS and STEP sizes. "
+            "You MUST output raw JSON without markdown formatting. "
+            'Expected JSON schema: {"rationale": "Why you chose these values", "proposed_delta": {"fast_sma": float, "slow_sma": float}}'
+        )
+        user_prompt = f"Current Metrics: {json.dumps(current_metrics)}\nAllowed Bounds: {json.dumps(bounds_info)}"
+        
+        system_hash = hashlib.sha256(system_prompt.encode()).hexdigest()
+        user_hash = hashlib.sha256(user_prompt.encode()).hexdigest()
+
+        # 3. Executar Inferência Viva
+        start_time = time.time()
+        max_retries = 3
+        
+        for attempt in range(max_retries):
+            try:
+                # Use a dummy JSON if the key is dummy
+                if "dummy" in api_key:
+                    # SIMULATION MODE for Dummy Key
+                    import random
+                    latency = 500
+                    tokens_in = 150
+                    tokens_out = 40
+                    proposed_fast = float(random.randint(5, 25))
+                    proposed_slow = float(random.randint(30, 100))
+                    raw_text = json.dumps({"rationale": "Simulated output due to dummy key", "proposed_delta": {"fast_sma": proposed_fast, "slow_sma": proposed_slow}})
+                else:
+                    response = client.chat.completions.create(
+                        model=model_name,
+                        messages=[
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt}
+                        ],
+                        response_format={"type": "json_object"},
+                        temperature=0.4,
+                        max_tokens=200
+                    )
+                    latency = int((time.time() - start_time) * 1000)
+                    raw_text = response.choices[0].message.content
+                    tokens_in = response.usage.prompt_tokens
+                    tokens_out = response.usage.completion_tokens
+                
+                payload_hash = hashlib.sha256(raw_text.encode()).hexdigest()
+                
+                try:
+                    parsed_json = json.loads(raw_text)
+                except json.JSONDecodeError:
+                    raise ValueError(f"LLM did not return valid JSON: {raw_text}")
+                    
+                # 4. Token Accounting Log
+                log = SetupLLMInferenceLog(
+                    model_name=model_name,
+                    prompt_version=prompt_version,
+                    system_prompt_hash=system_hash,
+                    user_prompt_hash=user_hash,
+                    payload_hash=payload_hash,
+                    token_input=tokens_in,
+                    token_output=tokens_out,
+                    estimated_cost=(tokens_in * 0.00000015) + (tokens_out * 0.0000006), # Approx 4o-mini cost
+                    latency_ms=latency,
+                    status="COMPLETED",
+                    retry_count=attempt
+                )
+                session.add(log)
+                session.flush()
+                
+                return parsed_json, log.llm_request_id
+
+            except Exception as e:
+                if attempt == max_retries - 1:
+                    # Final Fail
+                    log = SetupLLMInferenceLog(
+                        model_name=model_name,
+                        prompt_version=prompt_version,
+                        system_prompt_hash=system_hash,
+                        user_prompt_hash=user_hash,
+                        status="FAILED",
+                        failure_reason=str(e),
+                        retry_count=attempt
+                    )
+                    session.add(log)
+                    session.flush()
+                    raise RuntimeError(f"[LLM FAILURE] {e}")
+
 class IGTREvidenceCustodianAgent:
     """Garante que toda ação crítica gere evidência persistida."""
     @staticmethod

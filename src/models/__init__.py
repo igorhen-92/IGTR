@@ -22,7 +22,7 @@ from src.models.wave1 import (
     SetupEvidenceRegistry, SetupBacktestRun, SetupMetricSnapshot,
     SetupRegimeSnapshot, SetupPromotion, SetupFreezeEvent, SetupRollbackEvent,
     SetupMutationJob, SetupEventLog, SkillRegistry, AgentRegistry, SetupTrade,
-    SetupSearchPolicy, SetupParameterBound, SetupExperiment
+    SetupSearchPolicy, SetupParameterBound, SetupExperiment, SetupLLMInferenceLog
 )
 
 __all__ = [
@@ -39,5 +39,5 @@ __all__ = [
     "SetupEvidenceRegistry", "SetupBacktestRun", "SetupMetricSnapshot",
     "SetupRegimeSnapshot", "SetupPromotion", "SetupFreezeEvent", "SetupRollbackEvent",
     "SetupMutationJob", "SetupEventLog", "SkillRegistry", "AgentRegistry", "SetupTrade",
-    "SetupSearchPolicy", "SetupParameterBound", "SetupExperiment"
+    "SetupSearchPolicy", "SetupParameterBound", "SetupExperiment", "SetupLLMInferenceLog"
 ]
