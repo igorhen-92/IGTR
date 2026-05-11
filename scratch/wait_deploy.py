@@ -7,7 +7,7 @@ load_dotenv()
 api_key = os.getenv('RENDER_API_KEY')
 headers = {'Authorization': f'Bearer {api_key}', 'Accept': 'application/json'}
 srv_id = 'srv-d7iv249o3t8c73b21870'
-deploy_id = 'dep-d80r0dt7vvec73efk7c0'
+deploy_id = 'dep-d80rahl7vvec73efuc50'
 
 while True:
     res = requests.get(f'https://api.render.com/v1/services/{srv_id}/deploys/{deploy_id}', headers=headers)

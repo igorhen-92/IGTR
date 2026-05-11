@@ -21,15 +21,18 @@ from src.core.wave1_backtester import Wave1BacktestEngine
 db = SovereignDatabaseManager()
 worker = Wave1WorkerEngine(worker_id=f"p3-pilot-{uuid.uuid4().hex[:6]}")
 
-def fetch_b3_data(session, ticker: str) -> pd.DataFrame:
+def fetch_b3_data(session, ticker: str):
     """Busca dados reais da B3 do Postgres"""
     instrument = session.query(Instrument).filter_by(ticker=ticker).first()
     if not instrument:
         raise ValueError(f"Ativo {ticker} não encontrado na base B3 local.")
         
-    bars = session.query(MarketBar).filter_by(instrument_id=instrument.id, timeframe="1D").order_by(MarketBar.time.asc()).all()
+    bars = session.query(MarketBar).filter_by(instrument_id=instrument.id, timeframe="1h").order_by(MarketBar.time.asc()).all()
     if not bars:
-        raise ValueError(f"Sem dados OHLCV para {ticker} (1D).")
+        bars = session.query(MarketBar).filter_by(instrument_id=instrument.id, timeframe="1h").order_by(MarketBar.time.asc()).all()
+    if not bars:
+        print(f"[!] DADOS INSUFICIENTES para {ticker} no schema market.market_bars.")
+        return None, instrument.id
         
     df = pd.DataFrame([{
         "time": b.time,
@@ -49,20 +52,46 @@ def run_p3_pilot():
         ticker = "PETR4"
         print(f"[*] Buscando dados B3 reais para {ticker}...")
         df_bars, instr_id = fetch_b3_data(session, ticker)
-        print(f"[+] Obtidos {len(df_bars)} candles Diários.")
         
         # 1. Base Setup Creation
-        prod = SetupProduct(ticker_base=ticker)
-        session.add(prod)
-        session.flush()
+        prod = session.query(SetupProduct).filter_by(ticker_base=ticker).first()
+        if not prod:
+            prod = SetupProduct(ticker_base=ticker)
+            session.add(prod)
+            session.flush()
         
-        stype = SetupType(product_id=prod.product_id, logical_name="SMA Crossover P3")
-        session.add(stype)
-        session.flush()
+        stype = session.query(SetupType).filter_by(logical_name="SMA Crossover P3 1H").first()
+        if not stype:
+            stype = SetupType(product_id=prod.product_id, logical_name="SMA Crossover P3 1H")
+            session.add(stype)
+            session.flush()
         
-        inst = SetupInstance(type_id=stype.type_id)
-        session.add(inst)
-        session.flush()
+        inst = session.query(SetupInstance).filter_by(type_id=stype.type_id).first()
+        if not inst:
+            inst = SetupInstance(type_id=stype.type_id)
+            session.add(inst)
+            session.flush()
+        
+        # Mutation: Fast=10, Slow=50
+        fast_period = 10
+        slow_period = 50
+        
+        if df_bars is None:
+            ver = SetupVersion(
+                instance_id=inst.instance_id, 
+                parameters_jsonb={"fast_sma": fast_period, "slow_sma": slow_period},
+                status=SetupState.CREATED
+            )
+            session.add(ver)
+            session.flush()
+            Wave1TransitionEnforcer.force_transition(session, ver, SetupState.QUEUED, "DATA_INSUFFICIENT", "p3_auto", None)
+            Wave1TransitionEnforcer.force_transition(session, ver, SetupState.MUTATING, "DATA_INSUFFICIENT", "p3_auto", None)
+            Wave1TransitionEnforcer.force_transition(session, ver, SetupState.REJECTED, "DATA_INSUFFICIENT", "p3_auto", None)
+            session.commit()
+            print("[+] P3 BLOQUEADO POR DADOS INSUFICIENTES.")
+            return
+
+        print(f"[+] Obtidos {len(df_bars)} candles Diários.")
         
         # Mutation: Fast=10, Slow=50
         fast_period = 10
@@ -108,7 +137,7 @@ def run_p3_pilot():
                 backtest_run_id=btest.run_id,
                 instrument_id=instr_id,
                 symbol=ticker,
-                timeframe="1D",
+                timeframe="1h",
                 signal_timestamp=t["signal_timestamp"],
                 entry_timestamp=t["entry_timestamp"],
                 entry_price=t["entry_price"],
@@ -153,7 +182,7 @@ def run_p3_pilot():
         # 6. Evidence Package
         md = f"""# Evidence Package: P3 Trade List Real
 - Version: {ver_id}
-- Asset: {ticker} (1D)
+- Asset: {ticker} (1h)
 - Vectorized Trades: {len(trades_dicts)}
 - Real Metrics Snapshot: {metrics}
 - AI Verdict: APPROVE_FOR_REVIEW
