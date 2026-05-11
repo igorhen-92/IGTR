@@ -13,9 +13,9 @@ class Position(Base, TimestampMixin):
     __tablename__ = "positions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id", ondelete="CASCADE"), index=True)
-    setup_version_id: Mapped[int] = mapped_column(ForeignKey("setup_versions.id"), nullable=True)
-    origin_decision_id: Mapped[int] = mapped_column(ForeignKey("decisions.id", ondelete="SET NULL"), nullable=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("market.instruments.id", ondelete="CASCADE"), index=True)
+    setup_version_id: Mapped[int] = mapped_column(ForeignKey("quant.setup_versions.id"), nullable=True)
+    origin_decision_id: Mapped[int] = mapped_column(ForeignKey("ops.decisions.id", ondelete="SET NULL"), nullable=True)
     
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     entry_price: Mapped[float] = mapped_column(Float)

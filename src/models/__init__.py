@@ -16,6 +16,13 @@ from src.models.governance import GovernanceDecision, SystemChangesLog, Architec
 from src.models.setups import MetricRegistry, Setup, SetupVersion, SetupRadarBinding, ExecutionConfig, SetupMetric, MetricContract
 from src.models.execution import Decision, RankingSnapshot, NonTradeRanking, AssetState, ReportSnapshot, TelegramDelivery, TestRun, ValidationReport
 from src.models.trades import Position, ClosedTrade, ExecutionQuality
+from src.models.wave1 import (
+    SetupProduct, SetupType, SetupInstance, SetupVersion as Wave1SetupVersion,
+    SetupLineage, SetupPolicy, SetupStateTransition, SetupAIAudit,
+    SetupEvidenceRegistry, SetupBacktestRun, SetupMetricSnapshot,
+    SetupRegimeSnapshot, SetupPromotion, SetupFreezeEvent, SetupRollbackEvent,
+    SetupMutationJob
+)
 
 __all__ = [
     "Base",
@@ -25,5 +32,10 @@ __all__ = [
     "GovernanceDecision", "SystemChangesLog", "ArchitectureDecisionRecord",
     "MetricRegistry", "Setup", "SetupVersion", "SetupRadarBinding", "ExecutionConfig", "SetupMetric", "MetricContract",
     "Decision", "RankingSnapshot", "NonTradeRanking", "AssetState", "ReportSnapshot", "TelegramDelivery", "TestRun", "ValidationReport",
-    "Position", "ClosedTrade", "ExecutionQuality"
+    "Position", "ClosedTrade", "ExecutionQuality",
+    "SetupProduct", "SetupType", "SetupInstance", "Wave1SetupVersion",
+    "SetupLineage", "SetupPolicy", "SetupStateTransition", "SetupAIAudit",
+    "SetupEvidenceRegistry", "SetupBacktestRun", "SetupMetricSnapshot",
+    "SetupRegimeSnapshot", "SetupPromotion", "SetupFreezeEvent", "SetupRollbackEvent",
+    "SetupMutationJob"
 ]
