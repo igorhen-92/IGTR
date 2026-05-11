@@ -62,6 +62,8 @@ class Wave1WorkerEngine:
                 )
                 
                 session.commit()
+                session.refresh(job)
+                session.expunge(job)
                 return job
             return None
 
