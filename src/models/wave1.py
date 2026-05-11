@@ -358,3 +358,35 @@ class SetupLLMInferenceLog(Base, Wave1Mixin):
     failure_reason: Mapped[Optional[str]] = mapped_column(String(2000), nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
     worker_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+
+class SystemHealthSnapshot(Base, Wave1Mixin):
+    __tablename__ = "system_health_snapshots"
+    __table_args__ = {"schema": "igtr", "extend_existing": True}
+
+    snapshot_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    
+    global_health_score: Mapped[str] = mapped_column(String(50), default="HEALTHY") # HEALTHY, DEGRADED, CRITICAL, FROZEN
+    quant_health_score: Mapped[str] = mapped_column(String(50), default="HEALTHY")
+    ai_health_score: Mapped[str] = mapped_column(String(50), default="HEALTHY")
+    queue_health_score: Mapped[str] = mapped_column(String(50), default="HEALTHY")
+    db_health_score: Mapped[str] = mapped_column(String(50), default="HEALTHY")
+    
+    vitals_jsonb: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True) # queue_depth, retry_rate, token_burn_rate, etc.
+    
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class SetupCircuitBreakerEvent(Base, Wave1Mixin):
+    __tablename__ = "setup_circuit_breaker_events"
+    __table_args__ = {"schema": "igtr", "extend_existing": True}
+
+    event_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    breaker_name: Mapped[str] = mapped_column(String(100), index=True) # AI_HALLUCINATION_BREAKER, QUEUE_SATURATION_BREAKER, etc.
+    
+    status: Mapped[str] = mapped_column(String(50)) # TRIPPED, RECOVERED, IGNORED
+    threshold_value: Mapped[str] = mapped_column(String(100))
+    current_value: Mapped[str] = mapped_column(String(100))
+    
+    tripped_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    recovered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    
+    metadata_jsonb: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)

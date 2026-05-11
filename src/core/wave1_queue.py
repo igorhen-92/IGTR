@@ -40,6 +40,11 @@ class Wave1QueueManager:
     def pickup_job(session, worker_id: str) -> SetupMutationJob:
         """Faz Pickup de um Job da Fila (ou Stale Lease) com Lock Atômico."""
         
+        from src.core.wave1_health import Wave1CircuitBreaker
+        if Wave1CircuitBreaker.is_frozen(session):
+            print(f"[{worker_id}] QUEUE THROTTLED: Global Health is FROZEN. Circuit Breaker is active.")
+            return None
+        
         # Busca o primeiro job QUEUED ou com LEASE vencido
         query = text("""
             SELECT job_id 
