@@ -6,28 +6,88 @@ logger = logging.getLogger(__name__)
 
 class InstitutionalRiskEngine:
     """
-    Motor de Risco Soberano.
-    Nenhuma ordem passa para o broker sem aprovação deste motor.
+    Motor de Risco Soberano com Kill Switch PERSISTENTE.
+    Freeze state sobrevive restart, multi-worker, cron restart.
     """
     
-    # === CONFIGURAÇÃO INSTITUCIONAL (Limites Hard-Coded para Governança) ===
-    MAX_LOSS_PER_TRADE_PCT = 0.02      # 2% do capital por trade
-    MAX_LOSS_PER_DAY_PCT = 0.05        # 5% do capital por dia
-    MAX_CORRELATED_EXPOSURE = 0.40     # 40% máximo num único cluster
-    STALE_SIGNAL_THRESHOLD_SEC = 300   # 5 minutos: sinal com mais de 5 min é obsoleto
-    KILL_SWITCH_ACTIVE = False         # Desliga tudo. Ativável por humano.
+    # === HARD LIMITS (imutáveis) ===
+    MAX_LOSS_PER_TRADE_PCT = 0.02
+    MAX_LOSS_PER_DAY_PCT = 0.05
+    MAX_CORRELATED_EXPOSURE = 0.40
+    STALE_SIGNAL_THRESHOLD_SEC = 300
 
     @classmethod
-    def activate_kill_switch(cls):
-        """EMERGÊNCIA: Desliga todas as execuções imediatamente."""
-        cls.KILL_SWITCH_ACTIVE = True
-        logger.critical("[KILL SWITCH] ATIVADO. Nenhuma ordem será enviada.")
+    def _get_active_freeze(cls, session=None, scope: str = "GLOBAL") -> Optional[dict]:
+        """Consulta freeze ativo no banco. Persiste entre restarts."""
+        if session is None:
+            return None
+        try:
+            from src.models.wave4 import OperationalFreeze
+            freeze = session.query(OperationalFreeze).filter_by(
+                is_active=True, freeze_scope=scope
+            ).first()
+            if freeze:
+                # Check expiration
+                if freeze.freeze_expiration and freeze.freeze_expiration < datetime.now(timezone.utc):
+                    freeze.is_active = False
+                    freeze.deactivated_at = datetime.now(timezone.utc)
+                    freeze.deactivated_by = "SYSTEM_EXPIRATION"
+                    session.flush()
+                    return None
+                return {
+                    "freeze_id": freeze.freeze_id,
+                    "reason": freeze.freeze_reason,
+                    "severity": freeze.freeze_severity,
+                    "origin": freeze.freeze_origin,
+                    "owner": freeze.owner_id
+                }
+        except Exception as e:
+            logger.error(f"[RISK] Freeze check failed: {e}")
+        return None
 
     @classmethod
-    def deactivate_kill_switch(cls):
-        """Humano desliga o Kill Switch após análise."""
-        cls.KILL_SWITCH_ACTIVE = False
-        logger.warning("[KILL SWITCH] DESATIVADO por comando humano.")
+    def activate_kill_switch(cls, session, reason: str = "Manual kill switch", 
+                             owner: str = "HUMAN", scope: str = "GLOBAL",
+                             severity: str = "CRITICAL", evidence_ref: str = None,
+                             expiration: datetime = None):
+        """Ativa freeze persistente no banco."""
+        from src.models.wave4 import OperationalFreeze
+        freeze = OperationalFreeze(
+            freeze_scope=scope,
+            freeze_reason=reason,
+            freeze_severity=severity,
+            freeze_origin=owner,
+            is_active=True,
+            freeze_expiration=expiration,
+            owner_id=owner,
+            evidence_ref=evidence_ref
+        )
+        session.add(freeze)
+        session.flush()
+        logger.critical(f"[KILL SWITCH] ATIVADO. Scope: {scope}. Reason: {reason}. Owner: {owner}.")
+        return freeze.freeze_id
+
+    @classmethod
+    def deactivate_kill_switch(cls, session, scope: str = "GLOBAL", deactivated_by: str = "HUMAN"):
+        """Desativa freeze persistente."""
+        from src.models.wave4 import OperationalFreeze
+        freezes = session.query(OperationalFreeze).filter_by(
+            is_active=True, freeze_scope=scope
+        ).all()
+        count = 0
+        for f in freezes:
+            f.is_active = False
+            f.deactivated_at = datetime.now(timezone.utc)
+            f.deactivated_by = deactivated_by
+            count += 1
+        session.flush()
+        logger.warning(f"[KILL SWITCH] DESATIVADO por {deactivated_by}. {count} freeze(s) desativados.")
+        return count
+
+    @classmethod
+    def is_frozen(cls, session=None, scope: str = "GLOBAL") -> bool:
+        """Check rápido: há freeze ativo?"""
+        return cls._get_active_freeze(session, scope) is not None
 
     @classmethod
     def check_risk(
@@ -36,17 +96,16 @@ class InstitutionalRiskEngine:
         trade_risk_pct: float,
         daily_loss_pct: float,
         cluster_exposure_pct: float,
-        capital: float = 100000.0
+        capital: float = 100000.0,
+        session=None
     ) -> Dict[str, Any]:
-        """
-        Checklist completo de risco. Retorna veredicto e detalhes de cada check.
-        """
         now = datetime.now(timezone.utc)
         
-        # 1. Kill Switch
-        kill_switch_ok = not cls.KILL_SWITCH_ACTIVE
+        # 1. Kill Switch (DB-persistent)
+        freeze_info = cls._get_active_freeze(session, "GLOBAL")
+        kill_switch_ok = freeze_info is None
         
-        # 2. Stale Signal Detection
+        # 2. Stale Signal Detection (rejects future signals too)
         if signal_timestamp.tzinfo is None:
             signal_timestamp = signal_timestamp.replace(tzinfo=timezone.utc)
         signal_age_sec = (now - signal_timestamp).total_seconds()
@@ -61,13 +120,13 @@ class InstitutionalRiskEngine:
         # 5. Correlated Exposure
         correlated_exposure_ok = cluster_exposure_pct <= cls.MAX_CORRELATED_EXPOSURE
         
-        # Veredicto
+        # Verdict
         all_checks = [kill_switch_ok, stale_signal_ok, max_loss_trade_ok, max_loss_day_ok, correlated_exposure_ok]
         verdict = "APPROVED" if all(all_checks) else "REJECTED"
         
         rejection_reason = None
         if not kill_switch_ok:
-            rejection_reason = "KILL_SWITCH_ACTIVE"
+            rejection_reason = f"KILL_SWITCH_ACTIVE: {freeze_info['reason']}"
             verdict = "KILL_SWITCH"
         elif not stale_signal_ok:
             rejection_reason = f"STALE_SIGNAL: {signal_age_sec:.0f}s old (max {cls.STALE_SIGNAL_THRESHOLD_SEC}s)"

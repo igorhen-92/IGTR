@@ -36,8 +36,15 @@ class Wave1WorkerEngine:
         """
         Bloqueia e resgata um Job usando Row-Level Locking (with_for_update).
         Ignora jobs já travados por outros workers (skip_locked=True).
+        RESPECTS OPERATIONAL FREEZE — queue parada durante freeze.
         """
         with self.db.get_session() as session:
+            # === FREEZE CHECK: Block queue pickup during freeze ===
+            from src.core.wave3_risk import InstitutionalRiskEngine
+            if InstitutionalRiskEngine.is_frozen(session, "GLOBAL") or InstitutionalRiskEngine.is_frozen(session, "EVOLUTION"):
+                logger.warning(f"[WORKER {self.worker_id}] Queue pickup blocked: operational freeze active")
+                return None
+            
             stmt = (
                 select(SetupMutationJob)
                 .where(

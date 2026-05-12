@@ -102,3 +102,38 @@ class OperationalIncident(Base):
     resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class OperationalFreeze(Base):
+    """
+    Freeze Soberano Persistente.
+    Sobrevive restart, multi-worker, cron restart.
+    Governa Kill Switch, Operational Freeze, e bloqueios por setup/product.
+    """
+    __tablename__ = "operational_freezes"
+    __table_args__ = {"schema": "igtr"}
+
+    freeze_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+
+    # Scope: GLOBAL, PRODUCT, SETUP, EXECUTION, EVOLUTION
+    freeze_scope: Mapped[str] = mapped_column(String(30), index=True)
+    freeze_reason: Mapped[str] = mapped_column(String(500))
+    freeze_severity: Mapped[str] = mapped_column(String(10), default="CRITICAL")  # LOW, MEDIUM, HIGH, CRITICAL
+    freeze_origin: Mapped[str] = mapped_column(String(30), default="SYSTEM")  # HUMAN, SYSTEM, ANOMALY, RECONCILIATION
+
+    # Target (optional — para freezes de escopo PRODUCT/SETUP)
+    target_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    # Lifecycle
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    freeze_expiration: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    manual_override: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Audit
+    owner_id: Mapped[str] = mapped_column(String(100), default="system_auto")
+    evidence_ref: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    # Deactivation
+    deactivated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    deactivated_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

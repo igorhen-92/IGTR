@@ -13,10 +13,12 @@ app.include_router(cockpit_v2_router)
 from src.dashboard.routers.evolution import router as evolution_router
 from src.dashboard.routers.health import router as health_router
 from src.dashboard.routers.market_data import router as market_data_router
+from src.dashboard.routers.sovereign import router as sovereign_router
 
 app.include_router(evolution_router)
 app.include_router(health_router)
 app.include_router(market_data_router)
+app.include_router(sovereign_router)
 
 
 

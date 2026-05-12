@@ -50,6 +50,12 @@ class ExecutionGovernanceLayer:
             "final_status": None
         }
         
+        # === STEP 0: OPERATIONAL FREEZE CHECK ===
+        if InstitutionalRiskEngine.is_frozen(session, "GLOBAL"):
+            evidence["final_status"] = "FROZEN"
+            logger.warning("[FREEZE] Signal rejected: operational freeze active")
+            return evidence
+        
         # === STEP 1: Registrar Sinal ===
         sig_hash = ExecutionGovernanceLayer.generate_signal_hash(
             ticker, direction, signal_type, signal_timestamp.isoformat()
@@ -74,15 +80,16 @@ class ExecutionGovernanceLayer:
             status="RECEIVED"
         )
         session.add(signal)
-        session.flush()  # Para obter o signal_id
+        session.flush()
         evidence["signal_id"] = signal.signal_id
         
-        # === STEP 2: Risk Check ===
+        # === STEP 2: Risk Check (with DB session for persistent freeze) ===
         risk_result = InstitutionalRiskEngine.check_risk(
             signal_timestamp=signal_timestamp,
             trade_risk_pct=trade_risk_pct,
             daily_loss_pct=daily_loss_pct,
-            cluster_exposure_pct=cluster_exposure_pct
+            cluster_exposure_pct=cluster_exposure_pct,
+            session=session
         )
         
         risk_log = RiskCheckLog(
