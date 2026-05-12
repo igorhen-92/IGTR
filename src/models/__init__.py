@@ -45,5 +45,6 @@ __all__ = [
     "SystemHealthSnapshot", "SetupCircuitBreakerEvent",
     "MarketRegime", "AIMetaMemory", "SetupValidationMetrics",
     "SetupCluster", "PortfolioSnapshot",
-    "DeadZoneRegistry", "ResearchPriorityQueue"
+    "DeadZoneRegistry", "ResearchPriorityQueue",
+    "ExecutionSignal", "ExecutionOrder", "ExecutionFill", "RiskCheckLog"
 ]
