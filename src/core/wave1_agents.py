@@ -63,27 +63,45 @@ class IGTRQuantIntegrityAgent:
         return metrics
 
     @staticmethod
-    def evaluate_for_promotion(metrics: dict) -> str:
+    def evaluate_for_promotion(metrics: dict, session=None, instance_id=None, proposed_delta=None) -> str:
         """
-        [P9 STATISTICAL REALITY FILTERS]
+        [P9 STATISTICAL REALITY FILTERS] & [WAVE 2 META-LEARNING]
         Leaderboard Governance: Define se a variante pode subir no Leaderboard.
         Robustness First: Penaliza estratégias com Sharpe gigante mas DD alto ou baixo Winrate.
+        Registra falhas na AIMetaMemory.
         """
         wr = metrics.get("winrate", 0)
         sharpe = metrics.get("sharpe", 0)
         dd = metrics.get("max_drawdown", 1.0) # Assume 1.0 (100%) if not provided
         
+        status = "CANDIDATE_FOR_REVIEW"
+        reason = ""
+
         if sharpe > 2.0 and dd > 0.4:
-            return "ROBUSTNESS_REJECTED" # Falso Alpha / Instável
-            
-        if wr < 0.45 or sharpe < 1.0:
-            return "REJECTED"
-            
-        if sharpe > 3.0:
-            return "OVERFIT_RISK"
-            
-        # Hard Lock Humano: a máquina NUNCA promove automaticamente.
-        return "CANDIDATE_FOR_REVIEW"
+            status = "ROBUSTNESS_REJECTED" # Falso Alpha / Instável
+            reason = f"High Sharpe {sharpe} but unacceptable Drawdown {dd}"
+        elif wr < 0.45 or sharpe < 1.0:
+            status = "REJECTED"
+            reason = f"Poor metrics: WR {wr}, Sharpe {sharpe}"
+        elif sharpe > 3.0:
+            status = "OVERFIT_RISK"
+            reason = f"Sharpe {sharpe} suspiciously high, possible overfit"
+
+        # [WAVE 2 META-LEARNING]
+        if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK"]:
+            try:
+                from src.models.wave2 import AIMetaMemory
+                mem = AIMetaMemory(
+                    instance_id=instance_id,
+                    memory_type="FAILED_HYPOTHESIS",
+                    parameter_context=proposed_delta,
+                    failure_reason=reason
+                )
+                session.add(mem)
+            except Exception as e:
+                pass # Fail softly on meta-learning
+
+        return status
 
 class IGTRAIAgent:
     """Consome a API da OpenAI (Live LLM) com rígida Token/Prompt Governance."""

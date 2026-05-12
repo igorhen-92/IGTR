@@ -25,6 +25,7 @@ from src.models.wave1 import (
     SetupSearchPolicy, SetupParameterBound, SetupExperiment, SetupLLMInferenceLog,
     SystemHealthSnapshot, SetupCircuitBreakerEvent
 )
+from src.models.wave2 import MarketRegime, AIMetaMemory, SetupValidationMetrics
 
 __all__ = [
     "Base",
@@ -41,5 +42,6 @@ __all__ = [
     "SetupRegimeSnapshot", "SetupPromotion", "SetupFreezeEvent", "SetupRollbackEvent",
     "SetupMutationJob", "SetupEventLog", "SkillRegistry", "AgentRegistry", "SetupTrade",
     "SetupSearchPolicy", "SetupParameterBound", "SetupExperiment", "SetupLLMInferenceLog",
-    "SystemHealthSnapshot", "SetupCircuitBreakerEvent"
+    "SystemHealthSnapshot", "SetupCircuitBreakerEvent",
+    "MarketRegime", "AIMetaMemory", "SetupValidationMetrics"
 ]
