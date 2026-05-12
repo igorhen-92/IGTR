@@ -72,3 +72,45 @@ class SetupValidationMetrics(Base):
     quality_score: Mapped[float] = mapped_column(Float) # Nota institucional agregada
     
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class SetupCluster(Base):
+    """
+    Agrupamento de Mutações por Similaridade (Fator/Correlação).
+    """
+    __tablename__ = "setup_clusters"
+    __table_args__ = {"schema": "igtr"}
+
+    cluster_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    cluster_name: Mapped[str] = mapped_column(String(100), index=True) # Ex: "Mean_Reversion_HighVol"
+    
+    # Quantos setups ativos pertencem a este cluster
+    member_count: Mapped[int] = mapped_column(Integer, default=0)
+    
+    # Fatores dominantes que definem o cluster (JSONB para flexibilidade)
+    dominant_factors: Mapped[dict] = mapped_column(JSON)
+    
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class PortfolioSnapshot(Base):
+    """
+    Saúde agregada do Portfólio Institucional em um determinado instante.
+    """
+    __tablename__ = "portfolio_snapshots"
+    __table_args__ = {"schema": "igtr"}
+
+    snapshot_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    
+    # O "Effective N" vs "Nominal N"
+    nominal_setups_count: Mapped[int] = mapped_column(Integer)
+    effective_diversification_score: Mapped[float] = mapped_column(Float)
+    
+    # Matriz/Overlap Scores
+    average_correlation: Mapped[float] = mapped_column(Float)
+    max_cluster_exposure: Mapped[float] = mapped_column(Float) # Ex: 0.8 (80% em um único cluster)
+    
+    portfolio_health_status: Mapped[str] = mapped_column(String(50)) # HEALTHY, CONCENTRATED, SYSTEMIC_RISK
+    
+    portfolio_risk_score: Mapped[float] = mapped_column(Float)
+    portfolio_robustness_score: Mapped[float] = mapped_column(Float)
+    
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

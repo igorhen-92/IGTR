@@ -94,9 +94,15 @@ class IGTRQuantIntegrityAgent:
             elif wr < 0.45 or temporal_score < 0.5:
                 status = "REJECTED"
                 reason = f"Poor metrics: WR {wr}, Temporal Score {temporal_score}"
+            
+            # [WAVE 2 P3] Portfolio Governance (Synthetic Concentration)
+            is_redundant = metrics.get("is_redundant", False)
+            if is_redundant and status not in ["REJECTED", "ROBUSTNESS_REJECTED", "OVERFIT_RISK"]:
+                status = "SYSTEMIC_RISK"
+                reason = f"Synthetic Concentration: Overlap > 0.70 with setup {metrics.get('correlated_with')}"
 
         # [WAVE 2 META-LEARNING]
-        if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK"]:
+        if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK", "SYSTEMIC_RISK"]:
             try:
                 from src.models.wave2 import AIMetaMemory
                 mem = AIMetaMemory(
