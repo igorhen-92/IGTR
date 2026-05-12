@@ -77,15 +77,23 @@ class IGTRQuantIntegrityAgent:
         status = "CANDIDATE_FOR_REVIEW"
         reason = ""
 
-        if sharpe > 2.0 and dd > 0.4:
-            status = "ROBUSTNESS_REJECTED" # Falso Alpha / Instável
-            reason = f"High Sharpe {sharpe} but unacceptable Drawdown {dd}"
-        elif wr < 0.45 or sharpe < 1.0:
-            status = "REJECTED"
-            reason = f"Poor metrics: WR {wr}, Sharpe {sharpe}"
-        elif sharpe > 3.0:
-            status = "OVERFIT_RISK"
-            reason = f"Sharpe {sharpe} suspiciously high, possible overfit"
+        if dd > 0.4:
+            status = "ROBUSTNESS_REJECTED" # Drawdown inaceitável
+            reason = f"Unacceptable Drawdown {dd}"
+        else:
+            # [WAVE 2 P2] Temporal Validation (OOS)
+            decay = metrics.get("decay_classification", "UNKNOWN")
+            temporal_score = metrics.get("temporal_score", 0.0)
+            
+            if decay in ["COLLAPSED", "FRAGILE"]:
+                status = "REJECTED"
+                reason = f"OOS Failed. Decay: {decay}, Temporal Score: {temporal_score}"
+            elif sharpe > 3.0 and decay == "UNKNOWN":
+                status = "OVERFIT_RISK"
+                reason = f"Sharpe {sharpe} suspiciously high, without OOS proof"
+            elif wr < 0.45 or temporal_score < 0.5:
+                status = "REJECTED"
+                reason = f"Poor metrics: WR {wr}, Temporal Score {temporal_score}"
 
         # [WAVE 2 META-LEARNING]
         if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK"]:

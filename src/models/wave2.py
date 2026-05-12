@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional, List
 from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Boolean, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.core.database_manager import Base
+from src.models.base import Base
 import uuid
 
 def generate_uuid():
@@ -47,12 +47,25 @@ class SetupValidationMetrics(Base):
     validation_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     experiment_id: Mapped[str] = mapped_column(ForeignKey("igtr.setup_experiments.experiment_id"), index=True)
     
-    validation_type: Mapped[str] = mapped_column(String(50)) # OOS, CROSS_REGIME, MONTE_CARLO
+    validation_type: Mapped[str] = mapped_column(String(50)) # OOS, CROSS_REGIME, WFA, MONTE_CARLO
     
     # Nested metrics
     in_sample_sharpe: Mapped[float] = mapped_column(Float)
     out_of_sample_sharpe: Mapped[float] = mapped_column(Float)
     degradation_ratio: Mapped[float] = mapped_column(Float) # OOS_Sharpe / IS_Sharpe
+    
+    # [WAVE 2 P2] Temporal & WFA Metrics
+    train_period_start: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    train_period_end: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    oos_period_start: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    oos_period_end: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    
+    walk_id: Mapped[Optional[str]] = mapped_column(String(36), index=True)
+    window_index: Mapped[Optional[int]] = mapped_column(Integer)
+    
+    temporal_score: Mapped[Optional[float]] = mapped_column(Float)
+    stability_score: Mapped[Optional[float]] = mapped_column(Float)
+    decay_classification: Mapped[Optional[str]] = mapped_column(String(20)) # STABLE, DECAYING, FRAGILE, COLLAPSED
     
     cross_regime_variance: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     
