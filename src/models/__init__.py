@@ -26,6 +26,8 @@ from src.models.wave1 import (
     SystemHealthSnapshot, SetupCircuitBreakerEvent
 )
 from src.models.wave2 import MarketRegime, AIMetaMemory, SetupValidationMetrics, SetupCluster, PortfolioSnapshot, DeadZoneRegistry, ResearchPriorityQueue
+from src.models.wave3 import ExecutionSignal, ExecutionOrder, ExecutionFill, RiskCheckLog
+from src.models.wave4 import TradingSession, CapitalAllocation, ReconciliationLog, OperationalIncident
 
 __all__ = [
     "Base",
@@ -46,5 +48,6 @@ __all__ = [
     "MarketRegime", "AIMetaMemory", "SetupValidationMetrics",
     "SetupCluster", "PortfolioSnapshot",
     "DeadZoneRegistry", "ResearchPriorityQueue",
-    "ExecutionSignal", "ExecutionOrder", "ExecutionFill", "RiskCheckLog"
+    "ExecutionSignal", "ExecutionOrder", "ExecutionFill", "RiskCheckLog",
+    "TradingSession", "CapitalAllocation", "ReconciliationLog", "OperationalIncident"
 ]
