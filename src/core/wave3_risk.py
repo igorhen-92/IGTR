@@ -50,7 +50,7 @@ class InstitutionalRiskEngine:
         if signal_timestamp.tzinfo is None:
             signal_timestamp = signal_timestamp.replace(tzinfo=timezone.utc)
         signal_age_sec = (now - signal_timestamp).total_seconds()
-        stale_signal_ok = signal_age_sec <= cls.STALE_SIGNAL_THRESHOLD_SEC
+        stale_signal_ok = 0 <= signal_age_sec <= cls.STALE_SIGNAL_THRESHOLD_SEC
         
         # 3. Max Loss Per Trade
         max_loss_trade_ok = trade_risk_pct <= cls.MAX_LOSS_PER_TRADE_PCT
