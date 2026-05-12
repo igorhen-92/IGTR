@@ -202,6 +202,10 @@ async def login(data: dict):
 @app.get("/api/v4/setups")
 async def api_get_setups_v14():
     """REC3 Consolidated Setup Delivery API (V14 Standard)."""
+
+@app.get("/sovereign")
+async def sovereign_dashboard(request: Request):
+    return templates.TemplateResponse(request=request, name="sovereign_cockpit.html")
     # Payload V14.8 Elite - High Performance Pre-loaded Delivery
     if APP_STATE["status"] == "OK":
         light_data = _strip_trades(APP_STATE["setups"])

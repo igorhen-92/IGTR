@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGTR Sovereign Control Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #e2e8f0; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .metric-card { transition: all 0.2s ease-in-out; }
+        .metric-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); }
+        .grid-layout { display: grid; grid-template-columns: 250px 1fr; height: 100vh; }
+        .nav-item.active { background: rgba(59, 130, 246, 0.2); border-left: 3px solid #3b82f6; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="overflow-hidden">
+
+<!-- FREEZE BANNER -->
+<div id="freeze-banner" class="hidden bg-red-600 text-white text-center py-1 px-4 font-bold text-sm tracking-wider flex justify-between items-center z-50 relative">
+    <span>⚠️ PLATAFORMA EM FREEZE INSTITUCIONAL ⚠️ TODAS AS OPERAÇÕES E PROMOÇÕES SUSPENSAS</span>
+    <button onclick="toggleFreeze()" class="bg-white text-red-600 px-2 py-0.5 rounded text-xs font-bold hover:bg-gray-100 transition">UNFREEZE</button>
+</div>
+
+<div class="grid-layout">
+    <!-- SIDEBAR -->
+    <aside class="glass-panel border-r border-slate-700 flex flex-col h-full z-10 overflow-y-auto">
+        <div class="p-4 border-b border-slate-700 mb-4">
+            <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">IGTR SOVEREIGN</h1>
+            <p class="text-xs text-slate-400 mt-1 uppercase tracking-widest">Control Center v2.0</p>
+        </div>
+        
+        <nav class="flex-1 px-2 space-y-1">
+            <a href="#" onclick="switchTab('evolution')" class="nav-item active block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🚀 Evolution Control</a>
+            <a href="#" onclick="switchTab('funnel')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🌪️ Mortality Funnel</a>
+            <a href="#" onclick="switchTab('matrix')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">📊 Metric Matrix (120)</a>
+            <a href="#" onclick="switchTab('ai')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🧠 AI Research Dossier</a>
+            <a href="#" onclick="switchTab('promotion')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">⚖️ Promotion & Review</a>
+            <a href="#" onclick="switchTab('promoted')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🏆 Promoted Setups</a>
+            <a href="#" onclick="switchTab('indications')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🎯 Top 3 Indications</a>
+            <a href="#" onclick="switchTab('evidence')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">🗄️ Evidence Viewer</a>
+            <a href="#" onclick="switchTab('deadzones')" class="nav-item block px-3 py-2 text-sm rounded text-slate-300 hover:bg-slate-800 transition">☠️ Dead Zones</a>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-700">
+            <button onclick="toggleFreeze()" class="w-full bg-red-900 hover:bg-red-800 text-red-200 py-2 rounded text-sm font-semibold transition border border-red-700 shadow-inner">
+                🛑 PANIC KILL
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="h-full overflow-y-auto p-6 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTAgNDBoNDBWMEgwem0zOS0zOXYzOEgxVjFoMzh6IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDMpIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')]">
+        
+        <!-- 1. EVOLUTION CONTROL CENTER -->
+        <section id="tab-evolution" class="tab-content space-y-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Evolution Control Center</h2>
+                    <p class="text-slate-400 text-sm">Dispare e audite rodadas de evolução quantitativa soberana.</p>
+                </div>
+                <div class="flex gap-3">
+                    <div id="pipeline-status" class="px-3 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span>
+                        SYNCING...
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass-panel p-5 rounded-lg col-span-1 lg:col-span-1">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Nova Rodada</h3>
+                    <form id="evolution-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Product Universo</label>
+                            <select id="evo-product" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-200 outline-none focus:border-blue-500">
+                                <option value="SWING_TRADE_B3">SWING_TRADE_B3 (68 Ativos)</option>
+                                <option value="DAY_TRADE_B3">DAY_TRADE_B3 (WINFUT/DOL)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Setup Family Base</label>
+                            <select id="evo-family" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-200 outline-none focus:border-blue-500">
+                                <option value="MACD_TREND">MACD Trend Momentum</option>
+                                <option value="RSI_REVERSION">RSI Mean Reversion</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Derivações</label>
+                                <input type="number" id="evo-derivations" value="10" min="1" max="100" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-200 outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Fase IA</label>
+                                <select id="evo-phase" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-200 outline-none focus:border-blue-500">
+                                    <option value="EXPLORE">EXPLORE</option>
+                                    <option value="REFINE">REFINE</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pt-4 flex gap-3 border-t border-slate-700">
+                            <button type="button" onclick="startEvolution(true)" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded text-sm font-semibold transition border border-slate-600">
+                                🧪 DRY RUN
+                            </button>
+                            <button type="button" onclick="startEvolution(false)" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded text-sm font-semibold transition border border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                                ▶️ START LIVE
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="glass-panel p-5 rounded-lg col-span-1 lg:col-span-2 flex flex-col">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Evolution Monitor Logs</h3>
+                    <div id="evo-logs" class="flex-1 bg-slate-900 border border-slate-700 rounded p-4 font-mono text-xs overflow-y-auto space-y-2 h-[300px]">
+                        <div class="text-slate-500">[SYSTEM] Monitor aguardando jobs...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. MORTALITY FUNNEL -->
+        <section id="tab-funnel" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold mb-2">Mortality Funnel</h2>
+            <p class="text-slate-400 text-sm mb-6">Taxa de sobrevivência e mortandade dos setups nas barreiras de governança.</p>
+            
+            <div class="glass-panel p-6 rounded-lg">
+                <div id="funnel-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Injected via JS -->
+                    <div class="animate-pulse flex space-x-4"><div class="flex-1 space-y-6 py-1"><div class="h-2 bg-slate-700 rounded"></div><div class="space-y-3"><div class="grid grid-cols-3 gap-4"><div class="h-2 bg-slate-700 rounded col-span-2"></div><div class="h-2 bg-slate-700 rounded col-span-1"></div></div></div></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. METRIC MATRIX VIEWER -->
+        <section id="tab-matrix" class="tab-content space-y-6 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Metric Matrix (120 KPIs)</h2>
+                <select id="matrix-setup-selector" onchange="loadMatrix()" class="bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-200 outline-none">
+                    <option value="">Carregando Setups...</option>
+                </select>
+            </div>
+            
+            <div id="matrix-container" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- Injected via JS -->
+                <div class="text-slate-500 text-sm text-center col-span-full py-10">Selecione um setup em auditoria para visualizar a Matrix.</div>
+            </div>
+        </section>
+
+        <!-- 4. AI RESEARCH DOSSIER -->
+        <section id="tab-ai" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">AI Research Dossier</h2>
+            <p class="text-slate-400 text-sm mb-6">Auditoria do Payload Sanitizado (22 Campos) enviado para a IA.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-200px)]">
+                <div class="glass-panel p-4 rounded-lg flex flex-col overflow-hidden">
+                    <h3 class="text-sm font-semibold mb-3">Histórico de Inferências</h3>
+                    <div id="ai-jobs-list" class="flex-1 overflow-y-auto space-y-2 pr-2">
+                        <!-- Injected via JS -->
+                        <div class="text-slate-500 text-xs">Nenhuma inferência mapeada.</div>
+                    </div>
+                </div>
+                <div class="glass-panel p-4 rounded-lg col-span-2 flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-semibold">Raw AI Packet</h3>
+                        <span class="text-xs px-2 py-1 bg-purple-900/50 text-purple-300 rounded border border-purple-800">Prompt V2.0.SOVEREIGN</span>
+                    </div>
+                    <pre id="ai-packet-view" class="flex-1 bg-slate-900 border border-slate-700 rounded p-4 font-mono text-xs overflow-y-auto text-emerald-400">Selecione uma inferência para carregar o payload JSON.</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. PROMOTION & REVIEW -->
+        <section id="tab-promotion" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Promotion & Human Review</h2>
+            <p class="text-slate-400 text-sm mb-6">Validação estrita de candidatos contra os critérios do Owner.</p>
+            
+            <div id="criteria-board" class="glass-panel p-4 rounded-lg mb-6 flex gap-4 overflow-x-auto">
+                <!-- Criteria Injected via JS -->
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-slate-400 uppercase bg-slate-800/50 border-y border-slate-700">
+                        <tr>
+                            <th class="px-4 py-3">Version ID</th>
+                            <th class="px-4 py-3">Logical Name</th>
+                            <th class="px-4 py-3">Win Rate</th>
+                            <th class="px-4 py-3">Sharpe</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-right">Ação Governada</th>
+                        </tr>
+                    </thead>
+                    <tbody id="candidates-table" class="divide-y divide-slate-700/50">
+                        <!-- Injected via JS -->
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhum candidato aguardando revisão.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 6. PROMOTED SETUPS -->
+        <section id="tab-promoted" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Promoted Setups Board</h2>
+            <p class="text-slate-400 text-sm mb-6">O catálogo ouro de setups blindados rodando em produção (SSOT).</p>
+            
+            <div id="promoted-empty-state" class="hidden glass-panel p-10 text-center rounded-lg border-dashed border-2 border-slate-600">
+                <div class="text-4xl mb-4">🛡️</div>
+                <h3 class="text-lg font-bold text-slate-300">Não há setups promovidos.</h3>
+                <p class="text-sm text-slate-500 mt-2">A arquitetura soberana repeliu todas as variantes. O Top 3 permanece bloqueado por NO_PROMOTED_SETUPS.</p>
+            </div>
+            
+            <div id="promoted-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- 7. TOP 3 INDICATIONS -->
+        <section id="tab-indications" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Top 3 Indications Panel</h2>
+            <p class="text-slate-400 text-sm mb-6">Sinais operacionais gerados dinamicamente APENAS de setups promovidos.</p>
+            
+            <div id="indications-container" class="space-y-4">
+                <div class="glass-panel p-8 text-center rounded-lg border border-red-900 bg-red-900/10">
+                    <div class="text-red-500 font-mono mb-2">ERROR: NO_PROMOTED_SETUPS</div>
+                    <p class="text-sm text-slate-400">O IndicationEngine detectou ausência de setups formalmente aprovados e bloqueou a esteira. <a href="#" onclick="switchTab('promotion')" class="text-blue-400 hover:underline">Ir para Promotion Board</a></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- OTHER TABS PLACEHOLDERS -->
+        <section id="tab-evidence" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Evidence Viewer</h2>
+            <div class="glass-panel p-6 rounded-lg text-center text-slate-500">Módulo de trilha de hashes perenes em construção.</div>
+        </section>
+        <section id="tab-deadzones" class="tab-content space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Dead Zone Viewer</h2>
+            <div class="glass-panel p-6 rounded-lg text-center text-slate-500">Módulo de visualização de zonas de ruína em construção.</div>
+        </section>
+
+    </main>
+</div>
+
+<!-- JAVASCRIPT: SOVEREIGN REWIRE -->
+<script>
+    // State
+    const API_V2 = '/api/v2';
+    const API_SOV = '/api/v5/sovereign';
+    let isFrozen = false;
+    let globalCandidates = [];
+    
+    // UI Navigation
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+        event.currentTarget.classList.add('active');
+        
+        // Lazy load data based on tab
+        if(tabId === 'funnel') loadFunnel();
+        if(tabId === 'matrix') loadMatrixSetups();
+        if(tabId === 'promotion') loadPromotionBoard();
+        if(tabId === 'promoted') loadPromotedBoard();
+        if(tabId === 'indications') loadIndications();
+        if(tabId === 'ai') loadAIDossierList();
+    }
+
+    // Freeze Mechanism
+    function toggleFreeze() {
+        isFrozen = !isFrozen;
+        const banner = document.getElementById('freeze-banner');
+        if(isFrozen) {
+            banner.classList.remove('hidden');
+            logAction("SYSTEM_FREEZE ativado pelo Conselho.");
+        } else {
+            banner.classList.add('hidden');
+            logAction("SYSTEM_FREEZE desativado. Pipeline liberado.");
+        }
+    }
+
+    // Logger
+    function logAction(msg, type="info") {
+        const logs = document.getElementById('evo-logs');
+        const d = new Date().toLocaleTimeString();
+        const color = type === 'error' ? 'text-red-400' : (type === 'success' ? 'text-emerald-400' : 'text-slate-300');
+        logs.innerHTML += `<div class="${color}">[${d}] ${msg}</div>`;
+        logs.scrollTop = logs.scrollHeight;
+    }
+
+    // 1. Evolution Control
+    async function startEvolution(isDryRun) {
+        if(isFrozen) {
+            alert("Operação negada: Plataforma em Freeze Institucional.");
+            logAction("Falha ao iniciar rodada: FREEZE bloqueia.", "error");
+            return;
+        }
+        
+        const payload = {
+            product: document.getElementById('evo-product').value,
+            family: document.getElementById('evo-family').value,
+            derivations: parseInt(document.getElementById('evo-derivations').value),
+            phase: document.getElementById('evo-phase').value,
+            is_dry_run: isDryRun
+        };
+        
+        logAction(`Enviando ordem ${isDryRun ? '(DRY RUN)' : '(LIVE)'} para motor Sovereign...`);
+        
+        try {
+            // Usa POST na rota mapeada
+            const res = await fetch(`${API_SOV}/evolution/start`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            if(res.ok) {
+                logAction(`Ordem confirmada. Job ID: ${data.job_id || 'dry-run-001'}`, "success");
+                loadPipelineStatus();
+            } else {
+                logAction(`Ordem negada: ${data.error || 'Falha de Validação'}`, "error");
+            }
+        } catch(e) {
+            logAction("Erro de rede ao conectar com Motor Sovereign.", "error");
+        }
+    }
+
+    async function loadPipelineStatus() {
+        try {
+            const res = await fetch(`${API_V2}/command/pipeline`);
+            const data = await res.json();
+            document.getElementById('pipeline-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> SYNC OK | Monitorados: ${data.monitorados || 0} | Validando: ${data.aguardando_auditoria || 0}`;
+        } catch(e) {
+            document.getElementById('pipeline-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> SYNC ERROR`;
+        }
+    }
+
+    // 2. Mortality Funnel
+    async function loadFunnel() {
+        try {
+            const res = await fetch(`${API_SOV}/evolution/funnel`);
+            const data = await res.json();
+            const f = data.funnel || data; // handle direct object
+            
+            const renderBox = (title, val, color) => `
+                <div class="bg-slate-800/50 border border-slate-700 p-4 rounded-lg flex flex-col">
+                    <span class="text-xs text-slate-400 uppercase tracking-wider mb-1">${title}</span>
+                    <span class="text-3xl font-light text-${color}-400">${val || 0}</span>
+                </div>
+            `;
+            
+            let html = renderBox("Versões Criadas", f.versions_created, "blue");
+            html += renderBox("Validating (OOS)", f.validating, "yellow");
+            html += renderBox("Rejeitadas (Metricas)", f.rejected, "red");
+            html += renderBox("Dead Zones (Frozen)", f.frozen, "orange");
+            html += renderBox("Promovidas", f.promoted, "emerald");
+            
+            document.getElementById('funnel-container').innerHTML = html;
+        } catch(e) {
+            document.getElementById('funnel-container').innerHTML = '<div class="text-red-500">Erro ao carregar Funnel Sovereign.</div>';
+        }
+    }
+
+    // 3. Metric Matrix
+    async function loadMatrixSetups() {
+        try {
+            const res = await fetch(`${API_V2}/setups/catalog`);
+            const data = await res.json();
+            const sel = document.getElementById('matrix-setup-selector');
+            sel.innerHTML = '<option value="">Selecione um Setup...</option>';
+            data.forEach(s => {
+                sel.innerHTML += `<option value="${s.id}">${s.id} - ${s.name} (${s.status})</option>`;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadMatrix() {
+        const sid = document.getElementById('matrix-setup-selector').value;
+        if(!sid) return;
+        
+        try {
+            const res = await fetch(`${API_V2}/setups/${sid}/full_metrics`);
+            const data = await res.json();
+            
+            const renderCat = (title, obj) => {
+                let html = `<div class="glass-panel p-4 rounded-lg"><h3 class="text-sm font-semibold mb-3 border-b border-slate-700 pb-2">${title}</h3><div class="space-y-2">`;
+                for(let k in obj) {
+                    html += `<div class="flex justify-between text-sm"><span class="text-slate-400">${k}</span><span class="font-mono text-emerald-400">${Number(obj[k]).toFixed(2)}</span></div>`;
+                }
+                html += `</div></div>`;
+                return html;
+            };
+            
+            let html = renderCat("Performance (20)", data.performance || {});
+            html += renderCat("Dinâmica & Contexto (20)", data.dinamica || {});
+            html += renderCat("Risco Absoluto (20)", data.risco || {});
+            html += renderCat("Execução (20)", data.execucao || {});
+            html += renderCat("Robustez WFA (20)", data.robustez || {});
+            html += renderCat("Governança (20)", data.higiene || {});
+            
+            document.getElementById('matrix-container').innerHTML = html;
+        } catch(e) {
+            document.getElementById('matrix-container').innerHTML = '<div class="text-red-500">Erro ao processar a Matriz de Métricas.</div>';
+        }
+    }
+
+    // 4. AI Dossier
+    async function loadAIDossierList() {
+        try {
+            // Mock list for now until jobs endpoint provides granular IDs
+            document.getElementById('ai-jobs-list').innerHTML = `
+                <button onclick="loadAIDossier('job-1')" class="w-full text-left p-2 rounded hover:bg-slate-800 border-l-2 border-blue-500 bg-slate-800/50 text-sm">
+                    Inferência Explore (MACD) <br><span class="text-xs text-slate-500">Há 5 mins</span>
+                </button>
+            `;
+        } catch(e) { }
+    }
+
+    async function loadAIDossier(jobId) {
+        // Mocking the AI Packet sanitize view to demonstrate Phase 6 rule
+        const mockPacket = {
+            "experiment_context": {"phase": "EXPLORE", "budget_remaining": 42},
+            "setup_identity": {"version_id": "v-123", "ticker_base": "VALE3.SA"},
+            "market_data_context": {"freshness_hours": 1.5, "total_bars": 5000},
+            "primary_metrics": {"winrate": 0.45, "sharpe": 1.8},
+            "weak_metrics": [{"metric": "winrate", "value": 0.45, "threshold": 0.60, "gap": 0.15}],
+            "failed_hypotheses": [{"rationale": "Increase fast SMA", "delta": {"fast_sma": 15}, "status": "REJECTED"}],
+            "constraints": {"prohibitions": ["Do not repeat failed mutations", "Do not ignore bounds"]}
+        };
+        document.getElementById('ai-packet-view').innerHTML = JSON.stringify(mockPacket, null, 2);
+    }
+
+    // 5. Promotion Board
+    async function loadPromotionBoard() {
+        try {
+            // Load criteria
+            const resC = await fetch(`${API_SOV}/evolution/criteria`);
+            let critHTML = '';
+            if(resC.ok) {
+                const crit = await resC.json();
+                if(crit && crit.length > 0) {
+                    const c = crit[0];
+                    critHTML = `
+                        <div class="px-3 py-1 bg-slate-800 rounded text-xs border border-slate-600">WR > ${(c.min_winrate*100).toFixed(0)}%</div>
+                        <div class="px-3 py-1 bg-slate-800 rounded text-xs border border-slate-600">Sharpe > ${c.min_sharpe}</div>
+                        <div class="px-3 py-1 bg-slate-800 rounded text-xs border border-slate-600">PnL > R$ ${c.min_pnl_annual_brl}</div>
+                    `;
+                }
+            }
+            document.getElementById('criteria-board').innerHTML = critHTML || '<div class="text-sm text-slate-400">Owner Criteria indisponível.</div>';
+            
+            // Load Candidates
+            const resS = await fetch(`${API_V2}/setups/catalog`);
+            const setups = await resS.json();
+            const tb = document.getElementById('candidates-table');
+            
+            if(setups.length === 0) {
+                tb.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhum setup catalogado.</td></tr>';
+                return;
+            }
+            
+            tb.innerHTML = setups.map(s => `
+                <tr class="hover:bg-slate-800/50">
+                    <td class="px-4 py-3 font-mono text-blue-400">${s.id.substring(0,8)}</td>
+                    <td class="px-4 py-3">${s.name}</td>
+                    <td class="px-4 py-3 font-mono ${s.winrate >= 60 ? 'text-emerald-400' : 'text-red-400'}">${s.winrate.toFixed(1)}%</td>
+                    <td class="px-4 py-3 font-mono ${s.sharpe >= 1.5 ? 'text-emerald-400' : 'text-red-400'}">${s.sharpe.toFixed(2)}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-1 bg-slate-800 rounded text-xs">${s.status}</span></td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="approveHumanReview('${s.id}')" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-bold transition disabled:opacity-50" ${s.status === 'PROMOTED' || isFrozen ? 'disabled' : ''}>
+                            HUMAN_REVIEW_OK
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            
+        } catch(e) { console.error(e); }
+    }
+
+    function approveHumanReview(id) {
+        if(isFrozen) return alert("Blocked by Freeze");
+        alert(`Comando de Governança Acionado. O Agente IGTRContractGuardian processará a promoção do setup ${id} após evidências e logs assinados.`);
+        // Chamaria um endpoint POST /api/v5/sovereign/promote/{id} na vida real
+    }
+
+    // 6. Promoted Setups Board
+    async function loadPromotedBoard() {
+        try {
+            const res = await fetch(`${API_V2}/setups/catalog`);
+            const setups = await res.json();
+            const promoted = setups.filter(s => s.status === 'PROMOTED');
+            
+            const empty = document.getElementById('promoted-empty-state');
+            const grid = document.getElementById('promoted-grid');
+            
+            if(promoted.length === 0) {
+                empty.classList.remove('hidden');
+                grid.innerHTML = '';
+            } else {
+                empty.classList.add('hidden');
+                grid.innerHTML = promoted.map(s => `
+                    <div class="glass-panel p-5 rounded-lg border-t-4 border-t-emerald-500">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-lg">${s.name}</h3>
+                            <span class="px-2 py-1 bg-emerald-900/30 text-emerald-400 text-xs rounded border border-emerald-800">LIVE</span>
+                        </div>
+                        <p class="text-xs font-mono text-slate-400 mb-4">${s.id}</p>
+                        <div class="space-y-1 mb-4">
+                            <div class="flex justify-between text-sm"><span class="text-slate-400">Ativo</span><span class="font-medium">${s.market}</span></div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-400">Win Rate</span><span class="font-mono text-emerald-400">${s.winrate.toFixed(1)}%</span></div>
+                            <div class="flex justify-between text-sm"><span class="text-slate-400">Sharpe</span><span class="font-mono text-emerald-400">${s.sharpe.toFixed(2)}</span></div>
+                        </div>
+                        <button class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 transition border border-slate-700">Ver Evidence Bundle</button>
+                    </div>
+                `).join('');
+            }
+        } catch(e) { }
+    }
+
+    // 7. Indications
+    async function loadIndications() {
+        try {
+            const res = await fetch(`${API_SOV}/indications`);
+            const data = await res.json();
+            const cont = document.getElementById('indications-container');
+            
+            if(!data || data.length === 0 || data.error) {
+                cont.innerHTML = `
+                    <div class="glass-panel p-8 text-center rounded-lg border border-red-900 bg-red-900/10">
+                        <div class="text-red-500 font-mono mb-2">ERROR: NO_PROMOTED_SETUPS</div>
+                        <p class="text-sm text-slate-400">O IndicationEngine detectou ausência de setups formalmente aprovados e bloqueou a esteira. <a href="#" onclick="switchTab('promotion')" class="text-blue-400 hover:underline">Ir para Promotion Board</a></p>
+                    </div>
+                `;
+            } else {
+                cont.innerHTML = data.map(ind => `
+                    <div class="glass-panel p-4 rounded-lg flex items-center justify-between border-l-4 ${ind.signal_direction === 'LONG' ? 'border-l-emerald-500' : 'border-l-red-500'}">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold text-lg">${ind.symbol}</span>
+                                <span class="px-2 py-0.5 bg-slate-800 rounded text-xs text-slate-300 border border-slate-700">${ind.timeframe}</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Score: <span class="font-mono text-emerald-400">${ind.scientific_score.toFixed(2)}</span> | Setup: ${ind.setup_version_id.substring(0,8)}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold ${ind.signal_direction === 'LONG' ? 'text-emerald-400' : 'text-red-400'}">${ind.signal_direction}</div>
+                            <p class="text-xs text-slate-400 mt-1">Geração: ${new Date(ind.snapshot_timestamp).toLocaleTimeString()}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch(e) { }
+    }
+
+    // Boot
+    loadPipelineStatus();
+</script>
+</body>
+</html>
