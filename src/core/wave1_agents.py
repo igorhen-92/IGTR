@@ -101,8 +101,29 @@ class IGTRQuantIntegrityAgent:
                 status = "SYSTEMIC_RISK"
                 reason = f"Synthetic Concentration: Overlap > 0.70 with setup {metrics.get('correlated_with')}"
 
+            # [WAVE 2 P4] Dead Zone Block (Early Exit)
+            is_dead_zone = metrics.get("is_dead_zone", False)
+            if is_dead_zone:
+                status = "TOXIC_REGION"
+                reason = f"Blocked by Dead Zone: {metrics.get('matched_signature')} ({metrics.get('dead_zone_reason')})"
+                
+            # [WAVE 2 P4] Scientific Leaderboard Score
+            if status == "CANDIDATE_FOR_REVIEW":
+                import math
+                is_sharpe = metrics.get("in_sample_sharpe", sharpe)
+                oos_sharpe = metrics.get("out_of_sample_sharpe", sharpe)
+                decay = metrics.get("degradation_ratio", 1.0)
+                eff_div = metrics.get("effective_diversification", 5.0)
+                cost = metrics.get("computational_cost", 10.0)
+                
+                temporal_robustness = min(is_sharpe, oos_sharpe) * max(0, decay)
+                portfolio_contribution = temporal_robustness * (eff_div / 10.0)
+                cost_penalty = 1.0 if cost <= 0 else (1.0 / (1.0 + math.log10(max(1, cost))))
+                
+                metrics["scientific_score"] = round(portfolio_contribution * cost_penalty, 4)
+
         # [WAVE 2 META-LEARNING]
-        if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK", "SYSTEMIC_RISK"]:
+        if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK", "SYSTEMIC_RISK", "TOXIC_REGION"]:
             try:
                 from src.models.wave2 import AIMetaMemory
                 mem = AIMetaMemory(
