@@ -71,6 +71,16 @@ class Wave1CircuitBreaker:
         if total_mutations >= 20 and useful_rate < 0.05:
             global_status = "FROZEN"
             Wave1CircuitBreaker.trip_breaker(session, "SEARCH_STAGNATION_BREAKER", "FROZEN", "5%", f"{useful_rate*100:.1f}%")
+            
+            # [P10 SOFT RECOVERY]
+            # O sistema vai expurgar os Jobs de Fila "QUEUED" não processados dessa versão 
+            # e mandar uma mensagem para a DLQ dizendo "KILLED_BY_STAGNATION" para limpar o backlog infinito.
+            count_purged = session.query(SetupMutationJob).filter_by(status="QUEUED").update(
+                {"status": "DEAD_LETTER", "dead_letter_reason": "KILLED_BY_STAGNATION"},
+                synchronize_session=False
+            )
+            if count_purged > 0:
+                print(f"[SOFT RECOVERY] Expurgados {count_purged} jobs QUEUED para economizar budget e CPU.")
 
         # Snapshot
         snap = SystemHealthSnapshot(
