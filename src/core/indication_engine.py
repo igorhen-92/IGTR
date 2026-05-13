@@ -69,6 +69,30 @@ class IndicationEngine:
             ticker = setup["ticker_base"]
             params = setup["parameters_jsonb"]
             
+            # --- INSTITUTIONAL P0 BLOCKS ---
+            # 1. Check if quarantined
+            ver_status = session.execute(text("SELECT status FROM igtr.setup_versions WHERE version_id = :vid"), {"vid": vid}).scalar()
+            if ver_status == "PROMOTION_QUARANTINED":
+                result["status"] = "PROMOTED_SETUP_QUARANTINED"
+                return result
+                
+            # 2. Check trade count
+            trade_count = session.execute(text("SELECT COUNT(*) FROM igtr.setup_trades WHERE version_id = :vid"), {"vid": vid}).scalar()
+            if not trade_count or trade_count == 0:
+                result["status"] = "ZERO_TRADES"
+                return result
+                
+            # 3. Check metric snapshot
+            try:
+                snap = session.execute(text("SELECT id FROM igtr.metric_snapshots WHERE setup_version_id = :vid LIMIT 1"), {"vid": vid}).scalar()
+                if not snap:
+                    result["status"] = "MISSING_METRIC_SNAPSHOT"
+                    return result
+            except Exception:
+                result["status"] = "MISSING_METRIC_SNAPSHOT"
+                return result
+            # -------------------------------
+            
             # Get latest market data for ticker
             bars_df = session.execute(text("""
                 SELECT time, open, high, low, close, volume

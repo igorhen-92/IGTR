@@ -493,49 +493,55 @@
         function loadPromotedDynamic(setup) {
             const container = document.getElementById('promoted-grid');
             if(container) {
-                container.innerHTML = `
-                    <div class="bg-slate-900 border border-emerald-900/50 rounded-lg p-6">
-                        <div class="flex justify-between items-start mb-4">
-                            <div>
-                                <h4 class="text-xl font-bold text-emerald-400">${setup.version_id}</h4>
-                                <p class="text-sm text-slate-400 mt-1">${setup.family} | Regime: ${setup.regime}</p>
-                                <p class="text-sm text-slate-400">max_holding_bars=${setup.max_holding_bars} | overnight_allowed=${setup.overnight_allowed}</p>
+                if (setup.status === "PROMOTION_QUARANTINED") {
+                    container.innerHTML = `
+                        <div class="bg-slate-900 border border-red-900/50 rounded-lg p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h4 class="text-xl font-bold text-red-400">${setup.version_id}</h4>
+                                    <p class="text-sm text-slate-400 mt-1">${setup.family} | Regime: ${setup.regime}</p>
+                                </div>
+                                <span class="px-3 py-1 bg-red-900/50 text-red-400 text-xs rounded border border-red-800 font-bold">${setup.status}</span>
                             </div>
-                            <span class="px-3 py-1 bg-emerald-900/50 text-emerald-400 text-xs rounded border border-emerald-800 font-bold">${setup.status}</span>
-                        </div>
-                        
-                        <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
-                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
-                                <span class="text-xs text-slate-500">Win Rate</span><br>
-                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.win_rate} (PASS)</span>
-                            </div>
-                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
-                                <span class="text-xs text-slate-500">Sharpe Líquido</span><br>
-                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sharpe} (PASS)</span>
-                            </div>
-                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
-                                <span class="text-xs text-slate-500">Sortino Líquido</span><br>
-                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sortino} (PASS)</span>
-                            </div>
-                            <div class="p-3 bg-slate-800 rounded border border-yellow-800">
-                                <span class="text-xs text-slate-500">P&L Anual Líq.</span><br>
-                                <span class="text-yellow-500 font-bold text-lg">R$ ${setup.metrics.annual_net_pnl / 1000}k (NEAR MISS)</span>
+                            <div class="p-4 bg-red-900/20 border border-red-800 rounded">
+                                <h5 class="text-red-400 font-bold">NÃO AUDITÁVEL</h5>
+                                <p class="text-sm text-red-300 mt-1">Motivo: ${setup.blocking_reason || 'MISSING_TRADE_LINEAGE'}</p>
                             </div>
                         </div>
-
-                        <div class="p-4 bg-slate-900 border border-yellow-800/50 rounded mt-4">
-                            <h5 class="text-sm font-bold text-yellow-500 mb-2">Formal Exception (Waiver) Record</h5>
-                            <ul class="text-xs text-slate-300 space-y-1">
-                                <li><span class="font-bold">Exception Type:</span> ${setup.waiver.type}</li>
-                                <li><span class="font-bold">Failed Metric:</span> ${setup.waiver.metric}</li>
-                                <li><span class="font-bold">Gap:</span> ${setup.waiver.gap} BRL (${setup.waiver.gap_pct})</li>
-                                <li><span class="font-bold">Owner Risk Acceptance:</span> <span class="text-emerald-400">true</span></li>
-                                <li><span class="font-bold">Owner ID:</span> ${setup.waiver.owner}</li>
-                                <li><span class="font-bold">Evidence Ref:</span> ${setup.waiver.evidence_ref}</li>
-                            </ul>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="bg-slate-900 border border-emerald-900/50 rounded-lg p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h4 class="text-xl font-bold text-emerald-400">${setup.version_id}</h4>
+                                    <p class="text-sm text-slate-400 mt-1">${setup.family} | Regime: ${setup.regime}</p>
+                                    <p class="text-sm text-slate-400">max_holding_bars=${setup.max_holding_bars} | overnight_allowed=${setup.overnight_allowed}</p>
+                                </div>
+                                <span class="px-3 py-1 bg-emerald-900/50 text-emerald-400 text-xs rounded border border-emerald-800 font-bold">${setup.status}</span>
+                            </div>
+                            
+                            <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
+                                <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                    <span class="text-xs text-slate-500">Win Rate</span><br>
+                                    <span class="text-emerald-400 font-bold text-lg">${setup.metrics.win_rate}</span>
+                                </div>
+                                <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                    <span class="text-xs text-slate-500">Sharpe Líquido</span><br>
+                                    <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sharpe}</span>
+                                </div>
+                                <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                    <span class="text-xs text-slate-500">Sortino Líquido</span><br>
+                                    <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sortino}</span>
+                                </div>
+                                <div class="p-3 bg-slate-800 rounded border border-yellow-800">
+                                    <span class="text-xs text-slate-500">P&L Anual Líq.</span><br>
+                                    <span class="text-yellow-500 font-bold text-lg">R$ ${setup.metrics.annual_net_pnl}</span>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                `;
+                    `;
+                }
             }
         }
 

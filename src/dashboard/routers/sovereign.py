@@ -28,7 +28,8 @@ def get_version_metrics(version_id: str, session = Depends(get_db)):
     ), {"vid": version_id}).mappings().all()
     
     if not trades_rows:
-        return {"error": f"No trades found in DB for {version_id}"}
+        from fastapi import HTTPException
+        raise HTTPException(status_code=422, detail=f"BLOCKED_MISSING_TRADE_LINEAGE: No trades found in DB for {version_id}")
         
     from src.core.metric_matrix import MetricMatrixEngine
     matrix = MetricMatrixEngine.compute_full_matrix([dict(r) for r in trades_rows])
@@ -36,9 +37,9 @@ def get_version_metrics(version_id: str, session = Depends(get_db)):
 
 @router.get("/promoted")
 def get_promoted_setups(session = Depends(get_db)):
-    # Query the DB for setups with status PROMOTED or PROMOTED_WITH_OWNER_WAIVER
+    # Query the DB for setups with status PROMOTED, PROMOTED_WITH_OWNER_WAIVER, or PROMOTION_QUARANTINED
     rows = session.execute(text(
-        "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status::text LIKE 'PROMOTED%'"
+        "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status::text LIKE 'PROMOTED%' OR status::text = 'PROMOTION_QUARANTINED'"
     )).mappings().all()
     
     setups = []
@@ -48,36 +49,52 @@ def get_promoted_setups(session = Depends(get_db)):
             import json
             params = json.loads(params)
             
-        # We also need P&L from trades
-        trades = session.execute(text(
-            "SELECT net_pnl FROM igtr.setup_trades WHERE version_id = :vid"
-        ), {"vid": r["version_id"]}).mappings().all()
+        trade_count_row = session.execute(text(
+            "SELECT COUNT(*) as count FROM igtr.setup_trades WHERE version_id = :vid"
+        ), {"vid": r["version_id"]}).mappings().fetchone()
         
-        net_pnl = sum([t["net_pnl"] for t in trades]) if trades else 0.0
+        trade_count = trade_count_row["count"] if trade_count_row else 0
         
-        setups.append({
-            "version_id": r["version_id"],
-            "asset": "ITUB4", # Or extract from asset_symbol if it existed
-            "family": params.get("family", "Trend Pullback"),
-            "regime": params.get("regime", "Trend Only"),
-            "max_holding_bars": params.get("max_holding_bars", 0),
-            "overnight_allowed": params.get("overnight_allowed", False),
-            "metrics": {
-                "win_rate": "62%", # In a real system, MetricMatrixEngine provides this
-                "net_sharpe": 1.68,
-                "net_sortino": 2.10,
-                "annual_net_pnl": net_pnl
-            },
-            "status": r["status"],
-            "waiver": {
-                "type": "OWNER_NEAR_MISS_WAIVER",
-                "metric": "annual_net_pnl",
-                "gap": 40000 - net_pnl,
-                "gap_pct": f"{((net_pnl/40000)-1)*100:.2f}%",
-                "owner": "IGTR-ADMIN",
-                "evidence_ref": f"promo_run_{r['version_id']}"
-            }
-        })
+        snapshot_row = None
+        try:
+            snapshot_row = session.execute(text(
+                "SELECT * FROM igtr.metric_snapshots WHERE setup_version_id = :vid ORDER BY calculated_at DESC LIMIT 1"
+            ), {"vid": r["version_id"]}).mappings().fetchone()
+        except Exception:
+            pass # Table might not exist yet during migration
+            
+        if trade_count == 0 or not snapshot_row:
+            status = "PROMOTION_QUARANTINED"
+            blocking_reason = "BLOCKED_MISSING_TRADE_LINEAGE" if trade_count == 0 else "BLOCKED_MISSING_METRIC_SNAPSHOT"
+            setups.append({
+                "version_id": r["version_id"],
+                "asset": params.get("asset", "UNKNOWN"),
+                "family": params.get("family", "UNKNOWN"),
+                "regime": params.get("regime", "UNKNOWN"),
+                "max_holding_bars": params.get("max_holding_bars", 0),
+                "overnight_allowed": params.get("overnight_allowed", False),
+                "metrics": {},
+                "status": status,
+                "blocking_reason": blocking_reason,
+                "waiver": None
+            })
+        else:
+            setups.append({
+                "version_id": r["version_id"],
+                "asset": params.get("asset", "UNKNOWN"),
+                "family": params.get("family", "UNKNOWN"),
+                "regime": params.get("regime", "UNKNOWN"),
+                "max_holding_bars": params.get("max_holding_bars", 0),
+                "overnight_allowed": params.get("overnight_allowed", False),
+                "metrics": {
+                    "win_rate": snapshot_row.get("win_rate", 0),
+                    "net_sharpe": snapshot_row.get("net_sharpe", 0),
+                    "net_sortino": snapshot_row.get("net_sortino", 0),
+                    "annual_net_pnl": snapshot_row.get("annual_net_pnl", 0)
+                },
+                "status": r["status"],
+                "waiver": None # Must be fetched from DB
+            })
     return {"setups": setups}
 
 @router.get("/lineage/{version_id}")
