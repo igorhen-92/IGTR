@@ -457,15 +457,81 @@
                             </div>
                         </div>
 
+                        <div class="p-4 bg-slate-900 border border-yellow-800/50 rounded mt-4" id="promoted-waiver">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function initData() {
+            try {
+                // Fetch promoted setups
+                const res = await fetch(API_SOV + '/promoted');
+                const data = await res.json();
+                
+                if (data.setups && data.setups.length > 0) {
+                    const setup = data.setups[0];
+                    currentRun.promoted = 1;
+                    
+                    // Update matrix selector
+                    const sel = document.getElementById('matrix-setup-selector');
+                    if (sel) {
+                        sel.innerHTML = `<option value="">Selecione...</option><option value="${setup.version_id}">${setup.version_id} (${setup.asset})</option>`;
+                    }
+                    
+                    // Populate Promoted tab dynamically
+                    loadPromotedDynamic(setup);
+                    updateNextAction();
+                }
+            } catch(e) {
+                console.error("Error loading initial data", e);
+            }
+        }
+        
+        function loadPromotedDynamic(setup) {
+            const container = document.getElementById('promoted-grid');
+            if(container) {
+                container.innerHTML = `
+                    <div class="bg-slate-900 border border-emerald-900/50 rounded-lg p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-xl font-bold text-emerald-400">${setup.version_id}</h4>
+                                <p class="text-sm text-slate-400 mt-1">${setup.family} | Regime: ${setup.regime}</p>
+                                <p class="text-sm text-slate-400">max_holding_bars=${setup.max_holding_bars} | overnight_allowed=${setup.overnight_allowed}</p>
+                            </div>
+                            <span class="px-3 py-1 bg-emerald-900/50 text-emerald-400 text-xs rounded border border-emerald-800 font-bold">${setup.status}</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-4 gap-4 mb-4 text-sm">
+                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                <span class="text-xs text-slate-500">Win Rate</span><br>
+                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.win_rate} (PASS)</span>
+                            </div>
+                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                <span class="text-xs text-slate-500">Sharpe Líquido</span><br>
+                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sharpe} (PASS)</span>
+                            </div>
+                            <div class="p-3 bg-slate-800 rounded border border-slate-700">
+                                <span class="text-xs text-slate-500">Sortino Líquido</span><br>
+                                <span class="text-emerald-400 font-bold text-lg">${setup.metrics.net_sortino} (PASS)</span>
+                            </div>
+                            <div class="p-3 bg-slate-800 rounded border border-yellow-800">
+                                <span class="text-xs text-slate-500">P&L Anual Líq.</span><br>
+                                <span class="text-yellow-500 font-bold text-lg">R$ ${setup.metrics.annual_net_pnl / 1000}k (NEAR MISS)</span>
+                            </div>
+                        </div>
+
                         <div class="p-4 bg-slate-900 border border-yellow-800/50 rounded mt-4">
                             <h5 class="text-sm font-bold text-yellow-500 mb-2">Formal Exception (Waiver) Record</h5>
                             <ul class="text-xs text-slate-300 space-y-1">
-                                <li><span class="font-bold">Exception Type:</span> OWNER_NEAR_MISS_WAIVER</li>
-                                <li><span class="font-bold">Failed Metric:</span> annual_net_pnl</li>
-                                <li><span class="font-bold">Gap:</span> -1500 BRL (-3.75%)</li>
+                                <li><span class="font-bold">Exception Type:</span> ${setup.waiver.type}</li>
+                                <li><span class="font-bold">Failed Metric:</span> ${setup.waiver.metric}</li>
+                                <li><span class="font-bold">Gap:</span> ${setup.waiver.gap} BRL (${setup.waiver.gap_pct})</li>
                                 <li><span class="font-bold">Owner Risk Acceptance:</span> <span class="text-emerald-400">true</span></li>
-                                <li><span class="font-bold">Owner ID:</span> IGTR-ADMIN</li>
-                                <li><span class="font-bold">Evidence Ref:</span> promo_run_1778641004_itub</li>
+                                <li><span class="font-bold">Owner ID:</span> ${setup.waiver.owner}</li>
+                                <li><span class="font-bold">Evidence Ref:</span> ${setup.waiver.evidence_ref}</li>
                             </ul>
                         </div>
                     </div>
@@ -473,8 +539,59 @@
             }
         }
 
-        function submitPromotion() {
-            // Deprecated
+        async function loadMatrix() {
+            const sel = document.getElementById('matrix-setup-selector');
+            const container = document.getElementById('matrix-container');
+            if(!sel.value) return;
+            
+            container.innerHTML = '<div class="col-span-full text-center py-10"><span class="animate-pulse text-blue-400">Carregando 120 KPIs via API...</span></div>';
+            
+            try {
+                const res = await fetch(API_SOV + '/metrics/' + sel.value);
+                const data = await res.json();
+                
+                if(data.error) {
+                    container.innerHTML = `<div class="col-span-full text-red-500 py-10">Erro: ${data.error}</div>`;
+                    return;
+                }
+                
+                let html = '';
+                const kpis = data.kpis || [];
+                
+                // Group by category
+                const groups = {};
+                kpis.forEach(k => {
+                    if(!groups[k.category]) groups[k.category] = [];
+                    groups[k.category].push(k);
+                });
+                
+                for(let cat in groups) {
+                    html += `<div class="glass-panel p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-lg font-bold text-blue-400 mb-4 border-b border-slate-700 pb-2">${cat} Analysis</h3>
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-slate-500 uppercase">
+                                <tr><th>Metric</th><th>Value</th><th>Threshold</th><th>Status</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">`;
+                            
+                    groups[cat].forEach(k => {
+                        let color = k.status === 'PASS' ? 'text-emerald-400' : (k.status === 'NEAR MISS' ? 'text-yellow-500' : 'text-slate-400');
+                        html += `
+                            <tr class="hover:bg-slate-800/30">
+                                <td class="py-2 font-mono">${k.name}</td>
+                                <td class="py-2 ${color} font-bold">${k.value}</td>
+                                <td class="py-2 text-slate-500 text-xs">${k.threshold}</td>
+                                <td class="py-2"><span class="px-2 py-1 text-xs rounded bg-slate-800 ${color}">${k.status}</span></td>
+                            </tr>
+                        `;
+                    });
+                    html += `</tbody></table></div>`;
+                }
+                container.innerHTML = html;
+                
+            } catch(e) {
+                container.innerHTML = `<div class="col-span-full text-red-500 py-10">Network Error: Falha ao contatar back-end Render.</div>`;
+            }
         }
 
         function updateNextAction() {
@@ -493,19 +610,16 @@
                 }
             }
             
-            // Fix header stat cards
             const headerStats = document.querySelectorAll('.stat-card .text-emerald-400');
             if(headerStats.length > 0) {
                 headerStats.forEach(el => {
-                    // Update the Promoted Setups count in the header to 1
-                    el.innerText = '1';
+                    el.innerText = currentRun.promoted.toString();
                 });
             }
         }
     
-        // Initialize the UI correctly
         window.addEventListener('DOMContentLoaded', () => {
-            updateNextAction();
+            initData();
         });
         
         switchTab('evolution');
