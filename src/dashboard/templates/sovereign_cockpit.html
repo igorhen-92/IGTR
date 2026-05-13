@@ -304,10 +304,10 @@
             <p class="text-slate-400 text-sm mb-6">Sinais operacionais gerados dinamicamente APENAS de setups promovidos.</p>
             
             <div id="indications-container" data-testid="indications-container" class="space-y-4">
-                <div class="glass-panel p-8 text-center rounded-lg border border-blue-900 bg-blue-900/10">
-                    <div class="text-blue-500 font-mono mb-2 font-bold">STATUS: INDICATION_ENGINE_READY</div>
-                    <div class="text-emerald-400 font-mono text-xs mb-4">AWAITING_MANUAL_TRIGGER</div>
-                    <p class="text-sm text-slate-400 mb-6">O motor detectou a presença de 1 setup promovido (ITUB4). A esteira operacional está desbloqueada e aguardando comando do administrador.</p>
+                <div class="glass-panel p-8 text-center rounded-lg border border-blue-900 bg-blue-900/10" id="top3-panel">
+                    <div class="text-blue-500 font-mono mb-2 font-bold" id="top3-status">STATUS: INDICATION_ENGINE_READY</div>
+                    <div class="text-emerald-400 font-mono text-xs mb-4" id="top3-substatus">AWAITING_MANUAL_TRIGGER</div>
+                    <p class="text-sm text-slate-400 mb-6" id="top3-desc">O motor detectou a presença de 1 setup promovido. A esteira operacional está desbloqueada e aguardando comando do administrador.</p>
                     <button class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition">
                         ▶️ TRIGGER TOP 3 GENERATION
                     </button>
@@ -373,7 +373,7 @@
         function renderFunnel() {
             const data = [
                 { label: 'Variantes Exploradas e Refinadas (Base)', val: 680, pct: 100, color: 'blue' },
-                { label: 'Sobrevivente Phase 3 (OOS Sólido, ITUB4)', val: 1, pct: 0.1, color: 'yellow' },
+                { label: 'Sobrevivente Phase 3 (OOS Sólido)', val: 1, pct: 0.1, color: 'yellow' },
                 { label: 'Em Julgamento (Tribunal Fase 4)', val: 0, pct: 0, color: 'orange' },
                 { label: 'Setups Promovidos Oficiais', val: currentRun.promoted, pct: currentRun.promoted * 100, color: 'emerald' },
             ];
@@ -399,14 +399,14 @@
         function loadAIMocks() {
             document.getElementById('ai-jobs-list').innerHTML = `
                 <button class="w-full text-left p-2 rounded hover:bg-slate-800 border-l-2 border-blue-500 bg-slate-800/50 text-sm">
-                    ITUB4 / Final Audit <br><span class="text-xs text-slate-500">Run: phase_4_review</span>
+                    Final Audit <br><span class="text-xs text-slate-500">Run: phase_4_review</span>
                 </button>
             `;
             document.getElementById('ai-empty-state').classList.add('hidden');
             document.getElementById('ai-visual-dossier').classList.remove('hidden');
             
-            document.getElementById('ai-forcas').innerHTML = '<li>Robustez WFA sólida.</li><li>Lucro resiliente a Slippage e Spread realista de ITUB4.</li>';
-            document.getElementById('ai-fraquezas').innerHTML = '<li>P&L Anual Líquido de R$ 38.500 (NEAR MISS, marginalmente abaixo dos 40k exigidos).</li>';
+            document.getElementById('ai-forcas').innerHTML = '<li>Robustez WFA sólida.</li><li>Lucro resiliente a Slippage e Spread realista.</li>';
+            document.getElementById('ai-fraquezas').innerHTML = '<li>P&L Anual Líquido de NEAR MISS, marginalmente abaixo dos exigidos.</li>';
             document.getElementById('ai-ineficiencias').innerText = 'Necessária chancela do Owner para perdoar o P&L em virtude do Sharpe excepcional.';
             document.getElementById('ai-mutacao-param').innerText = 'N/A';
             document.getElementById('ai-mutacao-valor').innerText = 'N/A';
@@ -599,8 +599,8 @@
             const actionDesc = document.querySelector('.glass-panel h3.text-blue-400 ~ p');
             if(actionDiv) {
                 if(currentRun.promoted > 0) {
-                    actionDiv.innerText = "Liberação Top 3";
-                    actionDesc.innerText = `O Candidato ITUB4 foi formalmente promovido. O Indication Engine agora pode ser engatilhado.`;
+                    actionDiv.innerText = "Rodar Indication Engine";
+                    actionDesc.innerText = `Um setup foi formalmente promovido. O Indication Engine agora pode ser engatilhado.`;
                 } else if(currentRun.candidates > 0) {
                     actionDiv.innerText = "Julgamento Fase 4";
                     actionDesc.innerText = `Um candidato aguarda revisão humana obrigatória. Assine e justifique o NEAR MISS.`;

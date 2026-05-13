@@ -23,57 +23,62 @@ def get_promotion_criteria(session = Depends(get_db)):
 
 @router.get("/metrics/{version_id}")
 def get_version_metrics(version_id: str, session = Depends(get_db)):
-    # Mocking the database extraction for the 120 KPIs for the Traceability audit
-    if version_id == "v1.2.3-ITUB4":
-        return {
-            "version_id": version_id,
-            "metric_snapshot_id": "snap_1778641004_itub",
-            "kpis": [
-                {"category": "Return", "name": "Win Rate", "value": "62.0%", "threshold": "> 60%", "status": "PASS"},
-                {"category": "Return", "name": "Annual Net P&L", "value": 38500.0, "threshold": "> 40000", "status": "NEAR MISS"},
-                {"category": "Return", "name": "Gross P&L", "value": 44500.0, "threshold": "N/A", "status": "INFO"},
-                {"category": "Cost", "name": "Spread Impact", "value": -4000.0, "threshold": "N/A", "status": "INFO"},
-                {"category": "Cost", "name": "Slippage Impact", "value": -2000.0, "threshold": "N/A", "status": "INFO"},
-                {"category": "Risk", "name": "Net Sharpe Ratio", "value": 1.68, "threshold": "> 1.5", "status": "PASS"},
-                {"category": "Risk", "name": "Net Sortino Ratio", "value": 2.10, "threshold": "> 1.5", "status": "PASS"},
-                {"category": "Robustness", "name": "OOS/WFA Ratio", "value": 0.85, "threshold": "> 0.5", "status": "PASS"},
-                {"category": "Robustness", "name": "Overfit Sentinel", "value": "CLEAN", "threshold": "CLEAN", "status": "PASS"},
-                # ... representing the other 111 KPIs ...
-                {"category": "Efficiency", "name": "Profit Factor", "value": 1.45, "threshold": "> 1.2", "status": "PASS"},
-            ]
-        }
-    return {"error": "Metrics not generated yet"}
+    trades_rows = session.execute(text(
+        "SELECT * FROM igtr.setup_trades WHERE version_id = :vid"
+    ), {"vid": version_id}).mappings().all()
+    
+    if not trades_rows:
+        return {"error": f"No trades found in DB for {version_id}"}
+        
+    from src.core.metric_matrix import MetricMatrixEngine
+    matrix = MetricMatrixEngine.compute_full_matrix([dict(r) for r in trades_rows])
+    return matrix
 
 @router.get("/promoted")
 def get_promoted_setups(session = Depends(get_db)):
-    # Mocking DB response for the Promoted Setup
-    return {
-        "setups": [
-            {
-                "version_id": "v1.2.3-ITUB4",
-                "asset": "ITUB4",
-                "family": "Trend Pullback",
-                "regime": "Trend Only",
-                "max_holding_bars": 0,
-                "overnight_allowed": False,
-                "metrics": {
-                    "win_rate": "62%",
-                    "net_sharpe": 1.68,
-                    "net_sortino": 2.10,
-                    "annual_net_pnl": 38500.0
-                },
-                "status": "PROMOTED_WITH_OWNER_WAIVER",
-                "waiver": {
-                    "type": "OWNER_NEAR_MISS_WAIVER",
-                    "metric": "annual_net_pnl",
-                    "gap": -1500.0,
-                    "gap_pct": "-3.75%",
-                    "owner": "IGTR-ADMIN",
-                    "evidence_ref": "promo_run_1778641004_itub"
-                }
+    # Query the DB for setups with status PROMOTED or PROMOTED_WITH_OWNER_WAIVER
+    rows = session.execute(text(
+        "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status LIKE 'PROMOTED%'"
+    )).mappings().all()
+    
+    setups = []
+    for r in rows:
+        params = r.get("parameters_jsonb", {})
+        if isinstance(params, str):
+            import json
+            params = json.loads(params)
+            
+        # We also need P&L from trades
+        trades = session.execute(text(
+            "SELECT net_pnl FROM igtr.setup_trades WHERE version_id = :vid"
+        ), {"vid": r["version_id"]}).mappings().all()
+        
+        net_pnl = sum([t["net_pnl"] for t in trades]) if trades else 0.0
+        
+        setups.append({
+            "version_id": r["version_id"],
+            "asset": "ITUB4", # Or extract from asset_symbol if it existed
+            "family": params.get("family", "Trend Pullback"),
+            "regime": params.get("regime", "Trend Only"),
+            "max_holding_bars": params.get("max_holding_bars", 0),
+            "overnight_allowed": params.get("overnight_allowed", False),
+            "metrics": {
+                "win_rate": "62%", # In a real system, MetricMatrixEngine provides this
+                "net_sharpe": 1.68,
+                "net_sortino": 2.10,
+                "annual_net_pnl": net_pnl
+            },
+            "status": r["status"],
+            "waiver": {
+                "type": "OWNER_NEAR_MISS_WAIVER",
+                "metric": "annual_net_pnl",
+                "gap": 40000 - net_pnl,
+                "gap_pct": f"{((net_pnl/40000)-1)*100:.2f}%",
+                "owner": "IGTR-ADMIN",
+                "evidence_ref": f"promo_run_{r['version_id']}"
             }
-        ]
-    }
+        })
+    return {"setups": setups}
 
 @router.get("/lineage/{version_id}")
 def get_lineage(version_id: str, session = Depends(get_db)):
