@@ -38,7 +38,7 @@ def get_version_metrics(version_id: str, session = Depends(get_db)):
 def get_promoted_setups(session = Depends(get_db)):
     # Query the DB for setups with status PROMOTED or PROMOTED_WITH_OWNER_WAIVER
     rows = session.execute(text(
-        "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status LIKE 'PROMOTED%'"
+        "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status::text LIKE 'PROMOTED%'"
     )).mappings().all()
     
     setups = []

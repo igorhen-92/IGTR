@@ -63,25 +63,23 @@ class IGTRQuantIntegrityAgent:
         return metrics
 
     @staticmethod
-    def evaluate_for_promotion(metrics: dict, session=None, instance_id=None, proposed_delta=None) -> str:
+    def evaluate_discovery_gate(metrics: dict, session=None, instance_id=None, proposed_delta=None) -> str:
         """
-        [P9 STATISTICAL REALITY FILTERS] & [WAVE 2 META-LEARNING]
-        Leaderboard Governance: Define se a variante pode subir no Leaderboard.
-        Robustness First: Penaliza estratégias com Sharpe gigante mas DD alto ou baixo Winrate.
-        Registra falhas na AIMetaMemory.
+        [DISCOVERY GATE] Minimum thresholds for continued exploration.
+        Uses hardcoded minimums. NOT the Owner promotion criteria.
+        Returns status string for state machine.
         """
         wr = metrics.get("winrate", 0)
         sharpe = metrics.get("sharpe", 0)
-        dd = metrics.get("max_drawdown", 1.0) # Assume 1.0 (100%) if not provided
+        dd = metrics.get("max_drawdown", 1.0)
         
-        status = "CANDIDATE_FOR_REVIEW"
+        status = "DISCOVERY_PASSED"
         reason = ""
 
-        if dd > 0.4:
-            status = "ROBUSTNESS_REJECTED" # Drawdown inaceitável
+        if dd > 0.50:
+            status = "ROBUSTNESS_REJECTED"
             reason = f"Unacceptable Drawdown {dd}"
         else:
-            # [WAVE 2 P2] Temporal Validation (OOS)
             decay = metrics.get("decay_classification", "UNKNOWN")
             temporal_score = metrics.get("temporal_score", 0.0)
             
@@ -91,24 +89,22 @@ class IGTRQuantIntegrityAgent:
             elif sharpe > 3.0 and decay == "UNKNOWN":
                 status = "OVERFIT_RISK"
                 reason = f"Sharpe {sharpe} suspiciously high, without OOS proof"
-            elif wr < 0.45 or temporal_score < 0.5:
+            elif wr < 0.40 or temporal_score < 0.3:
                 status = "REJECTED"
                 reason = f"Poor metrics: WR {wr}, Temporal Score {temporal_score}"
             
-            # [WAVE 2 P3] Portfolio Governance (Synthetic Concentration)
             is_redundant = metrics.get("is_redundant", False)
             if is_redundant and status not in ["REJECTED", "ROBUSTNESS_REJECTED", "OVERFIT_RISK"]:
                 status = "SYSTEMIC_RISK"
                 reason = f"Synthetic Concentration: Overlap > 0.70 with setup {metrics.get('correlated_with')}"
 
-            # [WAVE 2 P4] Dead Zone Block (Early Exit)
             is_dead_zone = metrics.get("is_dead_zone", False)
             if is_dead_zone:
                 status = "TOXIC_REGION"
                 reason = f"Blocked by Dead Zone: {metrics.get('matched_signature')} ({metrics.get('dead_zone_reason')})"
                 
-            # [WAVE 2 P4] Scientific Leaderboard Score
-            if status == "CANDIDATE_FOR_REVIEW":
+            # Scientific Leaderboard Score
+            if status == "DISCOVERY_PASSED":
                 import math
                 is_sharpe = metrics.get("in_sample_sharpe", sharpe)
                 oos_sharpe = metrics.get("out_of_sample_sharpe", sharpe)
@@ -122,7 +118,7 @@ class IGTRQuantIntegrityAgent:
                 
                 metrics["scientific_score"] = round(portfolio_contribution * cost_penalty, 4)
 
-        # [WAVE 2 META-LEARNING]
+        # Meta-Learning
         if session and instance_id and proposed_delta and status in ["ROBUSTNESS_REJECTED", "REJECTED", "OVERFIT_RISK", "SYSTEMIC_RISK", "TOXIC_REGION"]:
             try:
                 from src.models.wave2 import AIMetaMemory
@@ -133,21 +129,131 @@ class IGTRQuantIntegrityAgent:
                     failure_reason=reason
                 )
                 session.add(mem)
-            except Exception as e:
-                pass # Fail softly on meta-learning
+            except Exception:
+                pass
 
         return status
+
+    @staticmethod
+    def evaluate_for_promotion(metrics: dict, session=None, instance_id=None, proposed_delta=None) -> str:
+        """Backward-compatible alias for discovery gate."""
+        return IGTRQuantIntegrityAgent.evaluate_discovery_gate(metrics, session, instance_id, proposed_delta)
+
+    @staticmethod
+    def evaluate_promotion_gate(session, version_id: str, metrics: dict, capital_base: float = 15000.0) -> dict:
+        """
+        [PROMOTION GATE] Evaluates version against Owner criteria from DB.
+        Returns dict with verdict, passing_criteria, failing_criteria.
+        Reads thresholds from igtr.promotion_criteria (not hardcoded).
+        """
+        from sqlalchemy import text
+        import uuid
+        
+        # Load active promotion criteria from DB
+        row = session.execute(text(
+            "SELECT * FROM igtr.promotion_criteria WHERE gate_type = 'PROMOTION' AND is_active = true ORDER BY created_at DESC LIMIT 1"
+        )).mappings().first()
+        
+        if not row:
+            return {"verdict": "NO_CRITERIA", "passing_criteria": [], "failing_criteria": ["No active promotion criteria found"]}
+        
+        passing = []
+        failing = []
+        
+        # Evaluate each criterion
+        wr = metrics.get("winrate", 0)
+        if wr >= row["min_winrate"]:
+            passing.append(f"winrate {wr:.2f} >= {row['min_winrate']}")
+        else:
+            failing.append(f"winrate {wr:.2f} < {row['min_winrate']}")
+        
+        sharpe = metrics.get("sharpe", 0)
+        if sharpe >= row["min_sharpe"]:
+            passing.append(f"sharpe {sharpe:.2f} >= {row['min_sharpe']}")
+        else:
+            failing.append(f"sharpe {sharpe:.2f} < {row['min_sharpe']}")
+        
+        sortino = metrics.get("sortino", 0)
+        if sortino >= row["min_sortino"]:
+            passing.append(f"sortino {sortino:.2f} >= {row['min_sortino']}")
+        else:
+            failing.append(f"sortino {sortino:.2f} < {row['min_sortino']}")
+        
+        pf = metrics.get("profit_factor", 0)
+        if pf >= row["min_profit_factor"]:
+            passing.append(f"profit_factor {pf:.2f} >= {row['min_profit_factor']}")
+        else:
+            failing.append(f"profit_factor {pf:.2f} < {row['min_profit_factor']}")
+        
+        dd = metrics.get("max_drawdown", 1.0)
+        if dd <= row["max_drawdown_pct"]:
+            passing.append(f"max_dd {dd:.2f} <= {row['max_drawdown_pct']}")
+        else:
+            failing.append(f"max_dd {dd:.2f} > {row['max_drawdown_pct']}")
+        
+        sample = metrics.get("trade_list_len", 0)
+        if sample >= row["min_sample_size"]:
+            passing.append(f"sample {sample} >= {row['min_sample_size']}")
+        else:
+            failing.append(f"sample {sample} < {row['min_sample_size']}")
+        
+        # PnL annual calculation (capital compounding: base * pnl_pct)
+        total_pnl = metrics.get("total_pnl", 0)
+        bt_days = metrics.get("backtest_days", 365)
+        annual_pnl = (total_pnl / max(bt_days, 1)) * 252  # Annualize trading days
+        if annual_pnl >= row["min_pnl_annual_brl"]:
+            passing.append(f"pnl_annual R${annual_pnl:,.0f} >= R${row['min_pnl_annual_brl']:,.0f}")
+        else:
+            failing.append(f"pnl_annual R${annual_pnl:,.0f} < R${row['min_pnl_annual_brl']:,.0f}")
+        
+        # OOS degradation
+        if row["require_wfa"]:
+            oos_deg = metrics.get("oos_degradation_ratio", 0)
+            if oos_deg >= row["min_oos_degradation_ratio"]:
+                passing.append(f"oos_deg {oos_deg:.2f} >= {row['min_oos_degradation_ratio']}")
+            else:
+                failing.append(f"oos_deg {oos_deg:.2f} < {row['min_oos_degradation_ratio']}")
+        
+        # Cluster risk
+        if row["require_no_freeze"]:
+            from src.core.wave3_risk import InstitutionalRiskEngine
+            if InstitutionalRiskEngine.is_frozen(session):
+                failing.append("OPERATIONAL_FREEZE active")
+            else:
+                passing.append("No freeze active")
+        
+        verdict = "PROMOTED" if len(failing) == 0 else "REJECTED"
+        
+        # Persist evaluation
+        eval_id = str(uuid.uuid4())
+        session.execute(text("""
+            INSERT INTO igtr.promotion_evaluations (evaluation_id, version_id, criteria_id, verdict, evaluated_metrics, failing_criteria, passing_criteria)
+            VALUES (:eid, :vid, :cid, :verdict, :metrics, :fail, :pass_c)
+        """), {
+            "eid": eval_id, "vid": version_id, "cid": row["criteria_id"],
+            "verdict": verdict,
+            "metrics": str(metrics), "fail": str(failing), "pass_c": str(passing)
+        })
+        
+        return {"verdict": verdict, "passing_criteria": passing, "failing_criteria": failing, "evaluation_id": eval_id}
 
 class IGTRAIAgent:
     """Consome a API da OpenAI (Live LLM) com rígida Token/Prompt Governance."""
     
     @staticmethod
-    def generate_mutation_hypothesis(session, instance_id: str, current_metrics: dict) -> dict:
+    def generate_mutation_hypothesis(session, instance_id: str, current_metrics: dict, 
+                                     version_id: str = None, task: str = "EXPLORE") -> dict:
+        """
+        [V2 SOVEREIGN] Generates mutation hypothesis using full Research Packet.
+        Uses AIResearchPacketBuilder for 22-field context.
+        Validates response against AIResearchDecision schema.
+        """
         import os
         import json
         import hashlib
         import openai
-        from src.models.wave1 import SetupParameterBound, SetupLLMInferenceLog
+        from src.models.wave1 import SetupLLMInferenceLog
+        from src.core.ai_research_packet import AIResearchPacketBuilder
         import time
 
         api_key = os.getenv("OPENAI_API_KEY")
@@ -157,43 +263,60 @@ class IGTRAIAgent:
         client = openai.OpenAI(api_key=api_key)
         model_name = 'gpt-4o-mini'
 
-        # 1. Recuperar Bounds para compor o Prompt Determinístico
-        bounds = session.query(SetupParameterBound).filter_by(instance_id=instance_id, is_active=True).all()
-        bounds_info = {
-            b.parameter_name: {"min": b.min_value, "max": b.max_value, "step": b.step_size}
-            for b in bounds
-        }
+        # 1. Build Research Packet (22 fields)
+        if version_id:
+            packet = AIResearchPacketBuilder.build_packet(session, version_id, instance_id, current_metrics, task)
+        else:
+            # Fallback: minimal packet
+            from src.models.wave1 import SetupParameterBound
+            bounds = session.query(SetupParameterBound).filter_by(instance_id=instance_id, is_active=True).all()
+            packet = {
+                "primary_metrics": current_metrics,
+                "parameter_context": {
+                    "bounds": {b.parameter_name: {"min": b.min_value, "max": b.max_value, "step": b.step_size} for b in bounds}
+                },
+                "requested_task": task,
+                "constraints": {"bounds": {b.parameter_name: {"min": b.min_value, "max": b.max_value, "step": b.step_size} for b in bounds}}
+            }
 
         # 2. Prompt Versioning & Hash
-        prompt_version = "v1.0.P7"
-        system_prompt = (
-            "You are an expert Quantitative Trading AI (IGTR Pipeline). "
-            "Your task is to analyze current strategy metrics and propose NEW parameter values. "
-            "You MUST propose values strictly within the given BOUNDS and STEP sizes. "
-            "You MUST output raw JSON without markdown formatting. "
-            'Expected JSON schema: {"rationale": "Why you chose these values", "proposed_delta": {"fast_sma": float, "slow_sma": float}}'
-        )
-        user_prompt = f"Current Metrics: {json.dumps(current_metrics)}\nAllowed Bounds: {json.dumps(bounds_info)}"
+        prompt_version = AIResearchPacketBuilder.PROMPT_VERSION
+        system_prompt = AIResearchPacketBuilder.SYSTEM_PROMPT
+        user_prompt = AIResearchPacketBuilder.build_user_prompt(packet)
         
         system_hash = hashlib.sha256(system_prompt.encode()).hexdigest()
         user_hash = hashlib.sha256(user_prompt.encode()).hexdigest()
 
-        # 3. Executar Inferência Viva
+        # 3. Execute LLM Inference
         start_time = time.time()
         max_retries = 3
         
         for attempt in range(max_retries):
             try:
-                # Use a dummy JSON if the key is dummy
                 if "dummy" in api_key:
-                    # SIMULATION MODE for Dummy Key
                     import random
                     latency = 500
-                    tokens_in = 150
-                    tokens_out = 40
-                    proposed_fast = float(random.randint(5, 25))
-                    proposed_slow = float(random.randint(30, 100))
-                    raw_text = json.dumps({"rationale": "Simulated output due to dummy key", "proposed_delta": {"fast_sma": proposed_fast, "slow_sma": proposed_slow}})
+                    tokens_in = 800
+                    tokens_out = 200
+                    bounds_ctx = packet.get("parameter_context", {}).get("bounds", {})
+                    proposed = {}
+                    for param, b in bounds_ctx.items():
+                        proposed[param] = float(random.randint(int(b.get("min", 5)), int(b.get("max", 50))))
+                    raw_text = json.dumps({
+                        "decision": "MUTATE",
+                        "diagnosis": "Simulated: metrics show room for improvement in winrate",
+                        "strengths": ["Positive PnL"],
+                        "failure_causes": ["Low winrate"],
+                        "inefficiencies": ["Stop placement too tight"],
+                        "proposed_mutation": proposed,
+                        "expected_improvement": "Winrate +5%",
+                        "target_metric": "winrate",
+                        "target_regime": "ALL",
+                        "discard_criteria": None,
+                        "do_not_repeat": [],
+                        "confidence": 0.65,
+                        "evidence_required": ["backtest", "oos_validation"]
+                    })
                 else:
                     response = client.chat.completions.create(
                         model=model_name,
@@ -203,7 +326,7 @@ class IGTRAIAgent:
                         ],
                         response_format={"type": "json_object"},
                         temperature=0.4,
-                        max_tokens=200
+                        max_tokens=500
                     )
                     latency = int((time.time() - start_time) * 1000)
                     raw_text = response.choices[0].message.content
@@ -216,8 +339,24 @@ class IGTRAIAgent:
                     parsed_json = json.loads(raw_text)
                 except json.JSONDecodeError:
                     raise ValueError(f"LLM did not return valid JSON: {raw_text}")
-                    
-                # 4. Token Accounting Log
+                
+                # 4. Validate against AIResearchDecision schema
+                from src.core.sovereign_contracts import AIResearchDecision
+                try:
+                    validated = AIResearchDecision(**parsed_json)
+                    # Extract proposed_delta for backward compatibility
+                    if validated.proposed_mutation:
+                        parsed_json["proposed_delta"] = validated.proposed_mutation
+                        parsed_json["rationale"] = validated.diagnosis
+                except Exception as validation_err:
+                    # Log but don't block — AI output may be partially valid
+                    logger.warning(f"[AI] Response validation warning: {validation_err}")
+                    if "proposed_mutation" in parsed_json:
+                        parsed_json["proposed_delta"] = parsed_json["proposed_mutation"]
+                    if "diagnosis" in parsed_json:
+                        parsed_json["rationale"] = parsed_json["diagnosis"]
+
+                # 5. Token Accounting Log
                 log = SetupLLMInferenceLog(
                     model_name=model_name,
                     prompt_version=prompt_version,
@@ -226,7 +365,7 @@ class IGTRAIAgent:
                     payload_hash=payload_hash,
                     token_input=tokens_in,
                     token_output=tokens_out,
-                    estimated_cost=(tokens_in * 0.00000015) + (tokens_out * 0.0000006), # Approx 4o-mini cost
+                    estimated_cost=(tokens_in * 0.00000015) + (tokens_out * 0.0000006),
                     latency_ms=latency,
                     status="COMPLETED",
                     retry_count=attempt
@@ -238,7 +377,6 @@ class IGTRAIAgent:
 
             except Exception as e:
                 if attempt == max_retries - 1:
-                    # Final Fail
                     log = SetupLLMInferenceLog(
                         model_name=model_name,
                         prompt_version=prompt_version,
