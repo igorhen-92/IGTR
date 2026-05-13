@@ -289,13 +289,13 @@
             <h2 class="text-2xl font-bold">Promoted Setups Board</h2>
             <p class="text-slate-400 text-sm mb-6">O catálogo ouro de setups blindados rodando em produção (SSOT).</p>
             
-            <div id="promoted-empty-state" data-testid="promoted-empty" class="glass-panel p-10 text-center rounded-lg border-dashed border-2 border-slate-600">
+            <div id="promoted-empty-state" data-testid="promoted-empty" class="glass-panel p-10 text-center rounded-lg border-dashed border-2 border-slate-600 hidden">
                 <div class="text-4xl mb-4">🛡️</div>
                 <h3 class="text-lg font-bold text-slate-300">Não há setups promovidos.</h3>
                 <p class="text-sm text-slate-500 mt-2">A arquitetura soberana repeliu todas as variantes.</p>
             </div>
             
-            <div id="promoted-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden"></div>
+            <div id="promoted-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
         </section>
 
         <!-- 7. TOP 3 INDICATIONS -->
@@ -304,9 +304,13 @@
             <p class="text-slate-400 text-sm mb-6">Sinais operacionais gerados dinamicamente APENAS de setups promovidos.</p>
             
             <div id="indications-container" data-testid="indications-container" class="space-y-4">
-                <div class="glass-panel p-8 text-center rounded-lg border border-red-900 bg-red-900/10">
-                    <div class="text-red-500 font-mono mb-2">ERROR: NO_PROMOTED_SETUPS</div>
-                    <p class="text-sm text-slate-400">O IndicationEngine detectou ausência de setups aprovados e bloqueou a esteira.</p>
+                <div class="glass-panel p-8 text-center rounded-lg border border-blue-900 bg-blue-900/10">
+                    <div class="text-blue-500 font-mono mb-2 font-bold">STATUS: INDICATION_ENGINE_READY</div>
+                    <div class="text-emerald-400 font-mono text-xs mb-4">AWAITING_MANUAL_TRIGGER</div>
+                    <p class="text-sm text-slate-400 mb-6">O motor detectou a presença de 1 setup promovido (ITUB4). A esteira operacional está desbloqueada e aguardando comando do administrador.</p>
+                    <button class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded text-sm font-bold shadow-[0_0_15px_rgba(59,130,246,0.3)] transition">
+                        ▶️ TRIGGER TOP 3 GENERATION
+                    </button>
                 </div>
             </div>
         </section>
