@@ -31,18 +31,27 @@ def get_version_metrics(version_id: str, session = Depends(get_db)):
         from fastapi import HTTPException
         raise HTTPException(status_code=422, detail=f"BLOCKED_MISSING_TRADE_LINEAGE: No trades found in DB for {version_id}")
         
+    snapshot_row = session.execute(text(
+        "SELECT * FROM igtr.metric_snapshots WHERE setup_version_id = :vid ORDER BY calculated_at DESC LIMIT 1"
+    ), {"vid": version_id}).mappings().fetchone()
+    
+    if not snapshot_row:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=422, detail=f"BLOCKED_MISSING_METRIC_SNAPSHOT: No metric snapshot found in DB for {version_id}")
+
     from src.core.metric_matrix import MetricMatrixEngine
     matrix = MetricMatrixEngine.compute_full_matrix([dict(r) for r in trades_rows])
     return matrix
 
 @router.get("/promoted")
 def get_promoted_setups(session = Depends(get_db)):
-    # Query the DB for setups with status PROMOTED, PROMOTED_WITH_OWNER_WAIVER, or PROMOTION_QUARANTINED
     rows = session.execute(text(
         "SELECT version_id, parameters_jsonb, status FROM igtr.setup_versions WHERE status::text LIKE 'PROMOTED%' OR status::text = 'PROMOTION_QUARANTINED'"
     )).mappings().all()
     
     setups = []
+    quarantined = []
+    
     for r in rows:
         params = r.get("parameters_jsonb", {})
         if isinstance(params, str):
@@ -61,11 +70,15 @@ def get_promoted_setups(session = Depends(get_db)):
                 "SELECT * FROM igtr.metric_snapshots WHERE setup_version_id = :vid ORDER BY calculated_at DESC LIMIT 1"
             ), {"vid": r["version_id"]}).mappings().fetchone()
         except Exception:
-            pass # Table might not exist yet during migration
+            pass
             
         if trade_count == 0 or not snapshot_row:
-            status = "PROMOTION_QUARANTINED"
+            # P0: Exterminar fallbacks. Nunca retornar dados fake.
             blocking_reason = "BLOCKED_MISSING_TRADE_LINEAGE" if trade_count == 0 else "BLOCKED_MISSING_METRIC_SNAPSHOT"
+            
+            # Se for estritamente uma chamada para um único setup ou dashboard exigir bloqueio duro:
+            # Em vez de derrubar todo o dashboard com 422, colocamos o setup na lista de quarentena
+            # com todas as métricas zeradas, sinalizando o bloqueio na interface.
             setups.append({
                 "version_id": r["version_id"],
                 "asset": params.get("asset", "UNKNOWN"),
@@ -73,12 +86,17 @@ def get_promoted_setups(session = Depends(get_db)):
                 "regime": params.get("regime", "UNKNOWN"),
                 "max_holding_bars": params.get("max_holding_bars", 0),
                 "overnight_allowed": params.get("overnight_allowed", False),
-                "metrics": {},
-                "status": status,
-                "blocking_reason": blocking_reason,
-                "waiver": None
+                "metrics": {
+                    "win_rate": 0,
+                    "net_sharpe": 0,
+                    "net_sortino": 0,
+                    "annual_net_pnl": 0
+                },
+                "status": "PROMOTION_QUARANTINED",
+                "waiver": blocking_reason
             })
         else:
+            # Valid setup
             setups.append({
                 "version_id": r["version_id"],
                 "asset": params.get("asset", "UNKNOWN"),
@@ -93,8 +111,9 @@ def get_promoted_setups(session = Depends(get_db)):
                     "annual_net_pnl": snapshot_row.get("annual_net_pnl", 0)
                 },
                 "status": r["status"],
-                "waiver": None # Must be fetched from DB
+                "waiver": None
             })
+            
     return {"setups": setups}
 
 @router.get("/lineage/{version_id}")
@@ -130,8 +149,11 @@ async def start_sovereign_evolution(req: Request, session = Depends(get_db)):
         return JSONResponse(status_code=403, content={"error": "Platform is FROZEN"})
         
     payload = await req.json()
-    product_code = payload.get("product", "VAL_TEST")
-    assets = payload.get("assets", ["PETR4.SA", "VALE3.SA", "ITUB4.SA"])
+    product_code = payload.get("product")
+    assets = payload.get("assets", [])
+    
+    if not assets:
+        return JSONResponse(status_code=400, content={"error": "Nenhum ativo informado para evolucao."})
     
     # Get a valid instance_id and real product_id
     inst_row = session.execute(text("SELECT i.instance_id, t.product_id FROM igtr.setup_instances i JOIN igtr.setup_types t ON i.type_id = t.type_id LIMIT 1")).mappings().fetchone()

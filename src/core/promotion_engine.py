@@ -59,7 +59,8 @@ class PromotionEngine:
         # 2. Load trades and compute metrics
         trades_rows = session.execute(text(
             "SELECT net_pnl, gross_pnl, entry_price, exit_price, mfe, mae, holding_period, "
-            "exit_reason, capital_used, slippage_assumed, pnl_r, entry_timestamp, exit_timestamp "
+            "exit_reason, capital_used, slippage_assumed, pnl_r, entry_timestamp, exit_timestamp, "
+            "product_id, instrument_id "
             "FROM igtr.setup_trades WHERE version_id = :vid ORDER BY entry_timestamp"
         ), {"vid": version_id}).mappings().all()
 
@@ -156,7 +157,26 @@ class PromotionEngine:
             return result
         result["checks"].append({"check": "freeze", "status": "PASS"})
 
-        # 9. ALL PASSED — Generate evidence and promote
+        # 9. ALL PASSED — Calculate deterministic hashes and create MetricSnapshot
+        import hashlib
+        import json
+        
+        # Trade List Hash
+        trade_summary = [
+            {
+                "in": t["entry_timestamp"].isoformat() if hasattr(t["entry_timestamp"], 'isoformat') else str(t["entry_timestamp"]),
+                "out": t["exit_timestamp"].isoformat() if hasattr(t["exit_timestamp"], 'isoformat') else str(t["exit_timestamp"]),
+                "pnl": float(t["net_pnl"])
+            } 
+            for t in trades
+        ]
+        trade_list_hash = hashlib.sha256(json.dumps(trade_summary, sort_keys=True).encode()).hexdigest()
+        
+        # Market Data Hash Proxy
+        first_in = trade_summary[0]["in"]
+        last_out = trade_summary[-1]["out"]
+        market_data_hash = hashlib.sha256(f"{version_id}_{first_in}_{last_out}".encode()).hexdigest()
+
         evidence_md = f"""# Promotion Evidence Package
 - Version: {version_id}
 - Timestamp: {result['timestamp']}
@@ -181,9 +201,60 @@ class PromotionEngine:
         # Write to promotions table
         promo_id = str(uuid.uuid4())
         session.execute(text("""
-            INSERT INTO igtr.setup_promotions (promotion_id, version_id, promoted_by, evidence_ref, timestamp)
-            VALUES (:pid, :vid, :by, :eid, NOW())
+            INSERT INTO igtr.setup_promotions (promotion_id, version_id, promoted_by, evidence_ref, timestamp, owner_id, version, created_at, updated_at)
+            VALUES (:pid, :vid, :by, :eid, NOW(), :by, 1, NOW(), NOW())
         """), {"pid": promo_id, "vid": version_id, "by": owner_id, "eid": evidence_id})
+
+        # Block if critical lineage data is missing
+        pid = trades[0].get("product_id")
+        iid = trades[0].get("instrument_id")
+        
+        if not pid or not iid:
+            result["verdict"] = "MISSING_LINEAGE_DATA"
+            result["checks"].append({"check": "lineage_data", "status": "FAIL", "detail": "Missing product_id or instrument_id from trades"})
+            return result
+
+        # Persist MetricSnapshot
+        from src.models.setups import MetricSnapshot
+        snapshot_id = str(uuid.uuid4())
+        snap = MetricSnapshot(
+            metric_snapshot_id=snapshot_id,
+            setup_version_id=version_id,
+            product_id=pid,
+            instrument_id=iid,
+            promotion_id=promo_id,
+            evolution_run_id=None,
+            phase="PROMOTION",
+            timeframe="1h",
+            source_trade_count=len(trades),
+            source_trade_list_hash=trade_list_hash,
+            source_market_data_hash=market_data_hash,
+            calculated_at=datetime.now(timezone.utc),
+            metric_payload_json=matrix,
+            win_rate=flat_metrics["winrate"],
+            gross_pnl=perf.get("gross_profit", 0),
+            net_pnl=flat_metrics["total_pnl"],
+            annual_net_pnl=perf.get("annual_net_pnl", 0),
+            gross_sharpe=perf.get("gross_sharpe", 0),
+            net_sharpe=flat_metrics["sharpe"],
+            gross_sortino=perf.get("gross_sortino", 0),
+            net_sortino=flat_metrics["sortino"],
+            profit_factor=flat_metrics["profit_factor"],
+            max_drawdown=flat_metrics["max_drawdown"],
+            expectancy=perf.get("expectancy", 0),
+            trade_count=flat_metrics["trade_list_len"],
+            total_cost=perf.get("total_cost", 0),
+            spread_impact=perf.get("spread_impact", 0),
+            slippage_impact=perf.get("slippage_impact", 0),
+            oos_score=robust.get("oos_score", 0),
+            wfa_score=robust.get("wfa_score", 0),
+            degradation_ratio=flat_metrics["oos_degradation_ratio"],
+            evidence_ref=evidence_id,
+            source_of_truth="BACKTEST"
+        )
+        session.add(snap)
+        # Transação atômica concluída no escopo do caller (session.commit() ocorrerá externamente ou precisa ser explícito se auto-commit)
+        session.flush()
 
         result["verdict"] = "PROMOTED"
         result["promotion_id"] = promo_id

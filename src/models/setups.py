@@ -286,3 +286,57 @@ class EvolutionPromotion(Base, TimestampMixin):
     promoted_to_setup_id: Mapped[Optional[int]] = mapped_column(Integer)
     promotion_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
     promoted_by: Mapped[str] = mapped_column(String(100))
+
+class MetricSnapshot(Base, TimestampMixin):
+    """
+    Fonte institucional de verdade para as métricas do dashboard e Indication Engine.
+    Sem este registro, nenhuma promoção é operacional.
+    """
+    __tablename__ = "metric_snapshots"
+    __table_args__ = {"schema": "igtr", "extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    metric_snapshot_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    setup_version_id: Mapped[str] = mapped_column(String(36), index=True) # Will map to setup_versions.version_id, keeping as String(36) for UUID
+    product_id: Mapped[Optional[str]] = mapped_column(String(36), index=True)
+    instrument_id: Mapped[Optional[int]] = mapped_column(Integer, index=True)
+    promotion_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    
+    evolution_run_id: Mapped[Optional[str]] = mapped_column(String(100))
+    phase: Mapped[str] = mapped_column(String(50), index=True)
+    timeframe: Mapped[str] = mapped_column(String(20))
+    
+    source_trade_count: Mapped[int] = mapped_column(Integer)
+    source_trade_list_hash: Mapped[str] = mapped_column(String(128))
+    source_market_data_hash: Mapped[str] = mapped_column(String(128))
+    market_data_snapshot_id: Mapped[Optional[str]] = mapped_column(String(128))
+    
+    calculated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    metric_payload_json: Mapped[dict] = mapped_column(JSON)
+    
+    win_rate: Mapped[Optional[float]] = mapped_column(Float)
+    gross_pnl: Mapped[Optional[float]] = mapped_column(Float)
+    net_pnl: Mapped[Optional[float]] = mapped_column(Float)
+    annual_net_pnl: Mapped[Optional[float]] = mapped_column(Float)
+    
+    gross_sharpe: Mapped[Optional[float]] = mapped_column(Float)
+    net_sharpe: Mapped[Optional[float]] = mapped_column(Float)
+    gross_sortino: Mapped[Optional[float]] = mapped_column(Float)
+    net_sortino: Mapped[Optional[float]] = mapped_column(Float)
+    profit_factor: Mapped[Optional[float]] = mapped_column(Float)
+    max_drawdown: Mapped[Optional[float]] = mapped_column(Float)
+    expectancy: Mapped[Optional[float]] = mapped_column(Float)
+    trade_count: Mapped[Optional[int]] = mapped_column(Integer)
+    
+    total_cost: Mapped[Optional[float]] = mapped_column(Float)
+    spread_impact: Mapped[Optional[float]] = mapped_column(Float)
+    slippage_impact: Mapped[Optional[float]] = mapped_column(Float)
+    
+    oos_score: Mapped[Optional[float]] = mapped_column(Float)
+    wfa_score: Mapped[Optional[float]] = mapped_column(Float)
+    degradation_ratio: Mapped[Optional[float]] = mapped_column(Float)
+    
+    evidence_ref: Mapped[Optional[str]] = mapped_column(String(128))
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    source_of_truth: Mapped[str] = mapped_column(String(50), default="BACKTEST")

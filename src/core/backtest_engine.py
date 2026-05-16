@@ -52,14 +52,16 @@ class BacktestExecutionEngine:
         session = self.db.get_session()
         query = text("""
             SELECT b.time, b.open, b.high, b.low, b.close, b.volume
-            FROM market_bars b
-            JOIN instruments i ON b.instrument_id = i.id
+            FROM market.market_bars b
+            JOIN market.instruments i ON b.instrument_id = i.id
             WHERE i.ticker = :ticker AND b.timeframe = :tf
             ORDER BY b.time ASC
         """)
         try:
             result = session.execute(query, {"ticker": ticker, "tf": timeframe})
             df = pd.DataFrame(result.fetchall(), columns=["time", "open", "high", "low", "close", "volume"])
+            for col in ["open", "high", "low", "close", "volume"]:
+                df[col] = df[col].astype(float)
             return df
         finally:
             session.close()
