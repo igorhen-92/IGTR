@@ -185,7 +185,6 @@ class EvolutionWorker:
             try:
                 from src.services.ingestion.ingestion_manager import IngestionManager
                 from src.models.market import Instrument
-                from sqlalchemy import text
                 ing_manager = IngestionManager()
                 
                 with self.db_manager.get_session() as ds:
@@ -551,7 +550,7 @@ class EvolutionWorker:
             fail_reason_str = " | ".join(fail_reasons)
             
             # EVIDENCIA OBRIGATÓRIA (ITEM 1) - DECISIONS CSV
-            import os, csv
+            import csv
             evidence_dir = os.path.join("C:\\Projetos\\IGTR", "evidence")
             os.makedirs(evidence_dir, exist_ok=True)
             
