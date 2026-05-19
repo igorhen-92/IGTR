@@ -961,7 +961,7 @@ async def api_get_overfitting_data(setup_id: str):
 
 @app.get("/", response_class=HTMLResponse)
 async def read_spa(request: Request):
-    return templates.TemplateResponse(request=request, name="app_v7.html")
+    return templates.TemplateResponse(request=request, name="sovereign_cockpit.html")
 
 @app.get("/mobile", response_class=HTMLResponse)
 async def read_mobile(request: Request):
