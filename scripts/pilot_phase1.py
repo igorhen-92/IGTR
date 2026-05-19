@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from sqlalchemy import text, select
 
 sys.path.insert(0, os.path.abspath(os.path.dirname(os.path.dirname(__file__))))
-load_dotenv(r'C:\Projetos\Climb 2.0\Config\.env.prod')
+load_dotenv(r'C:\Projetos\IGTR\infra\Config\.env')
 
 from src.core.database_manager import SovereignDatabaseManager
 from src.core.promotion_engine import PromotionEngine
