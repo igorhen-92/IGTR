@@ -235,6 +235,21 @@ def audit_latency():
 def evolution_jobs():
     return []
 
+@router.get("/evolution/active_log")
+def evolution_active_log(session = Depends(get_db)):
+    try:
+        row = session.execute(text("SELECT id, status, current_phase, log_message FROM quant.evolution_jobs WHERE status IN ('PENDING', 'PROCESSING', 'RUNNING') ORDER BY id ASC LIMIT 1")).mappings().fetchone()
+        if row:
+            return {"job_id": row["id"], "status": row["status"], "phase": row["current_phase"], "log": row["log_message"] or "Aguardando worker..."}
+        
+        row_last = session.execute(text("SELECT id, status, current_phase, log_message FROM quant.evolution_jobs ORDER BY id DESC LIMIT 1")).mappings().fetchone()
+        if row_last and row_last["status"] == "COMPLETED":
+            return {"job_id": row_last["id"], "status": "COMPLETED", "phase": 4, "log": "Pipeline Evolutivo Concluído com Sucesso!"}
+            
+        return {"status": "IDLE", "log": "Nenhum job de evolução ativo."}
+    except Exception as e:
+        return {"status": "ERROR", "log": str(e)}
+
 @router.get("/evolution/jobs/{job_id}/matrix")
 def evolution_matrix(job_id: str):
     return {"backtest": [], "paper": [], "live": [], "rejected": []}

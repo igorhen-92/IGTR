@@ -366,8 +366,72 @@
             logs.scrollTop = logs.scrollHeight;
         }
     
+        let logInterval = null;
+
         async function startEvolution(isDryRun) {
-            logAction("Tribunal encerrado. Setup transferido para a carteira promovida.", "success");
+            logAction("Iniciando requisição de evolução...", "info");
+            try {
+                const res = await fetch(API_V2 + '/evolution/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        product: document.getElementById('evo-product').value,
+                        bias: 'TREND',
+                        min_promoted: 0
+                    })
+                });
+                const data = await res.json();
+                logAction(data.message, "success");
+            } catch(e) {
+                logAction("Falha ao contatar a API: " + e.message, "error");
+            }
+        }
+        
+        async function pollEvolutionLogs() {
+            try {
+                const res = await fetch(API_V2 + '/evolution/active_log');
+                const data = await res.json();
+                
+                if (data.log && data.log !== window._lastLog) {
+                    window._lastLog = data.log;
+                    logAction(`[${data.status || 'WORKER'}] ${data.log}`, data.status === 'ERROR' ? 'error' : 'info');
+                    
+                    if (data.phase) {
+                        updateTimelinePhase(data.phase);
+                    }
+                }
+            } catch(e) {
+                // Ignore network errors on polling to not spam
+            }
+        }
+        
+        function updateTimelinePhase(phaseNum) {
+            const phaseMap = {1: 'EXPLORE', 2: 'REFINE', 3: 'VALIDATE', 4: 'PROMOTE'};
+            const timelineContainer = document.querySelector('.glass-panel h3.text-slate-400').nextElementSibling;
+            
+            if(!timelineContainer) return;
+            
+            // Very simple timeline visual update based on phase 1 to 4
+            let html = '';
+            for(let i=1; i<=4; i++) {
+                const isActive = (i === phaseNum);
+                const isPast = (i < phaseNum);
+                const color = isPast ? 'emerald' : (isActive ? 'blue' : 'slate');
+                const opacity = (isPast || isActive) ? '100' : '50';
+                const pulse = isActive ? 'animate-pulse' : '';
+                
+                html += `
+                <div class="flex flex-col items-center opacity-${opacity}">
+                    <div class="w-8 h-8 rounded-full bg-${color}-500 flex items-center justify-center text-white text-xs font-bold mb-1 ${pulse}">${i}</div>
+                    <span class="text-xs text-${color}-400">${phaseMap[i]}</span>
+                </div>
+                `;
+                
+                if(i < 4) {
+                    html += `<div class="flex-1 border-t-2 border-slate-700 mx-2"></div>`;
+                }
+            }
+            timelineContainer.innerHTML = html;
         }
     
         function renderFunnel() {
@@ -626,6 +690,7 @@
     
         window.addEventListener('DOMContentLoaded', () => {
             initData();
+            logInterval = setInterval(pollEvolutionLogs, 2500);
         });
         
         switchTab('evolution');
