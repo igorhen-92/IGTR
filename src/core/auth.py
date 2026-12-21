@@ -1,3 +1,4 @@
+import os
 import jwt
 from datetime import datetime, timedelta
 from typing import Optional, Dict
@@ -5,7 +6,7 @@ from fastapi import HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 # Institutional Grade Security Constants
-SECRET_KEY = "IGTR-SOVEREIGN-V8-ULTRA-SECRET" # TODO: Move to EnvManager
+SECRET_KEY = os.getenv("IGTR_JWT_SECRET", "")  # Definida no ambiente; nunca no código
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
@@ -16,6 +17,8 @@ class SecurityManager:
     
     @staticmethod
     def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+        if not SECRET_KEY:
+            raise HTTPException(status_code=503, detail="Autenticação não configurada")
         to_encode = data.copy()
         if expires_delta:
             expire = datetime.utcnow() + expires_delta
@@ -28,6 +31,8 @@ class SecurityManager:
 
     @staticmethod
     def verify_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> Dict:
+        if not SECRET_KEY:
+            raise HTTPException(status_code=503, detail="Autenticação não configurada")
         token = credentials.credentials
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -48,7 +53,9 @@ class SecurityManager:
         return True
 
 # Mock User DB for Phase 8 Prep
-INSTITUTIONAL_USERS = {
-    "council_dir": {"password": "council_password_v8", "role": "COUNCIL"},
-    "admin_root": {"password": "admin_password_v8", "role": "ADMIN"}
-}
+# Usuários e senhas vêm do ambiente. Sem a variável, o usuário não existe e o login falha.
+INSTITUTIONAL_USERS = {}
+if os.getenv("IGTR_COUNCIL_PASSWORD"):
+    INSTITUTIONAL_USERS["council_dir"] = {"password": os.getenv("IGTR_COUNCIL_PASSWORD"), "role": "COUNCIL"}
+if os.getenv("IGTR_ADMIN_PASSWORD"):
+    INSTITUTIONAL_USERS["admin_root"] = {"password": os.getenv("IGTR_ADMIN_PASSWORD"), "role": "ADMIN"}
