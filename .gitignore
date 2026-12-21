@@ -118,3 +118,24 @@ src/dashboard/data/hml/*.hdf5
 *.hdf5
 src/dashboard/data/hml/*.hdf5
 backups/
+
+# Saídas, logs, backups e rascunhos locais (não versionar)
+*.log
+/log.txt
+/err.txt
+/out.txt
+/*_err.txt
+/*_out.txt
+/*_report.txt
+/audit_*.txt
+/proof_*.txt
+/tmp/
+/scratch/
+/exports/*.txt
+*.bak
+*.pre_v*
+*CORRUPTED*
+scripts/*_log.txt
+scripts/*_output.txt
+scripts/audit_*.txt
+scripts/pytest_debug_full.txt

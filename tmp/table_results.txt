@@ -1,3 +1,0 @@
-FOUND TARGET TABLE: universes with 1 records in window. time_col=created_at
-FOUND TARGET TABLE: instruments with 93 records in window. time_col=created_at
-FOUND TARGET TABLE: universe_instruments with 93 records in window. time_col=created_at
